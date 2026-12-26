@@ -10,7 +10,7 @@ export const ESTADO_COLOR = {
   "Sin solución": { bg: "rgba(255,77,109,.12)", text: "#ff4d6d", border: "rgba(255,77,109,.35)" },
 }
 
-export const TIPO_REP = ["Cambio de pantalla", "Cambio de vidrio", "Batería", "Conector de carga", "Cámara", "Auricular/Micrófono", "Placa / Componentes", "Recuperación de datos", "Software", "Otro"]
+export const TIPO_REP = ["Cambio de pantalla", "Cambio de vidrio", "Batería", "Conector de carga", "Cámara", "Auricular/Micrófono", "Placa / Componentes", "Recuperación de datos", "Software", "Limpieza química", "Otro"]
 export const MARCAS = ["Apple", "Samsung", "Motorola", "Xiaomi", "LG", "Huawei", "Nokia", "OPPO", "Realme", "Otro"]
 export const CATS_STOCK = ["Pantallas", "Vidrios", "Baterías", "Conectores", "Cámaras", "Herramientas", "Insumos", "Otros"]
 export const CATS_GASTO = ["Repuesto", "Herramienta", "Insumo", "Alquiler", "Servicios", "Publicidad", "Otro"]
@@ -18,6 +18,7 @@ export const CATS_GASTO = ["Repuesto", "Herramienta", "Insumo", "Alquiler", "Ser
 export const TABS = [
   { id: "tareas", icon: "🛠️", label: "Mis tareas" },
   { id: "ingreso", icon: "➕", label: "Ingresar equipo" },
+  { id: "agenda", icon: "📅", label: "Turnos" },
   { id: "dashboard", icon: "⚡", label: "General" },
   { id: "reps", icon: "🔧", label: "Reparaciones" },
   { id: "compras", icon: "🛒", label: "Compras" },
@@ -25,6 +26,7 @@ export const TABS = [
   { id: "ops", icon: "🧑‍🔧", label: "Operarios" },
   { id: "stock", icon: "📦", label: "Stock" },
   { id: "finanzas", icon: "💰", label: "Finanzas" },
+  { id: "config", icon: "⚙️", label: "Precios y turnos" },
   { id: "equipo", icon: "🛡️", label: "Usuarios" },
   { id: "cuenta", icon: "🔐", label: "Mi cuenta" },
 ]

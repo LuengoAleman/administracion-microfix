@@ -4,4 +4,5 @@ export async function saveCompra(payload, id) {
   return query.select().single()
 }
 export const recibirCompra = (id, costo) => supabase.rpc("recibir_compra", { p_id: id, p_costo: costo })
+export const entregarRepuesto = id => supabase.rpc("entregar_repuesto", { p_reparacion: id })
 export const deleteCompra = id => supabase.from("compras").delete().eq("id", id)

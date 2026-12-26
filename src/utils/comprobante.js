@@ -4,6 +4,7 @@ export const datosOrden = r => [
   ["Equipo", [r.marca, r.modelo].filter(Boolean).join(" ")], ["IMEI", r.imei], ["Falla", r.tipo], ["Detalle", r.descripcion], ["Deja", r.accesorios],
   ["Total", r.precio_total ? fmtMoney(r.precio_total) : "A presupuestar"], ["Seña", r.sena ? fmtMoney(r.sena) : ""], ["Saldo", r.sena && r.precio_total ? fmtMoney(r.precio_total - r.sena) : ""],
 ].filter(([, v]) => v)
+export const condicionesDe = (r, negocio) => [r.condiciones && `Sobre ${r.tipo.toLowerCase()}:\n${r.condiciones}`, negocio.condiciones].filter(Boolean).join("\n\n")
 export const qr = async (texto, width = 300) => (await import("qrcode")).default.toDataURL(texto, { width, margin: 1, errorCorrectionLevel: "M" })
 
 // PDF para mandar por WhatsApp o archivar
@@ -29,9 +30,10 @@ export async function pdfOrden(r, negocio) {
   d.setFont("helvetica", "bold").text("Seguí tu reparación", m + 40, y + 8)
   d.setFont("helvetica", "normal").setFontSize(9).text(d.splitTextToSize("Escaneá el código para ver el estado y aceptar el presupuesto.", 80), m + 40, y + 14)
   d.setTextColor(0, 110, 90).textWithLink("Abrir desde el celular", m + 40, y + 26, { url: linkOrden(r) })
-  if (negocio.condiciones) {
+  const condiciones = condicionesDe(r, negocio)
+  if (condiciones) {
     d.setTextColor(70).setFontSize(7.5); y += 42
-    for (const l of d.splitTextToSize(negocio.condiciones, W - 2 * m)) { if (y > 202) { d.addPage(); y = 16 } d.text(l, m, y); y += 3.4 }
+    for (const l of d.splitTextToSize(condiciones, W - 2 * m)) { if (y > 202) { d.addPage(); y = 16 } d.text(l, m, y); y += 3.4 }
   }
   return new File([d.output("blob")], `${r.nro_orden}.pdf`, { type: "application/pdf" })
 }

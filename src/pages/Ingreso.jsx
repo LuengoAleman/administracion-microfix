@@ -14,8 +14,9 @@ import { consultarRepuesto } from "../logic/repuestos.js"
 import { buscarClientes } from "../logic/taller.js"
 import { subirFoto } from "../services/fotosService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
+import { updateTurno } from "../services/turnosService.js"
 import { textoError } from "../utils/errores.js"
-import { today } from "../utils/formatters.js"
+import { fmtMoney, today } from "../utils/formatters.js"
 
 const PASOS = ["Cliente", "Equipo", "Falla", "Confirmar"]
 const DEJA = ["Funda", "Chip", "Memoria", "Cargador", "Caja"]
@@ -23,12 +24,14 @@ const grande = { ...inputStyle, fontSize: 16, padding: 12 }
 const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }
 
 // Ingreso guiado para la asistente: cliente, equipo, falla y orden lista.
-export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid }) {
+export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, servicios, turno, setTurnos }) {
   const vacia = () => ({ ...EMPTY_REPARACION, fecha: today() })
-  const [paso, setPaso] = useState(0)
-  const [form, setForm] = useState(vacia)
+  const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", marca: turno.marca || "", modelo: turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", sena: turno.comprobante ? turno.sena : 0, precio_total: turno.precio_inicial || 0, precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "" } }
+  const [explicado, setExplicado] = useState(!!turno)
+  const [paso, setPaso] = useState(turno ? 1 : 0)
+  const [form, setForm] = useState(() => turno ? delTurno() : vacia())
   const [busca, setBusca] = useState("")
-  const [nuevo, setNuevo] = useState(false)
+  const [nuevo, setNuevo] = useState(!!turno)
   const [foto, setFoto] = useState(null)
   const [guardando, setGuardando] = useState(false)
   const [hecha, setHecha] = useState(null)
@@ -47,11 +50,12 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid })
     const d = busca.replace(/\D/g, ""), esNumero = d.length >= 6
     poner({ cliente_id: "", cliente_nombre: esNumero ? "" : busca.trim(), cliente_dni: esNumero && d.length <= 8 ? d : "", cliente_tel: d.length > 8 ? d : "", cliente_email: "" }); setNuevo(true)
   }
-  function elegirTipo(tipo) { const a = areaPorTipo(tipo); poner({ tipo, area: a, operario_id: elegirOperario(ops, reps, a) || "" }) }
+  function elegirTipo(tipo) { const a = areaPorTipo(tipo); const s = servicios.find(x => x.activo && x.tipo === tipo); setExplicado(false)
+    poner({ tipo, area: a, operario_id: elegirOperario(ops, reps, a) || "", condiciones: s?.condiciones || "", precio_mo: s?.precio_inicial || 0, precio_total: s?.precio_inicial || 0 }) }
   const alternar = x => { const l = (form.accesorios || "").split(", ").filter(Boolean); poner({ accesorios: (l.includes(x) ? l.filter(y => y !== x) : [...l, x]).join(", ") }) }
   const falta = [
     !form.cliente_nombre?.trim() ? "Falta el nombre" : !form.cliente_dni && !form.cliente_tel ? "Falta el DNI o el teléfono" : "",
-    !form.modelo ? "Falta el modelo" : "", !form.tipo ? "Elegí la falla" : "", "",
+    !form.modelo ? "Falta el modelo" : "", !form.tipo ? "Elegí la falla" : "", form.condiciones && !explicado ? "Falta explicar las condiciones" : "",
   ][paso]
   async function confirmar() {
     setGuardando(true)
@@ -62,9 +66,13 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid })
       if (e) toast("La orden se guardó, pero la foto no. Subila desde Reparaciones.", "err")
     }
     if (errorCompra) toast(`La orden se guardó, pero la compra no. ${textoError(errorCompra)}`, "err")
+    if (turno) {
+      const { data: t, error: e } = await updateTurno(turno.id, { estado: "Cumplido", reparacion_id: data.id })
+      if (e) toast("La orden se guardó, pero el turno sigue abierto. Marcalo en Turnos.", "err"); else setTurnos(ts => ts.map(x => x.id === t.id ? t : x))
+    }
     setGuardando(false); setHecha({ ...data, comprar })
   }
-  function otra() { setForm(vacia()); setPaso(0); setBusca(""); setNuevo(false); setFoto(null); setHecha(null) }
+  function otra() { setForm(vacia()); setPaso(0); setBusca(""); setNuevo(false); setFoto(null); setHecha(null); setExplicado(false) }
 
   if (hecha) return <div style={{ maxWidth: 760, margin: "0 auto" }}>
     <OrdenServicio r={hecha} toast={toast}><div style={{ fontSize: 13, color: "#a3a9bf", marginTop: 6 }}>Asignada a <b style={{ color: C.text }}>{ops.find(o => o.id === hecha.operario_id)?.nombre || "nadie todavía"}</b>{hecha.comprar && " · repuesto enviado a Compras"}</div></OrdenServicio>
@@ -72,6 +80,7 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid })
   </div>
 
   return <div style={{ maxWidth: 760, margin: "0 auto" }}>
+    {turno && <div style={{ background: C.surface2, borderRadius: 10, padding: 12, marginBottom: 14 }}>📅 Viene con turno: <b>{turno.cliente_nombre}</b> · {turno.servicio}</div>}
     <ol style={{ display: "flex", gap: 6, listStyle: "none", padding: 0, margin: "0 0 16px" }}>
       {PASOS.map((p, i) => <li key={p} style={{ flex: 1 }}><button disabled={i >= paso} onClick={() => setPaso(i)} aria-current={i === paso ? "step" : undefined} style={{ width: "100%", background: "none", border: "none", borderTop: `4px solid ${i <= paso ? C.accent : C.border}`, color: i === paso ? C.text : C.muted, fontWeight: i === paso ? 800 : 500, padding: "8px 0", fontSize: 13, cursor: i < paso ? "pointer" : "default", fontFamily: "inherit" }}>{i < paso ? "✓" : i + 1}. {p}</button></li>)}
     </ol>
@@ -126,8 +135,12 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid })
         <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 10 }}>¿Está todo bien?</div>
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
           {vista && <img src={vista} alt="Foto del equipo" style={{ width: 110, height: 110, objectFit: "cover", borderRadius: 10 }} />}
-          <div style={{ lineHeight: 1.8 }}><div><b>{form.cliente_nombre}</b> · {[form.cliente_dni && `DNI ${form.cliente_dni}`, form.cliente_tel].filter(Boolean).join(" · ")}</div><div><b>{form.marca} {form.modelo}</b>{form.accesorios && ` · deja: ${form.accesorios}`}</div><div>{form.tipo}{form.descripcion && ` · ${form.descripcion}`}</div><div style={{ color: AREA[area].color, fontWeight: 700 }}>{AREA[area].icon} {AREA[area].label} · {ops.find(o => o.id === form.operario_id)?.nombre || "Sin asignar"}</div></div>
+          <div style={{ lineHeight: 1.8 }}><div><b>{form.cliente_nombre}</b> · {[form.cliente_dni && `DNI ${form.cliente_dni}`, form.cliente_tel].filter(Boolean).join(" · ")}</div><div><b>{form.marca} {form.modelo}</b>{form.accesorios && ` · deja: ${form.accesorios}`}</div><div>{form.tipo}{form.descripcion && ` · ${form.descripcion}`}</div><div style={{ color: AREA[area].color, fontWeight: 700 }}>{AREA[area].icon} {AREA[area].label} · {ops.find(o => o.id === form.operario_id)?.nombre || "Sin asignar"}</div>{form.precio_total > 0 && <div>Valor inicial: <b>{fmtMoney(form.precio_total)}</b></div>}{form.sena > 0 && <div>Seña: <b>{fmtMoney(form.sena)}</b></div>}</div>
         </div>
+        {form.condiciones && <div style={{ marginTop: 14, border: `1px solid ${C.warn}`, borderRadius: 10, padding: 14 }}>
+          <b>Explicale al cliente:</b><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.7, marginTop: 6 }}>{form.condiciones}</div>
+          <label style={{ display: "flex", gap: 8, marginTop: 10, fontWeight: 700, cursor: "pointer" }}><input type="checkbox" checked={explicado} onChange={e => setExplicado(e.target.checked)} /> Se lo expliqué y está de acuerdo</label>
+        </div>}
       </>}
     </div>
     <div style={{ display: "flex", gap: 10, marginTop: 14, alignItems: "center" }}>

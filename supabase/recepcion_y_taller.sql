@@ -5,6 +5,7 @@ alter table public.reparaciones add column if not exists codigo text not null de
 create unique index if not exists reparaciones_codigo on public.reparaciones(codigo);
 alter table public.reparaciones add column if not exists imei text;
 alter table public.reparaciones add column if not exists accesorios text;
+alter table public.reparaciones add column if not exists condiciones text;
 alter table public.reparaciones add column if not exists sena numeric not null default 0;
 alter table public.reparaciones add column if not exists diagnostico text;
 alter table public.reparaciones add column if not exists info_cliente text;
@@ -13,8 +14,8 @@ alter table public.reparaciones add column if not exists presupuesto_fecha times
 
 -- 2) Rol asistente: ingresa equipos y maneja las compras, sin ver finanzas
 alter table public.equipo drop constraint if exists equipo_rol_check;
-alter table public.equipo add constraint equipo_rol_check check (rol in ('tecnico','asistente','administrador','gerente'));
-create or replace function privado.gestiona_compras() returns boolean language sql stable security definer set search_path = '' as $$ select coalesce((privado.acceso()).rol in ('asistente','administrador','gerente'), false) $$;
+alter table public.equipo add constraint equipo_rol_check check (rol in ('tecnico','asistente','stock','administrador','gerente'));
+create or replace function privado.gestiona_compras() returns boolean language sql stable security definer set search_path = '' as $$ select coalesce((privado.acceso()).rol in ('asistente','stock','administrador','gerente'), false) $$;
 revoke execute on function privado.gestiona_compras() from public;
 grant execute on function privado.gestiona_compras() to authenticated;
 
@@ -60,8 +61,8 @@ revoke all on public.negocio from anon;
 grant select, insert, update on public.negocio to authenticated;
 drop policy if exists "ver" on public.negocio; drop policy if exists "crear" on public.negocio; drop policy if exists "editar" on public.negocio;
 create policy "ver" on public.negocio for select to authenticated using (user_id = (select privado.negocio()));
-create policy "crear" on public.negocio for insert to authenticated with check (user_id = (select privado.negocio()) and (select privado.es_admin()));
-create policy "editar" on public.negocio for update to authenticated using (user_id = (select privado.negocio()) and (select privado.es_admin())) with check (user_id = (select privado.negocio()));
+create policy "crear" on public.negocio for insert to authenticated with check (user_id = (select privado.negocio()) and (select privado.es_gerente()));
+create policy "editar" on public.negocio for update to authenticated using (user_id = (select privado.negocio()) and (select privado.es_gerente())) with check (user_id = (select privado.negocio()));
 
 -- 5) Fotos: privadas, solo las ve el equipo
 create table if not exists public.fotos (
@@ -86,10 +87,10 @@ create policy "equipos borrar" on storage.objects for delete to authenticated us
 
 -- 6) Link del cliente: con el código secreto ve el detalle y responde el presupuesto
 create or replace function public.ver_orden(p_codigo text)
-returns table (nro_orden text, equipo text, falla text, estado text, ingreso date, informe text, presupuesto text, total numeric, sena numeric)
+returns table (nro_orden text, equipo text, falla text, estado text, ingreso date, informe text, presupuesto text, total numeric, sena numeric, condiciones text)
 language sql stable security definer set search_path = '' as $$
   select r.nro_orden, trim(concat_ws(' ', r.marca, r.modelo)), r.tipo, r.estado, r.fecha, r.info_cliente, r.presupuesto_estado,
-    case when r.presupuesto_estado is not null then r.precio_total end, r.sena
+    case when r.presupuesto_estado is not null then r.precio_total end, r.sena, r.condiciones
   from public.reparaciones r where length(p_codigo) = 32 and r.codigo = p_codigo
 $$;
 create or replace function public.responder_presupuesto(p_codigo text, p_acepta boolean) returns boolean

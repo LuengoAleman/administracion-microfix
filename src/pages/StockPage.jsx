@@ -5,14 +5,16 @@ import { NumInput } from "../components/common/NumInput.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { CATS_STOCK } from "../config/catalogs.js"
 import { filterStock, isLowStock, stockValue } from "../logic/stock.js"
+import { manejaStock } from "../logic/acceso.js"
 import { reservados } from "../logic/repuestos.js"
 import { deleteStockItem, saveStockItem, updateStockQuantity } from "../services/stockService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { fmtMoney } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
-export function StockPage({stock,setStock,reps,toast,uid,admin}){
+export function StockPage({stock,setStock,reps,toast,uid,perfil}){
   const [show,setShow]=useState(false)
+  const admin=manejaStock(perfil.rol)
   const [form,setForm]=useState({id:"",nombre:"",categoria:"",modelos:"",cantidad:0,minimo:2,costo_unitario:0,proveedor:""})
   const [search,setSearch]=useState("")
   const [saving,setSaving]=useState(false)

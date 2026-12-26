@@ -16,4 +16,8 @@ test("pestañas por rol", () => {
   assert.equal(puedeVer("finanzas", "tecnico"), false)
   assert.equal(puedeVer("equipo", "administrador"), false)
   assert.equal(puedeVer("equipo", "gerente"), true)
+  assert.equal(puedeVer("config", "administrador"), false)
+  assert.equal(puedeVer("compras", "tecnico"), false)
+  assert.equal(puedeVer("finanzas", "stock"), false)
+  assert.equal(puedeVer("agenda", "asistente"), true)
 })

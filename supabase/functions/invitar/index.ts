@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
     const nombre = String(cuerpo.nombre ?? "").trim().slice(0, 80)
     const rol = String(cuerpo.rol ?? "")
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return responder(400, { error: "Revisá el correo." })
-    if (!["tecnico", "asistente", "administrador", "gerente"].includes(rol)) return responder(400, { error: "Elegí un rol." })
+    if (!["tecnico", "asistente", "stock", "administrador", "gerente"].includes(rol)) return responder(400, { error: "Elegí un rol." })
 
     const admin = createClient(url, clave("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS"), sinSesion)
     const { data: ya } = await admin.from("equipo").select("id, user_id, activo").eq("email", email).maybeSingle()

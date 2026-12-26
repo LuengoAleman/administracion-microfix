@@ -10,6 +10,8 @@ export function useAdminData(uid) {
   const [stock, setStock] = useState([])
   const [gastos, setGastos] = useState([])
   const [compras, setCompras] = useState([])
+  const [servicios, setServicios] = useState([])
+  const [turnos, setTurnos] = useState([])
   const [errorCarga, setErrorCarga] = useState("")
   const [loading, setLoading] = useState(true)
 
@@ -19,6 +21,7 @@ export function useAdminData(uid) {
     const poner = (r, set) => { if (r.data) set(r.data) }
     poner(res.reparaciones, setReps); poner(res.clientes, setClients); poner(res.operarios, setOps)
     poner(res.stock, setStock); poner(res.gastos, setGastos); poner(res.compras, setCompras)
+    poner(res.servicios, setServicios); poner(res.turnos, setTurnos)
     const error = Object.values(res).find(r => r.error)?.error
     setErrorCarga(error ? textoError(error) : "")
   }, [uid])
@@ -41,5 +44,5 @@ export function useAdminData(uid) {
     repTypes: [...new Set([...TIPO_REP, ...reps.map(r => r.tipo).filter(Boolean)])],
   }), [clients, reps])
 
-  return { loading, reload, errorCarga, compras, setCompras, reps, setReps, clients, setClients, ops, setOps, stock, setStock, gastos, setGastos, ...suggestions }
+  return { loading, reload, errorCarga, compras, setCompras, servicios, setServicios, turnos, setTurnos, reps, setReps, clients, setClients, ops, setOps, stock, setStock, gastos, setGastos, ...suggestions }
 }

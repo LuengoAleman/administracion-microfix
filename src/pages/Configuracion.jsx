@@ -1,0 +1,75 @@
+import { useEffect, useState } from "react"
+import { FieldGroup } from "../components/common/FieldGroup.jsx"
+import { NumInput } from "../components/common/NumInput.jsx"
+import { DatosNegocio } from "../components/equipo/DatosNegocio.jsx"
+import { TIPO_REP } from "../config/catalogs.js"
+import { borrarServicio, guardarAgenda, guardarServicio, leerAgenda } from "../services/turnosService.js"
+import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
+import { textoError } from "../utils/errores.js"
+
+const DIAS = [["1", "Lunes"], ["2", "Martes"], ["3", "Miércoles"], ["4", "Jueves"], ["5", "Viernes"], ["6", "Sábado"], ["0", "Domingo"]]
+const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 12 }
+
+function Servicio({ s, uid, setServicios, toast, onListo }) {
+  const [f, setF] = useState(s)
+  const c = k => v => setF(x => ({ ...x, [k]: v?.target ? v.target.type === "checkbox" ? v.target.checked : v.target.value : v }))
+  async function guardar() {
+    const { data, error } = await guardarServicio({ ...f, user_id: uid, ...Object.fromEntries(["minutos_presion", "minutos_pegado", "minutos_iphone", "sena"].map(k => [k, Number(f[k]) || 0])), precio_inicial: Number(f.precio_inicial) || null })
+    if (error) return toast(textoError(error), "err")
+    setServicios(l => f.id ? l.map(x => x.id === data.id ? data : x) : [...l, data]); toast("Servicio guardado"); onListo()
+  }
+  async function borrar() { if (!confirm("¿Borrar este servicio? Los turnos y órdenes ya cargados no cambian.")) return; const { error } = await borrarServicio(f.id); if (error) return toast(textoError(error), "err"); setServicios(l => l.filter(x => x.id !== f.id)) }
+  return <div style={{ borderTop: `1px solid ${C.border}`, padding: "14px 0" }}>
+    <div style={grilla}>
+      <FieldGroup label="Nombre para el cliente"><input aria-label="Nombre del servicio" value={f.nombre} onChange={c("nombre")} style={inputStyle} /></FieldGroup>
+      <FieldGroup label="Tipo de reparación"><select value={f.tipo} onChange={c("tipo")} style={inputStyle}>{[...new Set([f.tipo, ...TIPO_REP])].map(t => <option key={t}>{t}</option>)}</select></FieldGroup>
+      <FieldGroup label="Valor inicial ($)"><NumInput aria-label="Valor inicial" value={f.precio_inicial || 0} onChange={c("precio_inicial")} /></FieldGroup>
+      <FieldGroup label="Seña ($)"><NumInput aria-label="Seña del servicio" value={f.sena} onChange={c("sena")} /></FieldGroup>
+      <FieldGroup label="Min. tapa a presión"><NumInput value={f.minutos_presion} onChange={c("minutos_presion")} /></FieldGroup>
+      <FieldGroup label="Min. tapa pegada"><NumInput value={f.minutos_pegado} onChange={c("minutos_pegado")} /></FieldGroup>
+      <FieldGroup label="Min. iPhone"><NumInput value={f.minutos_iphone} onChange={c("minutos_iphone")} /></FieldGroup>
+    </div>
+    <div style={{ margin: "12px 0" }}><FieldGroup label="Condiciones, en palabras simples"><textarea aria-label="Condiciones" value={f.condiciones || ""} onChange={c("condiciones")} style={{ ...inputStyle, minHeight: 110, lineHeight: 1.6 }} /></FieldGroup></div>
+    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}><label><input type="checkbox" checked={f.reservable} onChange={c("reservable")} /> Se reserva por turno</label><label><input type="checkbox" checked={f.activo} onChange={c("activo")} /> Activo</label>
+      <button style={{ ...primaryButtonStyle, marginLeft: "auto" }} onClick={guardar}>Guardar</button><button style={ghostButtonStyle} onClick={onListo}>Cerrar</button>{f.id && <button style={dangerButtonStyle} onClick={borrar}>Borrar</button>}</div>
+  </div>
+}
+
+// Solo el gerente. La base también lo controla.
+export function Configuracion({ servicios, setServicios, uid, toast }) {
+  const [abierto, setAbierto] = useState(null)
+  const [a, setA] = useState(null)
+  useEffect(() => { leerAgenda().then(({ data, error }) => { if (error) toast(textoError(error), "err"); setA(data || { puestos: 1, horario: {}, anticipacion_horas: 3, dias: 14, dias_cerrados: [], solo_registrados: true, minutos_espera: 60 }) }) }, [])
+  const poner = k => e => setA(x => ({ ...x, [k]: e?.target ? e.target.type === "checkbox" ? e.target.checked : e.target.value : e }))
+  const tramo = (d, i, j, v) => setA(x => { const h = (x.horario[d] || []).map(t => [...t]); h[i][j] = v; return { ...x, horario: { ...x.horario, [d]: h } } })
+  async function guardar() {
+    if (Object.values(a.horario).flat().some(([x, y]) => !x || !y || x >= y)) return toast("Revisá los horarios: la hora de cierre va después de la de apertura", "err")
+    const { data, error } = await guardarAgenda({ ...a, user_id: uid, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera"].map(k => [k, Number(a[k]) || 0])) })
+    if (error) return toast(textoError(error), "err"); setA(data); toast("Turnos guardados")
+  }
+  return <div style={{ maxWidth: 1000, margin: "0 auto" }}>
+    <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 16 }}>⚙️ Precios y turnos</div>
+    <div style={{ ...cardStyle, marginBottom: 20 }}>
+      <div style={{ display: "flex", alignItems: "center", marginBottom: 10 }}><b style={{ flex: 1 }}>Servicios, señas y condiciones</b><button style={ghostButtonStyle} onClick={() => setAbierto("nuevo")}>+ Servicio</button></div>
+      {abierto === "nuevo" && <Servicio s={{ nombre: "", tipo: TIPO_REP[0], minutos_presion: 30, minutos_pegado: 60, minutos_iphone: 60, sena: 0, precio_inicial: null, condiciones: "", reservable: true, activo: true, orden: servicios.length + 1 }} {...{ uid, setServicios, toast }} onListo={() => setAbierto(null)} />}
+      {servicios.map(s => abierto === s.id ? <Servicio key={s.id} s={s} {...{ uid, setServicios, toast }} onListo={() => setAbierto(null)} />
+        : <button key={s.id} onClick={() => setAbierto(s.id)} style={{ display: "flex", width: "100%", gap: 10, background: "none", border: "none", borderTop: `1px solid ${C.border}`, color: C.text, padding: "12px 0", cursor: "pointer", fontFamily: "inherit", fontSize: 14, textAlign: "left" }}><b style={{ flex: 1 }}>{s.nombre}{!s.activo && " (pausado)"}</b><span style={{ color: "#a3a9bf" }}>{s.minutos_presion}/{s.minutos_pegado}/{s.minutos_iphone} min · seña {s.sena > 0 ? `$${Number(s.sena).toLocaleString("es-AR")}` : "sin cargar"} ✏️</span></button>)}
+    </div>
+    {a && <div style={{ ...cardStyle, marginBottom: 20 }}>
+      <b>Agenda</b>
+      <div style={{ margin: "12px 0" }}>{DIAS.map(([d, n]) => <div key={d} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", padding: "5px 0" }}><span style={{ width: 80 }}>{n}</span>
+        {(a.horario[d] || []).map((t, i) => <span key={i} style={{ display: "flex", gap: 4, alignItems: "center" }}><input type="time" aria-label={`${n} abre`} value={t[0]} onChange={e => tramo(d, i, 0, e.target.value)} style={{ ...inputStyle, width: 110 }} />a<input type="time" aria-label={`${n} cierra`} value={t[1]} onChange={e => tramo(d, i, 1, e.target.value)} style={{ ...inputStyle, width: 110 }} /><button aria-label="Quitar tramo" style={{ ...dangerButtonStyle, padding: "5px 9px" }} onClick={() => setA(x => ({ ...x, horario: { ...x.horario, [d]: x.horario[d].filter((_, j) => j !== i) } }))}>✕</button></span>)}
+        <button style={{ ...ghostButtonStyle, padding: "5px 10px", fontSize: 12 }} onClick={() => setA(x => ({ ...x, horario: { ...x.horario, [d]: [...(x.horario[d] || []), ["10:00", "18:00"]] } }))}>{a.horario[d]?.length ? "+ tramo" : "Cerrado · abrir"}</button></div>)}</div>
+      <div style={grilla}>
+        <FieldGroup label="Turnos a la vez"><NumInput value={a.puestos} onChange={poner("puestos")} /></FieldGroup><FieldGroup label="Anticipación (horas)"><NumInput value={a.anticipacion_horas} onChange={poner("anticipacion_horas")} /></FieldGroup>
+        <FieldGroup label="Días hacia adelante"><NumInput value={a.dias} onChange={poner("dias")} /></FieldGroup><FieldGroup label="Minutos para pagar la seña"><NumInput value={a.minutos_espera} onChange={poner("minutos_espera")} /></FieldGroup>
+        <FieldGroup label="Alias para la seña"><input aria-label="Alias" value={a.alias_pago || ""} onChange={poner("alias_pago")} style={inputStyle} /></FieldGroup><FieldGroup label="Titular"><input value={a.titular || ""} onChange={poner("titular")} style={inputStyle} /></FieldGroup>
+      </div>
+      <div style={{ margin: "12px 0" }}><FieldGroup label="Modelos con tapa a presión, separados por coma"><textarea aria-label="Modelos a presión" value={a.modelos_presion || ""} onChange={poner("modelos_presion")} style={{ ...inputStyle, minHeight: 60 }} placeholder="Los que no estén acá se toman como tapa pegada" /></FieldGroup></div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>Días cerrados: {(a.dias_cerrados || []).map(d => <button key={d} style={{ ...ghostButtonStyle, padding: "5px 10px" }} onClick={() => setA(x => ({ ...x, dias_cerrados: x.dias_cerrados.filter(y => y !== d) }))}>{d.split("-").reverse().join("/")} ✕</button>)}<input type="date" aria-label="Agregar día cerrado" value="" onChange={e => e.target.value && setA(x => ({ ...x, dias_cerrados: [...new Set([...(x.dias_cerrados || []), e.target.value])].sort() }))} style={{ ...inputStyle, width: 150 }} /></div>
+      <label style={{ display: "block", marginBottom: 12 }}><input type="checkbox" checked={a.solo_registrados} onChange={poner("solo_registrados")} /> Solo pueden reservar clientes ya registrados</label>
+      <button style={primaryButtonStyle} onClick={guardar}>Guardar turnos</button>
+    </div>}
+    <DatosNegocio uid={uid} toast={toast} />
+  </div>
+}

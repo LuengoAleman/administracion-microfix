@@ -21,7 +21,7 @@ export function paso(r, compra) {
   if (r.estado === "En reparación") {
     if (compra?.estado === "No se consigue") return { grupo: "hacer", accion: "Resolver", nota: "🚫 El repuesto no se consigue" }
     if (compra) return { grupo: "espera", accion: "Ver", nota: compra.estado === "Pedido" ? "🚚 Repuesto en camino" : "🛒 Falta comprar el repuesto" }
-    return { grupo: "hacer", accion: "Terminar reparación" }
+    return { grupo: "hacer", accion: "Terminar reparación", nota: r.stock_id && !r.stock_descontado ? "📦 Pedile el repuesto a recepción" : "" }
   }
   return { grupo: "listo", accion: "Ver" }
 }
@@ -29,6 +29,9 @@ export const tareasDe = (reps, operarioId, compras) => reps.filter(r => r.operar
   .map(r => ({ r, compra: compras.find(c => c.reparacion_id === r.id && c.estado !== "Recibido") }))
   .map(x => ({ ...x, ...paso(x.r, x.compra) }))
   .sort((a, b) => new Date(a.r.area_desde || a.r.created_at) - new Date(b.r.area_desde || b.r.created_at))
+
+// Repuestos reservados que recepción tiene que darle al técnico
+export const paraEntregar = reps => reps.filter(r => r.stock_id && !r.stock_descontado && r.estado === "En reparación")
 
 // Qué trabajos dejan más plata y cuántos días ocupan
 export function rentabilidad(reps) {

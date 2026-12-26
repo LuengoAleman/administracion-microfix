@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { leerNegocio, NEGOCIO_BASE } from "../../services/negocioService.js"
-import { C, cardStyle, ghostButtonStyle, primaryButtonStyle } from "../../styles/theme.js"
-import { datosOrden, pdfOrden, qr } from "../../utils/comprobante.js"
+import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
+import { FORMATOS, leerImpresora, recordarImpresora } from "../../utils/impresoras.js"
+import { condicionesDe, datosOrden, pdfOrden, qr } from "../../utils/comprobante.js"
 import { fmtDate, linkOrden, waLink } from "../../utils/formatters.js"
 
 function Hoja({ r, negocio, img, termica, copia }) {
@@ -17,7 +18,7 @@ function Hoja({ r, negocio, img, termica, copia }) {
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "inherit" }}><tbody>{datosOrden(r).map(([k, v]) => <tr key={k}><td style={{ fontWeight: 700, verticalAlign: "top", paddingRight: 6, whiteSpace: "nowrap" }}>{k}</td><td>{v}</td></tr>)}</tbody></table>
       {img && <div style={{ textAlign: "center", flexShrink: 0 }}><img src={img} alt="Código QR" style={{ width: termica ? "32mm" : "34mm", margin: "4px auto", display: "block" }} />Escaneá para ver<br />tu reparación</div>}
     </div>
-    {negocio.condiciones && <><div style={linea} /><div style={{ fontSize: termica ? 9 : 10, whiteSpace: "pre-wrap" }}>{negocio.condiciones}</div></>}
+    {condicionesDe(r, negocio) && <><div style={linea} /><div style={{ fontSize: termica ? 9 : 10, whiteSpace: "pre-wrap" }}>{condicionesDe(r, negocio)}</div></>}
     <div style={{ marginTop: termica ? 26 : 34, borderTop: "1px solid #000", paddingTop: 2, textAlign: "center", width: termica ? "100%" : 220 }}>Firma del cliente</div>
   </div>
 }
@@ -46,7 +47,10 @@ export function OrdenServicio({ r, toast, onCerrar, children }) {
       toast("PDF descargado")
     } catch (e) { if (e.name !== "AbortError") toast("No se pudo armar el PDF", "err") }
   }
-  const ancho = negocio.ancho_termica
+  const [impresora, setImpresora] = useState(leerImpresora)
+  const formato = FORMATOS.find(f => f.id === impresora.id) || FORMATOS[1]
+  const ancho = formato.id === "otro" ? Number(impresora.ancho) || 80 : formato.ancho
+  const elegir = cambio => { const n = { ...impresora, ...cambio }; setImpresora(n); recordarImpresora(n) }
   const boton = { ...ghostButtonStyle, color: C.text, padding: "12px 14px" }
   return <div style={{ ...cardStyle, borderColor: C.accent }}>
     <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "center" }}>
@@ -58,8 +62,10 @@ export function OrdenServicio({ r, toast, onCerrar, children }) {
       {img && <button type="button" onClick={() => setQrGrande(true)} aria-label="Agrandar código QR" style={{ background: "#fff", border: "none", borderRadius: 10, padding: 8, cursor: "pointer" }}><img src={img} alt="Código QR para el cliente" style={{ width: 130, display: "block" }} /></button>}
     </div>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
-      <button style={boton} onClick={() => setImprimir("termica")}>🧾 Ticket {ancho} mm</button>
-      <button style={boton} onClick={() => setImprimir("a4")}>🖨️ Hoja A4</button>
+      <select aria-label="Impresora" value={formato.id} onChange={e => elegir({ id: e.target.value })} style={{ ...inputStyle, width: "auto", fontSize: 14 }}>{FORMATOS.map(f => <option key={f.id} value={f.id}>{f.nombre}</option>)}</select>
+      {formato.id === "otro" && <input aria-label="Ancho en milímetros" type="number" min="30" max="210" value={impresora.ancho || 80} onChange={e => elegir({ ancho: e.target.value })} style={{ ...inputStyle, width: 80 }} />}
+      <button style={{ ...boton, borderColor: C.accent, color: C.accent }} onClick={() => setImprimir(formato.clase)}>🖨️ Imprimir</button>
+      <button style={boton} onClick={() => setImprimir("etiqueta")}>🏷️ Etiqueta para el equipo</button>
       <button style={boton} onClick={() => setQrGrande(true)}>🔳 QR en pantalla</button>
       <button style={boton} onClick={() => pdf(true)}>📄 PDF</button>
       {r.cliente_tel && <button style={{ ...boton, color: "#25d366", borderColor: "#25d366" }} onClick={() => window.open(waLink(r.cliente_tel, mensaje), "_blank")}>📲 WhatsApp</button>}
@@ -69,8 +75,10 @@ export function OrdenServicio({ r, toast, onCerrar, children }) {
       <div style={{ fontSize: 26, fontWeight: 900 }}>{r.nro_orden}</div><img src={img} alt="Código QR grande" style={{ width: "min(80vw,60vh)" }} /><div style={{ fontSize: 18 }}>Escaneá con tu celular para seguir la reparación</div><div style={{ color: "#666", marginTop: 10 }}>Tocá para cerrar</div>
     </div>}
     {imprimir && createPortal(<div id="impresion">
-      <style>{`@media screen{#impresion{display:none}}@media print{body{background:#fff!important}#root{display:none!important}#impresion{padding:${imprimir === "termica" ? "2mm" : "0"}}@page{size:${imprimir === "termica" ? `${ancho}mm auto` : "A4"};margin:${imprimir === "termica" ? "0" : "12mm"}}}`}</style>
-      {imprimir === "termica" ? <Hoja r={r} negocio={negocio} img={img} termica /> : <><Hoja r={r} negocio={negocio} img={img} copia="Cliente" /><div style={{ borderTop: "2px dashed #999", margin: "10mm 0" }} /><Hoja r={r} negocio={negocio} copia="Taller" /></>}
+      <style>{`@media screen{#impresion{display:none}}@media print{body{background:#fff!important}#root{display:none!important}#impresion{padding:${imprimir === "hoja" ? "0" : "2mm"}}@page{size:${imprimir === "hoja" ? formato.papel : imprimir === "etiqueta" ? "50mm 30mm" : `${ancho}mm auto`};margin:${imprimir === "hoja" ? "12mm" : "0"}}}`}</style>
+      {imprimir === "etiqueta" && <div style={{ color: "#000", fontFamily: "Arial,sans-serif", display: "flex", gap: "2mm", alignItems: "center", width: "46mm", height: "25mm", overflow: "hidden" }}><img src={img} alt="Código QR" style={{ width: "21mm" }} /><div style={{ fontSize: 8, lineHeight: 1.2 }}><b style={{ fontSize: 13 }}>{r.nro_orden}</b><br />{r.marca} {r.modelo}<br />{r.tipo}<br />{r.cliente_nombre}</div></div>}
+      {imprimir === "termica" && <Hoja r={r} negocio={negocio} img={img} termica />}
+      {imprimir === "hoja" && <><Hoja r={r} negocio={negocio} img={img} copia="Cliente" />{formato.doble && <><div style={{ borderTop: "2px dashed #999", margin: "10mm 0" }} /><Hoja r={r} negocio={negocio} copia="Taller" /></>}</>}
     </div>, document.body)}
   </div>
 }

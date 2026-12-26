@@ -19,7 +19,7 @@ export const PALABRAS_TIPO = [
   [/conector|pin de carga/, "Conector de carga"],
   [/camara/, "Cámara"],
   [/microfono|auricular|parlante|tapa|boton/, "Pieza menor"],
-  [/placa|microsold|microelec|ic de|mojad|encend|senal|flash|sistema|software|datos|fpc|cuenta/, "Placa / Componentes"],
+  [/placa|microsold|microelec|ic de|mojad|quimic|encend|senal|flash|sistema|software|datos|fpc|cuenta/, "Placa / Componentes"],
 ]
 
 // Qué área y qué categoría de stock le corresponde a cada tipo de reparación.
@@ -30,6 +30,7 @@ export const REGLAS_TIPO = {
   "Conector de carga": { area: "piezas", categoria: "Conectores", pieza: "Conector de carga" },
   "Cámara": { area: "piezas", categoria: "Cámaras", pieza: "Cámara" },
   "Auricular/Micrófono": { area: "piezas", categoria: "Otros", pieza: "Auricular/Micrófono" },
+  "Limpieza química": { area: "microelectronica" },
   "Pieza menor": { area: "piezas" },
   "Placa / Componentes": { area: "microelectronica" },
   "Recuperación de datos": { area: "microelectronica" },

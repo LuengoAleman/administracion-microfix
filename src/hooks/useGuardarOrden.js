@@ -7,19 +7,20 @@ import { saveReparacion } from "../services/reparacionesService.js"
 import { today } from "../utils/formatters.js"
 
 const TEXTOS = ["nro_orden", "cliente_nombre", "cliente_tel", "cliente_email", "marca", "modelo", "tipo", "descripcion", "notas", "estado"]
-const OPCIONALES = ["imei", "accesorios", "diagnostico", "info_cliente", "presupuesto_estado", "presupuesto_fecha", "ultima_novedad"]
+const OPCIONALES = ["imei", "condiciones", "accesorios", "diagnostico", "info_cliente", "presupuesto_estado", "presupuesto_fecha", "ultima_novedad"]
 
 // Guarda cliente, orden y pedido de compra. La usan el ingreso, la edición y el técnico.
-export function useGuardarOrden({ reps, setReps, clients, setClients, stock, compras, setCompras, reload, uid }) {
+export function useGuardarOrden({ reps, setReps, clients, setClients, stock, compras, setCompras, reload, uid, recepcion }) {
   async function guardarOrden(form, id) {
     const repuesto = consultarRepuesto({ ...form, id }, stock, reps)
     const datos = { nombre: form.cliente_nombre?.trim(), telefono: form.cliente_tel || "", email: form.cliente_email || "", dni: form.cliente_dni || null }
-    let cliente = buscarCliente(form, clients)
+    // El técnico no toca los datos del cliente
+    let cliente = (!recepcion && clients.find(c => c.id === form.cliente_id)) || buscarCliente(form, clients)
     if (!cliente) {
       const { data, error } = await createCliente({ user_id: uid, ...datos })
       if (error) return { error }
       cliente = data; setClients(cs => [data, ...cs])
-    } else if ((datos.dni && !cliente.dni) || (datos.telefono && !cliente.telefono)) {
+    } else if (recepcion && ((datos.dni && !cliente.dni) || (datos.telefono && !cliente.telefono))) {
       const { data, error } = await saveCliente({ dni: cliente.dni || datos.dni, telefono: cliente.telefono || datos.telefono }, cliente.id)
       if (error) return { error }
       setClients(cs => cs.map(c => c.id === data.id ? data : c))

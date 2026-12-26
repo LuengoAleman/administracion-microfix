@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react"
-import { DatosNegocio } from "../components/equipo/DatosNegocio.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { ROLES } from "../logic/acceso.js"
@@ -8,7 +7,7 @@ import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryB
 import { textoError } from "../utils/errores.js"
 
 const NUEVO = { nombre: "", email: "", rol: "tecnico", operario_id: "" }
-const TABLAS = { reparaciones: "Reparación", clientes: "Cliente", operarios: "Operario", stock: "Stock", gastos: "Gasto", compras: "Compra", equipo: "Usuario" }
+const TABLAS = { reparaciones: "Reparación", clientes: "Cliente", operarios: "Operario", stock: "Stock", gastos: "Gasto", compras: "Compra", equipo: "Usuario", turnos: "Turno", servicios: "Servicio" }
 const OCULTOS = ["area_desde", "user_id", "creado_por", "cliente_id", "id"]
 function resumen(m, reps) {
   const d = m.detalle || {}
@@ -19,7 +18,7 @@ function resumen(m, reps) {
   return [nombre, cambios.join(" · ")].filter(Boolean).join(" — ")
 }
 
-export function Equipo({ ops, reps, toast, uid }) {
+export function Equipo({ ops, reps, toast }) {
   const [gente, setGente] = useState([])
   const [movs, setMovs] = useState([])
   const [form, setForm] = useState(null)
@@ -50,7 +49,7 @@ export function Equipo({ ops, reps, toast, uid }) {
       <div style={{ flex: 1 }}><div style={{ fontSize: 20, fontWeight: 800 }}>🛡️ Usuarios</div><div style={{ fontSize: 12, color: C.muted }}>{gente.filter(g => g.activo).length} con acceso</div></div>
       <button style={primaryButtonStyle} onClick={() => setForm(NUEVO)}>+ Invitar persona</button>
     </div>
-    <p style={{ fontSize: 13, color: "#a3a9bf", margin: "0 0 16px", lineHeight: 1.6 }}><b>Técnico:</b> carga y mueve órdenes, ve el stock y pide repuestos. <b>Asistente:</b> ingresa equipos y maneja las compras. <b>Administrador:</b> además maneja stock, compras y finanzas. <b>Gerente:</b> además maneja los usuarios.</p>
+    <p style={{ fontSize: 13, color: "#a3a9bf", margin: "0 0 16px", lineHeight: 1.6 }}><b>Técnico:</b> trabaja sus órdenes, ve el stock y pide lo que necesita. <b>Asistente:</b> ingresa equipos, confirma turnos, entrega repuestos y maneja las compras. <b>Encargado de stock:</b> stock y compras. <b>Administrador:</b> todo lo anterior más finanzas. <b>Gerente:</b> además cambia precios, condiciones, turnos y usuarios.</p>
     {form && <form onSubmit={sumar} style={{ ...cardStyle, borderColor: C.accent, marginBottom: 16 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginBottom: 12 }}>
         <FieldGroup label="Nombre"><input aria-label="Nombre" value={form.nombre} onChange={poner("nombre")} style={inputStyle} required /></FieldGroup>
@@ -72,7 +71,6 @@ export function Equipo({ ops, reps, toast, uid }) {
         </div>
       })}
     </div>
-    <DatosNegocio uid={uid} toast={toast} />
     <div style={cardStyle}>
       <div style={{ fontWeight: 800, marginBottom: 10 }}>Últimos movimientos</div>
       {movs.length === 0 && <Empty icon="📋" text="Todavía no hay movimientos" />}

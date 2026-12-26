@@ -4,16 +4,18 @@ import { NumInput } from "../components/common/NumInput.jsx"
 import { DIAS_ALERTA } from "../config/areas.js"
 import { diasDesde } from "../logic/areas.js"
 import { gestionaCompras } from "../logic/acceso.js"
-import { deleteCompra, recibirCompra, saveCompra } from "../services/comprasService.js"
+import { paraEntregar } from "../logic/taller.js"
+import { deleteCompra, entregarRepuesto, recibirCompra, saveCompra } from "../services/comprasService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { fmtDate } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
 const ETIQUETA = { "Pendiente": "🛒 Falta comprar", "Pedido": "🚚 En camino", "No se consigue": "🚫 No se consigue" }
 
-export function Compras({ compras, setCompras, reps, reload, toast, perfil }) {
+export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, perfil }) {
   const [costos, setCostos] = useState({})
   const gestiona = gestionaCompras(perfil.rol)
+  const entregas = paraEntregar(reps)
   const [pedido, setPedido] = useState({})
   const [ocupada, setOcupada] = useState(null)
   const abiertas = compras.filter(c => c.estado !== "Recibido")
@@ -45,6 +47,13 @@ export function Compras({ compras, setCompras, reps, reload, toast, perfil }) {
       <div style={{ fontSize: 12, color: C.muted }}>{abiertas.filter(c => c.estado === "Pendiente").length} por comprar · {abiertas.filter(c => c.estado === "Pedido").length} en camino · {abiertas.filter(c => c.estado === "No se consigue").length} sin conseguir</div>
     </div>
     <datalist id="proveedores">{proveedores.map(p => <option key={p} value={p} />)}</datalist>
+    {gestiona && entregas.length > 0 && <section style={{ ...cardStyle, borderColor: C.accent, marginBottom: 16 }}>
+      <div style={{ fontWeight: 800, marginBottom: 8 }}>📦 Para entregarle al técnico ({entregas.length})</div>
+      {entregas.map(r => <div key={r.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0", borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 200 }}><b>{stock.find(s => s.id === r.stock_id)?.nombre || "Repuesto"}</b><div style={{ fontSize: 12, color: "#a3a9bf" }}>{r.nro_orden} · para {ops.find(o => o.id === r.operario_id)?.nombre || "sin asignar"}</div></div>
+        <button style={primaryButtonStyle} disabled={ocupada === r.id} onClick={async () => { if (await hacer(r, () => entregarRepuesto(r.id), "Entregado y descontado del stock")) await reload() }}>Entregar</button>
+      </div>)}
+    </section>}
     {abiertas.length === 0 && <Empty icon="🛒" text="No hay nada para comprar" />}
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {abiertas.map(c => {

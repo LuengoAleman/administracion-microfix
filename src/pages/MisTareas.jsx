@@ -11,7 +11,8 @@ import { consultarRepuesto } from "../logic/repuestos.js"
 import { paso, tareasDe } from "../logic/taller.js"
 import { badgeStyle, C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { textoError } from "../utils/errores.js"
-import { fmtMoney } from "../utils/formatters.js"
+import { saveCompra } from "../services/comprasService.js"
+import { fmtMoney, fmtTurno } from "../utils/formatters.js"
 
 const area = { ...inputStyle, minHeight: 80, fontSize: 14 }
 
@@ -80,10 +81,18 @@ function Ficha({ r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEs
 }
 
 export function MisTareas(props) {
-  const { reps, ops, compras, perfil, cambiarEstado } = props
+  const { reps, ops, compras, setCompras, turnos, perfil, cambiarEstado, toast, uid } = props
   const [quien, setQuien] = useState(perfil.operario_id || (perfil.rol === "tecnico" ? "" : ops[0]?.id || ""))
   const [abierta, setAbierta] = useState(null)
   const tareas = tareasDe(reps, quien, compras)
+  const misTurnos = turnos.filter(t => t.estado === "Confirmado" && t.operario_id === quien && new Date(t.inicio) > Date.now() - 3600000)
+  async function necesito() {
+    const descripcion = prompt("¿Qué necesitás? Ej: flux, pantalla A32, estaño")?.trim()
+    if (!descripcion) return
+    const { data, error } = await saveCompra({ user_id: uid, descripcion: `${descripcion} (lo pide ${ops.find(o => o.id === quien)?.nombre || perfil.nombre || "el técnico"})`, categoria: "Insumos" })
+    if (error) return toast(textoError(error), "err")
+    setCompras(cs => [...cs, data]); toast("Pedido enviado a recepción")
+  }
   const actual = reps.find(r => r.id === abierta)
   async function abrir(t) {
     if (t.r.estado === "Ingresado" && !await cambiarEstado(t.r, "Diagnosticando")) return
@@ -93,11 +102,14 @@ export function MisTareas(props) {
   return <div style={{ maxWidth: 900, margin: "0 auto" }}>
     <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16, flexWrap: "wrap" }}>
       <div style={{ flex: 1, fontSize: 20, fontWeight: 800 }}>🛠️ {perfil.operario_id === quien ? "Mis tareas" : "Tareas"} <span style={{ color: C.accent }}>{tareas.filter(t => t.grupo === "hacer").length}</span></div>
+      <button style={{ ...ghostButtonStyle, color: C.text }} onClick={necesito}>🙋 Necesito un repuesto</button>
       {perfil.rol !== "tecnico" && <select aria-label="Técnico" value={quien} onChange={e => { setQuien(e.target.value); setAbierta(null) }} style={{ ...inputStyle, width: 200 }}>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre}</option>)}</select>}
     </div>
     {perfil.rol === "tecnico" && !quien && <Empty icon="🔗" text="Tu usuario no está vinculado a un operario. Pedíselo al gerente." />}
     {actual && <Ficha key={actual.id + actual.estado} {...props} r={actual} compra={compras.find(c => c.reparacion_id === actual.id && c.estado !== "Recibido")} onCerrar={() => setAbierta(null)} />}
     {quien && !tareas.length && <Empty icon="🎉" text="No hay tareas pendientes" />}
+    {misTurnos.length > 0 && <section style={{ marginBottom: 20 }}><h2 style={{ fontSize: 14, margin: "0 0 8px" }}>📅 Turnos que vienen ({misTurnos.length})</h2>
+      {misTurnos.map(t => <div key={t.id} style={{ ...cardStyle, padding: 12, marginBottom: 6 }}><b style={{ color: C.accent }}>{fmtTurno(t.inicio)}</b> · {t.minutos} min<div>{t.marca} {t.modelo} · {t.servicio}</div>{t.detalle && <div style={{ fontSize: 12, color: "#a3a9bf" }}>{t.detalle}</div>}</div>)}</section>}
     {grupos.map(([g, titulo]) => { const lista = tareas.filter(t => t.grupo === g); return lista.length > 0 && <section key={g} style={{ marginBottom: 20 }}>
       <h2 style={{ fontSize: 14, margin: "0 0 8px" }}>{titulo} ({lista.length})</h2>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{lista.map(t => { const tarde = estaDemorada(t.r), d = diasEnArea(t.r); return <div key={t.r.id} style={{ ...cardStyle, padding: 14, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", borderLeft: `4px solid ${AREA[areaDe(t.r)].color}`, ...(tarde ? { background: "rgba(255,77,109,.12)" } : {}) }}>

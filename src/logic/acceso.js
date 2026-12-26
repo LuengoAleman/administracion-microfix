@@ -1,9 +1,18 @@
-export const ROLES = { tecnico: "Técnico", asistente: "Asistente", administrador: "Administrador", gerente: "Gerente" }
+export const ROLES = { tecnico: "Técnico", asistente: "Asistente", stock: "Encargado de stock", administrador: "Administrador", gerente: "Gerente" }
 export const esAdmin = rol => rol === "administrador" || rol === "gerente"
-export const gestionaCompras = rol => rol === "asistente" || esAdmin(rol)
+export const manejaStock = rol => rol === "stock" || esAdmin(rol)
+export const gestionaCompras = rol => rol === "asistente" || manejaStock(rol)
+export const esRecepcion = rol => rol === "asistente" || esAdmin(rol)
 // Pantalla con la que empieza cada uno
-export const inicioDe = rol => rol === "tecnico" ? "tareas" : rol === "asistente" ? "ingreso" : "dashboard"
-export const puedeVer = (tab, rol) => tab === "finanzas" ? esAdmin(rol) : tab === "equipo" ? rol === "gerente" : true
+export const inicioDe = rol => ({ tecnico: "tareas", asistente: "ingreso", stock: "compras" })[rol] || "dashboard"
+// Cada rol ve solo su área. La base controla lo mismo.
+const PESTANAS = {
+  tecnico: ["tareas", "dashboard", "stock", "cuenta"],
+  asistente: ["ingreso", "agenda", "dashboard", "reps", "compras", "clients", "stock", "cuenta"],
+  stock: ["compras", "stock", "dashboard", "cuenta"],
+}
+const SOLO_GERENTE = ["equipo", "config"]
+export const puedeVer = (tab, rol) => PESTANAS[rol] ? PESTANAS[rol].includes(tab) : rol === "gerente" || (rol === "administrador" && !SOLO_GERENTE.includes(tab))
 
 export function problemaClave(clave, repetida) {
   if (clave.length < 10) return "Usá al menos 10 caracteres."
