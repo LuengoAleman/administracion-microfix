@@ -1,5 +1,8 @@
-export const ROLES = { tecnico: "Técnico", administrador: "Administrador", gerente: "Gerente" }
+export const ROLES = { tecnico: "Técnico", asistente: "Asistente", administrador: "Administrador", gerente: "Gerente" }
 export const esAdmin = rol => rol === "administrador" || rol === "gerente"
+export const gestionaCompras = rol => rol === "asistente" || esAdmin(rol)
+// Pantalla con la que empieza cada uno
+export const inicioDe = rol => rol === "tecnico" ? "tareas" : rol === "asistente" ? "ingreso" : "dashboard"
 export const puedeVer = (tab, rol) => tab === "finanzas" ? esAdmin(rol) : tab === "equipo" ? rol === "gerente" : true
 
 export function problemaClave(clave, repetida) {

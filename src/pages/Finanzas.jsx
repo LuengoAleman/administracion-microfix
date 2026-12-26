@@ -3,9 +3,10 @@ import { Empty } from "../components/common/Empty.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { CATS_GASTO, ESTADO_COLOR } from "../config/catalogs.js"
+import { rentabilidad } from "../logic/taller.js"
 import { getFinanceStats } from "../logic/finanzas.js"
 import { deleteGasto, saveGasto as saveGastoRecord } from "../services/gastosService.js"
-import { C, cardStyle, dangerButtonStyle, inputStyle, primaryButtonStyle, badgeStyle } from "../styles/theme.js"
+import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle, badgeStyle } from "../styles/theme.js"
 import { fmtDate, fmtMoney, today } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
@@ -84,6 +85,12 @@ export function Finanzas({reps,gastos,setGastos,toast,uid}){
             </div>
           ))}
         </div>
+      </div>
+      <div style={{...cardStyle,marginTop:16}}>
+        <div style={{fontWeight:800}}>Qué trabajos dejan más</div>
+        <div style={{fontSize:12,color:C.muted,marginBottom:10}}>Todas las órdenes entregadas. Ganancia: total menos repuesto.</div>
+        <table style={{width:"100%",borderCollapse:"collapse",fontSize:13}}><thead><tr style={{color:C.muted,textAlign:"left"}}><th>Trabajo</th><th>Cantidad</th><th>Ganancia promedio</th><th>Días promedio</th></tr></thead>
+          <tbody>{rentabilidad(reps).map(x=><tr key={x.tipo} style={{borderTop:`1px solid ${C.border}`}}><td style={{padding:"8px 0"}}>{x.tipo}</td><td>{x.n}</td><td style={{color:x.promedio>0?C.accent:C.danger,fontWeight:700}}>{fmtMoney(x.promedio)}</td><td>{x.dias}</td></tr>)}</tbody></table>
       </div>
     </div>
   )

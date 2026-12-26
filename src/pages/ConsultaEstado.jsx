@@ -1,19 +1,51 @@
-import { useState } from "react"
-import { consultarEstado } from "../services/consultaService.js"
+import { useEffect, useState } from "react"
+import { consultarEstado, responderPresupuesto, verOrden } from "../services/consultaService.js"
 import { C, cardStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
-import { fmtDate } from "../utils/formatters.js"
+import { fmtDate, fmtMoney } from "../utils/formatters.js"
 import "../styles/global.css"
 
 const TEXTO = {
   "Ingresado": ["📥", "Recibimos tu equipo", "Está en espera de revisión."],
   "Diagnosticando": ["🔎", "En diagnóstico", "Lo estamos revisando."],
+  "Presupuestado": ["🧾", "Tu presupuesto está listo", "Abrí el link de tu orden para verlo y responder."],
   "En reparación": ["🔧", "En reparación", "Estamos trabajando en tu equipo."],
   "Listo": ["✅", "¡Listo para retirar!", "Ya podés pasar a buscarlo."],
   "Entregado": ["📦", "Entregado", "Ya retiraste este equipo."],
   "Sin solución": ["💬", "Necesitamos hablar con vos", "Comunicate con nosotros para coordinar."],
 }
+function OrdenCliente({ codigo }) {
+  const [o, setO] = useState(undefined)
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState("")
+  const cargar = () => verOrden(codigo).then(({ data, error }) => { setO(error ? null : data); if (error) setError("No pudimos abrir la orden. Probá de nuevo en un rato.") })
+  useEffect(() => { cargar() }, [])
+  async function responder(acepta) {
+    if (!acepta && !confirm("¿Seguro que no querés hacer la reparación?")) return
+    setOcupado(true); setError("")
+    const { data, error } = await responderPresupuesto(codigo, acepta)
+    if (error || !data) setError("No se pudo registrar la respuesta. Escribinos por WhatsApp.")
+    await cargar(); setOcupado(false)
+  }
+  if (o === undefined) return <p style={{ textAlign: "center" }}>Cargando...</p>
+  if (!o) return <p style={{ textAlign: "center", color: "#a3a9bf" }}>{error || "No encontramos esta orden."}</p>
+  const rechazado = o.presupuesto === "Rechazado" && o.estado === "Presupuestado"
+  const [icono, titulo, detalle] = rechazado ? ["📦", "No aceptaste el presupuesto", "Te preparamos el equipo para que lo retires."] : o.estado === "Presupuestado" ? ["🧾", "Tu presupuesto está listo", "Miralo y decinos si avanzamos."] : TEXTO[o.estado] || ["🔧", o.estado, ""]
+  return <div style={{ ...cardStyle, borderColor: C.accent }}>
+    <div style={{ fontSize: 13, color: "#a3a9bf" }}>{o.nro_orden} · {o.equipo}</div>
+    <div style={{ fontSize: 22, fontWeight: 800, margin: "8px 0 4px" }}>{icono} {titulo}</div>
+    <div style={{ fontSize: 14 }}>{detalle}</div>
+    {o.informe && <div style={{ marginTop: 14, padding: 12, background: C.surface2, borderRadius: 8, fontSize: 14, whiteSpace: "pre-wrap" }}><b>Informe del técnico</b><br />{o.informe}</div>}
+    {o.total != null && !rechazado && <div style={{ marginTop: 14, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><span>Total{o.sena > 0 && ` (seña ${fmtMoney(o.sena)})`}</span><b style={{ fontSize: 26, color: C.accent }}>{fmtMoney(o.total)}</b></div>}
+    {o.presupuesto === "Enviado" && o.estado === "Presupuestado" && <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
+      <button disabled={ocupado} onClick={() => responder(true)} style={{ ...primaryButtonStyle, padding: 14, fontSize: 16 }}>Aceptar y reparar</button>
+      <button disabled={ocupado} onClick={() => responder(false)} style={{ background: "none", border: `1px solid ${C.border}`, borderRadius: 7, color: C.text, padding: 12, cursor: "pointer" }}>No, gracias</button>
+    </div>}
+    {error && <p role="alert" style={{ color: "#ff8fa3" }}>{error}</p>}
+    {o.ingreso && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 12 }}>Ingresó el {fmtDate(o.ingreso)}</div>}
+  </div>
+}
 // Página pública: el cliente entra con el link, sin usuario ni contraseña.
-export function ConsultaEstado() {
+export function ConsultaEstado({ codigo }) {
   const [dato, setDato] = useState("")
   const [res, setRes] = useState(null)
   const [error, setError] = useState("")
@@ -30,9 +62,9 @@ export function ConsultaEstado() {
       <div style={{ textAlign: "center", marginBottom: 24 }}>
         <div style={{ width: 60, height: 60, background: C.accent, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 24, color: C.bg, margin: "0 auto 14px" }}>MX</div>
         <h1 style={{ fontSize: 24, margin: 0 }}>¿Cómo va mi reparación?</h1>
-        <p style={{ color: "#a3a9bf", fontSize: 14, margin: "8px 0 0" }}>Ingresá tu DNI o el número de orden.</p>
+        {!codigo && <p style={{ color: "#a3a9bf", fontSize: 14, margin: "8px 0 0" }}>Ingresá tu DNI o el número de orden.</p>}
       </div>
-      <form onSubmit={buscar} style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+      {codigo ? <OrdenCliente codigo={codigo} /> : <><form onSubmit={buscar} style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
         <input aria-label="DNI o número de orden" value={dato} onChange={e => setDato(e.target.value)} required autoFocus maxLength={20} placeholder="30123456 u ORD-0012" style={{ ...inputStyle, fontSize: 18, padding: 14, textAlign: "center" }} />
         <button disabled={cargando} style={{ ...primaryButtonStyle, padding: 14, fontSize: 16 }}>{cargando ? "Buscando..." : "Consultar"}</button>
       </form>
@@ -48,7 +80,7 @@ export function ConsultaEstado() {
             {r.ingreso && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 8 }}>Ingresó el {fmtDate(r.ingreso)}</div>}
           </div>
         })}
-      </div>
+      </div></>}
     </div>
   </main>
 }

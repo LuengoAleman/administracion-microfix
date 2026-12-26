@@ -6,12 +6,16 @@ const palabras = t => limpiar(t).split(/[^a-z0-9]+/).filter(p => p && !IGNORAR.h
 // Palabras que distinguen un modelo de otro: "iPhone 13" no es "iPhone 13 Pro".
 const VARIANTES = new Set(["pro", "max", "plus", "mini", "ultra", "lite", "fe", "se", "note", "power", "play", "prime", "edge", "fusion", "neo", "s", "e"])
 
+// "A54" sirve para "A54 5G"; en cambio "A13 4G" no sirve para "A13 5G".
+const RED = new Set(["4g", "5g", "lte"])
+const separar = t => { const p = palabras(t); return { base: p.filter(x => !RED.has(x)), red: p.find(x => RED.has(x))?.replace("lte", "4g") } }
 export function esCompatible(item, modelo) {
-  const m = palabras(modelo)
-  if (!m.length) return false
-  if (item.modelos?.trim()) return item.modelos.split(/[,;\n]/).some(x => palabras(x).join(" ") === m.join(" "))
-  const n = palabras(item.nombre)
-  return m.every(p => n.includes(p)) && !n.some(p => VARIANTES.has(p) && !m.includes(p))
+  const m = separar(modelo)
+  if (!m.base.length) return false
+  const mismaRed = x => !x.red || !m.red || x.red === m.red
+  if (item.modelos?.trim()) return item.modelos.split(/[,;\n]/).map(separar).some(x => x.base.join(" ") === m.base.join(" ") && mismaRed(x))
+  const n = separar(item.nombre)
+  return m.base.every(p => n.base.includes(p)) && !n.base.some(p => VARIANTES.has(p) && !m.base.includes(p)) && mismaRed(n)
 }
 export const reservados = (reps, stockId, exceptoId) =>
   reps.filter(r => r.stock_id === stockId && !r.stock_descontado && estaActiva(r) && r.id !== exceptoId).length

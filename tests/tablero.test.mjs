@@ -40,6 +40,8 @@ test("no confunde modelos parecidos", () => {
   assert.equal(esCompatible({ nombre: "Pantalla iPhone 13 negra" }, "iPhone 13"), true)
   assert.equal(esCompatible({ nombre: "Pantalla Samsung A54" }, "A5"), false)
   assert.equal(esCompatible({ nombre: "Pantalla Samsung A54" }, "Galaxy A54"), true)
+  assert.equal(esCompatible({ nombre: "Batería Samsung A54" }, "Galaxy A54 5G"), true)
+  assert.equal(esCompatible({ nombre: "Pantalla A13 4G" }, "Galaxy A13 5G"), false)
   assert.equal(esCompatible({ nombre: "Módulo", modelos: "iPhone 13, iPhone 14" }, "iphone 14"), true)
 })
 test("stock: hay, última, comprar y reservas", () => {

@@ -3,12 +3,18 @@ import { Empty } from "../components/common/Empty.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { DIAS_ALERTA } from "../config/areas.js"
 import { diasDesde } from "../logic/areas.js"
+import { gestionaCompras } from "../logic/acceso.js"
 import { deleteCompra, recibirCompra, saveCompra } from "../services/comprasService.js"
-import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, primaryButtonStyle } from "../styles/theme.js"
+import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
+import { fmtDate } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
-export function Compras({ compras, setCompras, reps, reload, toast, admin }) {
+const ETIQUETA = { "Pendiente": "🛒 Falta comprar", "Pedido": "🚚 En camino", "No se consigue": "🚫 No se consigue" }
+
+export function Compras({ compras, setCompras, reps, reload, toast, perfil }) {
   const [costos, setCostos] = useState({})
+  const gestiona = gestionaCompras(perfil.rol)
+  const [pedido, setPedido] = useState({})
   const [ocupada, setOcupada] = useState(null)
   const abiertas = compras.filter(c => c.estado !== "Recibido")
   async function hacer(c, accion, aviso) {
@@ -19,10 +25,13 @@ export function Compras({ compras, setCompras, reps, reload, toast, admin }) {
     toast(aviso)
     return data || true
   }
-  async function pedir(c) {
-    const data = await hacer(c, () => saveCompra({ estado: "Pedido" }, c.id), "Marcada como pedida")
+  async function marcar(c, estado, aviso) {
+    const extra = estado === "Pedido" ? { proveedor: pedido[c.id]?.proveedor || c.proveedor || null, llega_el: pedido[c.id]?.llega_el || null } : {}
+    const data = await hacer(c, () => saveCompra({ estado, ...extra }, c.id), aviso)
     if (data) setCompras(cs => cs.map(x => x.id === c.id ? data : x))
   }
+  const poner = (c, k) => e => setPedido(p => ({ ...p, [c.id]: { ...p[c.id], [k]: e.target.value } }))
+  const proveedores = [...new Set(compras.map(c => c.proveedor).filter(Boolean))]
   async function recibir(c) {
     if (await hacer(c, () => recibirCompra(c.id, Number(costos[c.id]) || null), "Recibido: ya está en stock")) await reload()
   }
@@ -33,8 +42,9 @@ export function Compras({ compras, setCompras, reps, reload, toast, admin }) {
   return <div>
     <div style={{ marginBottom: 18 }}>
       <div style={{ fontSize: 20, fontWeight: 800 }}>🛒 Compras</div>
-      <div style={{ fontSize: 12, color: C.muted }}>{abiertas.filter(c => c.estado === "Pendiente").length} por comprar · {abiertas.filter(c => c.estado === "Pedido").length} en camino</div>
+      <div style={{ fontSize: 12, color: C.muted }}>{abiertas.filter(c => c.estado === "Pendiente").length} por comprar · {abiertas.filter(c => c.estado === "Pedido").length} en camino · {abiertas.filter(c => c.estado === "No se consigue").length} sin conseguir</div>
     </div>
+    <datalist id="proveedores">{proveedores.map(p => <option key={p} value={p} />)}</datalist>
     {abiertas.length === 0 && <Empty icon="🛒" text="No hay nada para comprar" />}
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {abiertas.map(c => {
@@ -43,14 +53,19 @@ export function Compras({ compras, setCompras, reps, reload, toast, admin }) {
         const tarde = d >= DIAS_ALERTA
         return <div key={c.id} style={{ ...cardStyle, padding: 14, borderColor: tarde ? C.danger : C.border, display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
           <div style={{ flex: 1, minWidth: 220 }}>
-            <div style={{ fontWeight: 700, fontSize: 15 }}>{c.descripcion}</div>
-            <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{rep ? `Para ${rep.nro_orden} · ${rep.cliente_nombre}` : "Para reponer stock"} · <b style={{ color: tarde ? C.danger : C.muted }}>{d === 0 ? "hoy" : `hace ${d} día${d > 1 ? "s" : ""}`}</b></div>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>{c.descripcion} {c.estado !== "Pendiente" && <span style={{ fontSize: 12, color: c.estado === "Pedido" ? "#7fb0ff" : "#ff8fa3" }}>{ETIQUETA[c.estado]}</span>}</div>
+            <div style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{rep ? `Para ${rep.nro_orden} · ${rep.cliente_nombre}` : "Para reponer stock"}{c.proveedor && ` · ${c.proveedor}`}{c.estado === "Pedido" && c.llega_el && ` · llega ${fmtDate(c.llega_el)}`} · <b style={{ color: tarde ? C.danger : C.muted }}>{d === 0 ? "hoy" : `hace ${d} día${d > 1 ? "s" : ""}`}</b></div>
           </div>
-          {!admin ? <span style={{ fontSize: 12, color: C.muted }}>{c.estado === "Pedido" ? "En camino" : "Pedido a administración"}</span> : c.estado === "Pendiente"
-            ? <button style={primaryButtonStyle} disabled={ocupada === c.id} onClick={() => pedir(c)}>Ya lo pedí</button>
-            : <><NumInput aria-label="Costo por unidad" placeholder="Costo $" value={costos[c.id] || 0} onChange={v => setCostos(x => ({ ...x, [c.id]: v }))} style={{ width: 120 }} />
-              <button style={primaryButtonStyle} disabled={ocupada === c.id} onClick={() => recibir(c)}>Llegó</button></>}
-          {admin && <button style={{ ...dangerButtonStyle, ...ghostButtonStyle, padding: "9px 12px" }} aria-label="Quitar compra" onClick={() => borrar(c)}>✕</button>}
+          {!gestiona ? <b style={{ fontSize: 12, color: C.warn }}>{ETIQUETA[c.estado]}</b> : <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            {c.estado === "Pedido"
+              ? <><NumInput aria-label="Costo por unidad" placeholder="Costo $" value={costos[c.id] || 0} onChange={v => setCostos(x => ({ ...x, [c.id]: v }))} style={{ width: 110 }} />
+                <button style={primaryButtonStyle} disabled={ocupada === c.id} onClick={() => recibir(c)}>Llegó</button></>
+              : <><input aria-label="Proveedor" list="proveedores" placeholder="Proveedor" onChange={poner(c, "proveedor")} style={{ ...inputStyle, width: 130 }} />
+                <input aria-label="Llega el" title="¿Cuándo llega?" type="date" onChange={poner(c, "llega_el")} style={{ ...inputStyle, width: 140 }} />
+                <button style={primaryButtonStyle} disabled={ocupada === c.id} onClick={() => marcar(c, "Pedido", "Marcada en camino")}>Ya lo pedí</button></>}
+            {c.estado !== "No se consigue" && <button style={ghostButtonStyle} disabled={ocupada === c.id} onClick={() => marcar(c, "No se consigue", "Le avisamos al técnico")}>No se consigue</button>}
+            <button style={{ ...dangerButtonStyle, padding: "9px 12px" }} aria-label="Quitar compra" onClick={() => borrar(c)}>✕</button>
+          </div>}
         </div>
       })}
     </div>

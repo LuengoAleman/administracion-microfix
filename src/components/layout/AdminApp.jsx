@@ -2,6 +2,9 @@ import { useState } from "react"
 import { TABS } from "../../config/catalogs.js"
 import { useAdminData } from "../../hooks/useAdminData.js"
 import { useOrdenes } from "../../hooks/useOrdenes.js"
+import { useGuardarOrden } from "../../hooks/useGuardarOrden.js"
+import { Ingreso } from "../../pages/Ingreso.jsx"
+import { MisTareas } from "../../pages/MisTareas.jsx"
 import { useToast } from "../../hooks/useToast.js"
 import { signOut } from "../../services/authService.js"
 import { C, dangerButtonStyle, ghostButtonStyle } from "../../styles/theme.js"
@@ -12,23 +15,24 @@ import { Compras } from "../../pages/Compras.jsx"
 import { Clientes } from "../../pages/Clientes.jsx"
 import { Operarios } from "../../pages/Operarios.jsx"
 import { StockPage } from "../../pages/StockPage.jsx"
-import { esAdmin, puedeVer } from "../../logic/acceso.js"
+import { esAdmin, inicioDe, puedeVer } from "../../logic/acceso.js"
 import { usePerfil } from "../acceso/Acceso.jsx"
 import { Equipo } from "../../pages/Equipo.jsx"
 import { MiCuenta } from "../../pages/MiCuenta.jsx"
 import { Finanzas } from "../../pages/Finanzas.jsx"
 
 export function AdminApp({ session }) {
-  const [tab, setTab] = useState("dashboard")
-  const { toasts, add: toast } = useToast()
+    const { toasts, add: toast } = useToast()
   const perfil = usePerfil()
+  const [tab, setTab] = useState(inicioDe(perfil.rol))
   // Los datos son del negocio, no de cada persona
   const uid = perfil.dueno_id
   const admin = esAdmin(perfil.rol)
   const data = useAdminData(uid)
   const { loading, errorCarga, ...sharedData } = data
   const acciones = useOrdenes({ ...sharedData, toast })
-  const shared = { ...sharedData, ...acciones, toast, uid, perfil, admin }
+  const guardarOrden = useGuardarOrden({ ...sharedData, uid })
+  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, toast, uid, perfil, admin }
   const comprasAbiertas = data.compras.filter(c => c.estado !== "Recibido").length
 
   if (loading) return <div style={{ minHeight: "100vh", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", color: C.muted, fontSize: 14 }}>Cargando datos...</div>
@@ -45,7 +49,9 @@ export function AdminApp({ session }) {
     </header>
     <main style={{ padding: 20, maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
       {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
-      {tab === "dashboard" && <Dashboard {...shared} setTab={setTab} />}
+      {tab === "dashboard" && <Dashboard {...shared} />}
+      {tab === "ingreso" && <Ingreso {...shared} />}
+      {tab === "tareas" && <MisTareas {...shared} />}
       {tab === "reps" && <Reparaciones {...shared} />}
       {tab === "compras" && <Compras {...shared} />}
       {tab === "clients" && <Clientes {...shared} />}

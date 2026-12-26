@@ -1,0 +1,29 @@
+import { supabase } from "../supabase.js"
+const VENCE = 3600
+export async function subirFoto({ blob, negocio, reparacion_id, momento }) {
+  const ruta = `${negocio}/${reparacion_id}/${crypto.randomUUID()}.jpg`
+  const { error } = await supabase.storage.from("equipos").upload(ruta, blob, { contentType: "image/jpeg" })
+  if (error) return { error }
+  return supabase.from("fotos").insert({ user_id: negocio, reparacion_id, momento, ruta }).select().single()
+}
+async function conLinks(filas) {
+  if (!filas.length) return []
+  const { data } = await supabase.storage.from("equipos").createSignedUrls(filas.map(f => f.ruta), VENCE)
+  return filas.map((f, i) => ({ ...f, url: data?.[i]?.signedUrl })).filter(f => f.url)
+}
+export async function fotosDe(reparacion_id) {
+  const { data, error } = await supabase.from("fotos").select("*").eq("reparacion_id", reparacion_id).order("created_at")
+  return error ? { error } : { data: await conLinks(data) }
+}
+// Una foto de ingreso ya cargada en el taller, como referencia del modelo
+export async function fotoReferencia(ids) {
+  if (!ids.length) return null
+  const { data } = await supabase.from("fotos").select("*").in("reparacion_id", ids.slice(0, 40)).eq("momento", "ingreso").order("created_at", { ascending: false }).limit(1)
+  return (await conLinks(data || []))[0]?.url || null
+}
+export async function identificar(imagen) {
+  const { data, error } = await supabase.functions.invoke("identificar-equipo", { body: { imagen } })
+  if (!error) return { data }
+  const cuerpo = await error.context?.json?.().catch(() => null)
+  return { error: { message: cuerpo?.error || "sin_clave" } }
+}

@@ -1,0 +1,43 @@
+import { estaActiva } from "./areas.js"
+const digitos = t => String(t || "").replace(/\D/g, "")
+const limpiar = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()
+
+// Un solo casillero para DNI, teléfono o nombre
+export function buscarClientes(clientes, texto, max = 6) {
+  const t = limpiar(texto), d = digitos(texto)
+  if (t.length < 2) return []
+  if (d.length >= 3 && d.length >= t.replace(/[\s.\-+()]/g, "").length) return clientes.filter(c => digitos(c.dni).startsWith(d) || digitos(c.telefono).includes(d)).slice(0, max)
+  const palabras = t.split(/\s+/)
+  return clientes.filter(c => palabras.every(p => limpiar(c.nombre).includes(p))).slice(0, max)
+}
+
+// Qué tiene que hacer el técnico ahora con cada orden
+export function paso(r, compra) {
+  if (r.estado === "Ingresado") return { grupo: "hacer", accion: "Empezar diagnóstico" }
+  if (r.estado === "Diagnosticando") return { grupo: "hacer", accion: "Cargar diagnóstico" }
+  if (r.estado === "Presupuestado") return r.presupuesto_estado === "Rechazado"
+    ? { grupo: "hacer", accion: "Armar para devolver", nota: "❌ El cliente no aceptó" }
+    : { grupo: "espera", accion: "Ver", nota: "⏳ Esperando que el cliente acepte" }
+  if (r.estado === "En reparación") {
+    if (compra?.estado === "No se consigue") return { grupo: "hacer", accion: "Resolver", nota: "🚫 El repuesto no se consigue" }
+    if (compra) return { grupo: "espera", accion: "Ver", nota: compra.estado === "Pedido" ? "🚚 Repuesto en camino" : "🛒 Falta comprar el repuesto" }
+    return { grupo: "hacer", accion: "Terminar reparación" }
+  }
+  return { grupo: "listo", accion: "Ver" }
+}
+export const tareasDe = (reps, operarioId, compras) => reps.filter(r => r.operario_id === operarioId && estaActiva(r))
+  .map(r => ({ r, compra: compras.find(c => c.reparacion_id === r.id && c.estado !== "Recibido") }))
+  .map(x => ({ ...x, ...paso(x.r, x.compra) }))
+  .sort((a, b) => new Date(a.r.area_desde || a.r.created_at) - new Date(b.r.area_desde || b.r.created_at))
+
+// Qué trabajos dejan más plata y cuántos días ocupan
+export function rentabilidad(reps) {
+  const g = {}
+  for (const r of reps) {
+    if (r.estado !== "Entregado" || !r.precio_total) continue
+    const x = g[limpiar(r.tipo)] ||= { tipo: r.tipo.trim(), n: 0, ganancia: 0, dias: 0 }
+    x.n++; x.ganancia += r.precio_total - (r.costo_pieza || 0)
+    x.dias += Math.max(0, Math.round((new Date(r.fecha_entrega || r.fecha) - new Date(r.fecha)) / 86400000))
+  }
+  return Object.values(g).map(x => ({ tipo: x.tipo, n: x.n, promedio: Math.round(x.ganancia / x.n), dias: Math.round(x.dias / x.n * 10) / 10 })).sort((a, b) => b.promedio - a.promedio)
+}

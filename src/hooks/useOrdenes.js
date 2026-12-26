@@ -2,7 +2,7 @@ import { AREA } from "../config/areas.js"
 import { areaAlCambiarEstado, elegirOperario } from "../logic/areas.js"
 import { updateReparacion } from "../services/reparacionesService.js"
 import { textoError } from "../utils/errores.js"
-import { linkConsulta, waLink } from "../utils/formatters.js"
+import { fmtMoney, linkOrden, waLink } from "../utils/formatters.js"
 
 // Acciones sobre una orden, iguales en el tablero y en la lista de reparaciones.
 export function useOrdenes({ reps, setReps, ops, reload, toast }) {
@@ -21,9 +21,9 @@ export function useOrdenes({ reps, setReps, ops, reload, toast }) {
   // Abre WhatsApp con el mensaje escrito; el envío lo confirma la persona.
   function avisarCliente(r) {
     const equipo = [r.marca, r.modelo].filter(Boolean).join(" ")
-    const texto = r.estado === "Listo" ? `Tu ${equipo} ya está listo para retirar ✅` : `Tu ${equipo} está en este estado: *${r.estado}*`
-    window.open(waLink(r.cliente_tel, `Hola ${r.cliente_nombre}! ${texto}\nOrden: ${r.nro_orden}\nSeguila cuando quieras en ${linkConsulta()}`), "_blank")
+    const texto = r.presupuesto_estado === "Enviado" ? `Ya tenemos el presupuesto de tu ${equipo}: *${fmtMoney(r.precio_total)}*. Podés aceptarlo desde el link.` : r.estado === "Listo" ? `Tu ${equipo} ya está listo para retirar ✅` : `Tu ${equipo} está en este estado: *${r.estado}*`
+    window.open(waLink(r.cliente_tel, `Hola ${r.cliente_nombre}! ${texto}\nOrden: ${r.nro_orden}\nSeguila cuando quieras en ${linkOrden(r)}`), "_blank")
     return marcarAvisado(r)
   }
-  return { cambiarArea, cambiarEstado, marcarAvisado, avisarCliente }
+  return { guardarCambios: guardar, cambiarArea, cambiarEstado, marcarAvisado, avisarCliente }
 }

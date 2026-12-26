@@ -30,7 +30,8 @@ function Tarjeta({ r, op, compra, cambiarArea, cambiarEstado }) {
     <div style={{ fontWeight: 700, fontSize: 13, marginTop: 3 }}>{r.marca} {r.modelo}</div>
     <div style={{ color: C.muted }}>{r.tipo} · {r.cliente_nombre}</div>
     <div style={{ marginTop: 3, color: op ? C.text : C.warn }}>👤 {op?.nombre || "Sin asignar"}</div>
-    {compra && <div style={{ marginTop: 3, fontWeight: 700, color: C.warn }}>🛒 {compra.estado === "Pedido" ? "Repuesto pedido" : "Falta comprar repuesto"}</div>}
+    {compra && <div style={{ marginTop: 3, fontWeight: 700, color: C.warn }}>🛒 {compra.estado === "Pedido" ? "Repuesto en camino" : compra.estado === "No se consigue" ? "No se consigue" : "Falta comprar repuesto"}</div>}
+    {r.estado === "Presupuestado" && <div style={{ marginTop: 3, fontWeight: 700, color: r.presupuesto_estado === "Rechazado" ? "#ff8fa3" : "#7fb0ff" }}>{r.presupuesto_estado === "Rechazado" ? "❌ No aceptó: devolver" : "⏳ Espera respuesta del cliente"}</div>}
     <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
       <select aria-label={`Estado de ${r.nro_orden}`} value={r.estado} onChange={e => cambiarEstado(r, e.target.value)} style={mini}>{ESTADOS.map(e => <option key={e}>{e}</option>)}</select>
       <select aria-label={`Área de ${r.nro_orden}`} value={areaDe(r)} onChange={e => cambiarArea(r, e.target.value)} style={mini}>{AREAS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}</select>

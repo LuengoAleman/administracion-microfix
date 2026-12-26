@@ -3,21 +3,20 @@ import { AutoInput } from "../components/common/AutoInput.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
+import { Fotos } from "../components/equipo/Fotos.jsx"
+import { OrdenServicio } from "../components/orden/OrdenServicio.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { ESTADOS, ESTADO_COLOR } from "../config/catalogs.js"
 import { EMPTY_REPARACION, filterRepairs, nextOrderNumber, updateRepairForm } from "../logic/reparaciones.js"
 import { AREA, AREAS } from "../config/areas.js"
 import { areaAlCambiarEstado, areaDe, areaPorTipo, elegirOperario, estaActiva } from "../logic/areas.js"
-import { buscarCliente } from "../logic/clientes.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
-import { createCliente, saveCliente } from "../services/clientesService.js"
-import { deleteCompra, saveCompra } from "../services/comprasService.js"
-import { deleteReparacion, saveReparacion } from "../services/reparacionesService.js"
+import { deleteReparacion } from "../services/reparacionesService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle, badgeStyle } from "../styles/theme.js"
 import { fmtDate, fmtMoney, mailLink, today } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
-export function Reparaciones({reps,setReps,clients,setClients,ops,stock,compras,setCompras,reload,cambiarEstado,cambiarArea,avisarCliente,clientNames,clientPhones,deviceModels,deviceBrands,repTypes,toast,uid,admin}){
+export function Reparaciones({reps,setReps,clients,ops,stock,guardarOrden,setTab,cambiarEstado,cambiarArea,avisarCliente,clientNames,clientPhones,deviceModels,deviceBrands,repTypes,toast,uid,admin}){
   const empty={...EMPTY_REPARACION,fecha:today()}
   const [form,setForm]=useState(empty)
   const [editId,setEditId]=useState(null)
@@ -25,6 +24,7 @@ export function Reparaciones({reps,setReps,clients,setClients,ops,stock,compras,
   const [filterE,setFE]=useState("Todos")
   const [search,setSearch]=useState("")
   const [saving,setSaving]=useState(false)
+  const [abierta,setAbierta]=useState(null)
   const nextNro=()=>nextOrderNumber(reps)
   function openNew(){setForm({...empty,nro_orden:nextNro(),fecha:today()});setEditId(null);setShow(true)}
   function openEdit(r){setForm({...r});setEditId(r.id);setShow(true)}
@@ -39,58 +39,15 @@ export function Reparaciones({reps,setReps,clients,setClients,ops,stock,compras,
     })
   }
   const repuesto=consultarRepuesto({...form,id:editId},stock,reps)
-  const fallo=e=>{setSaving(false);toast(textoError(e),"err")}
   async function save(){
     if(!form.cliente_nombre||!form.modelo||!form.tipo){toast("Completá cliente, modelo y tipo","err");return}
     setSaving(true)
-    const datos={nombre:form.cliente_nombre,telefono:form.cliente_tel,email:form.cliente_email,dni:form.cliente_dni||null}
-    let cliente=buscarCliente(form,clients)
-    if(!cliente){
-      const{data,error}=await createCliente({user_id:uid,...datos})
-      if(error)return fallo(error)
-      cliente=data;setClients(cs=>[data,...cs])
-    }else if((datos.dni&&!cliente.dni)||(datos.telefono&&!cliente.telefono)){
-      const{data,error}=await saveCliente({dni:cliente.dni||datos.dni,telefono:cliente.telefono||datos.telefono},cliente.id)
-      if(error)return fallo(error)
-      setClients(cs=>cs.map(c=>c.id===data.id?data:c))
-    }
-    const activa=estaActiva(form)
-    const stock_id=form.stock_descontado||!activa?form.stock_id||null:["hay","ultima"].includes(repuesto.estado)?repuesto.item.id:null
-    const payload={
-      user_id:uid,cliente_id:cliente.id,stock_id,area:areaDe(form),operario_id:form.operario_id||null,fecha:form.fecha||today(),
-      ...Object.fromEntries(["nro_orden","cliente_nombre","cliente_tel","cliente_email","marca","modelo","tipo","descripcion","notas","estado"].map(k=>[k,form[k]||""])),
-      cliente_dni:form.cliente_dni||cliente.dni||null,sin_repuesto:!!form.sin_repuesto,
-      costo_pieza:Number(form.costo_pieza)||0,precio_mo:Number(form.precio_mo)||0,precio_total:Number(form.precio_total)||0,
-    }
-    const{data,error}=await saveReparacion(payload,editId||undefined)
-    if(error)return fallo(error)
-    setReps(rs=>editId?rs.map(r=>r.id===editId?data:r):[data,...rs])
-    const errorCompra=activa&&!form.stock_descontado?await sincronizarCompra(data):null
-    setSaving(false);setShow(false)
+    const{error,errorCompra,comprar}=await guardarOrden(form,editId||undefined)
+    setSaving(false)
+    if(error){toast(textoError(error),"err");return}
+    setShow(false)
     if(errorCompra)toast(`La orden se guardó, pero la compra no. ${textoError(errorCompra)}`,"err")
-    else toast(repuesto.estado==="comprar"&&activa&&!form.stock_descontado?"Orden guardada y repuesto enviado a Compras":editId?"Orden actualizada":"Orden ingresada")
-    if(data.stock_descontado&&!form.stock_descontado)reload()
-  }
-  // Crea, corrige o quita el pedido de compra según lo que necesita la orden
-  async function sincronizarCompra(rep){
-    const previa=compras.find(c=>c.reparacion_id===rep.id&&c.estado!=="Recibido")
-    if(repuesto.estado==="comprar"){
-      const pedido={descripcion:repuesto.descripcion,categoria:repuesto.categoria,modelo:repuesto.modelo,stock_id:repuesto.item?.id||null}
-      if(previa&&previa.estado!=="Pendiente")return null
-      const{data,error}=await saveCompra(previa?pedido:{user_id:uid,reparacion_id:rep.id,...pedido},previa?.id)
-      if(error)return error
-      setCompras(cs=>previa?cs.map(c=>c.id===data.id?data:c):[...cs,data])
-    }else if(previa?.estado==="Pendiente"){
-      const{error}=await deleteCompra(previa.id)
-      if(error)return error
-      setCompras(cs=>cs.filter(c=>c.id!==previa.id))
-    }
-    if(repuesto.estado==="ultima"&&!compras.some(c=>c.stock_id===repuesto.item.id&&c.estado!=="Recibido")){
-      const{data,error}=await saveCompra({user_id:uid,stock_id:repuesto.item.id,descripcion:`Reponer: ${repuesto.item.nombre}`,categoria:repuesto.categoria,modelo:repuesto.modelo})
-      if(error)return error
-      setCompras(cs=>[...cs,data])
-    }
-    return null
+    else toast(comprar?"Orden guardada y repuesto enviado a Compras":editId?"Orden actualizada":"Orden ingresada")
   }
   async function del(id){
     if(!confirm("Eliminar esta orden?"))return
@@ -106,7 +63,8 @@ export function Reparaciones({reps,setReps,clients,setClients,ops,stock,compras,
           <div style={{fontSize:20,fontWeight:800}}>🔧 Reparaciones</div>
           <div style={{fontSize:12,color:C.muted}}>{reps.length} órdenes · {reps.filter(r=>r.estado!=="Entregado"&&r.estado!=="Sin solución").length} activas</div>
         </div>
-        <button style={primaryButtonStyle} onClick={openNew}>+ Nueva orden</button>
+        <button style={ghostButtonStyle} onClick={openNew}>Carga completa</button>
+        <button style={primaryButtonStyle} onClick={()=>setTab("ingreso")}>+ Ingresar equipo</button>
       </div>
       <div style={{display:"flex",gap:8,marginBottom:14,flexWrap:"wrap"}}>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Buscar..." style={{...inputStyle,maxWidth:260}}/>
@@ -177,11 +135,13 @@ export function Reparaciones({reps,setReps,clients,setClients,ops,stock,compras,
                   {ESTADOS.map(e=><option key={e}>{e}</option>)}
                 </select>
                 <button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>openEdit(r)}>✏️ Editar</button>
+                <button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>setAbierta(abierta===r.id?null:r.id)}>🧾 Orden y fotos</button>
                 {estaActiva(r)&&<select aria-label="Área" value={areaDe(r)} onChange={e=>cambiarArea(r,e.target.value)} style={{...inputStyle,maxWidth:170,padding:"6px 10px",fontSize:12,color:AREA[areaDe(r)].color,fontWeight:700}}>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select>}
                 {r.cliente_tel&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:"#25d366",borderColor:"#25d366"}} onClick={()=>avisarCliente(r)}>📲 Pasar novedad</button>}
                 {r.cliente_email&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>window.open(mailLink(r.cliente_email,`Microfix - ${r.nro_orden}`,`Hola ${r.cliente_nombre},\n\nOrden: ${r.nro_orden}\nDispositivo: ${r.marca} ${r.modelo}\nEstado actual: ${r.estado}\n\nEquipo Microfix`))}>📧 Mail</button>}
                 {admin&&<button style={{...dangerButtonStyle,marginLeft:"auto"}} onClick={()=>del(r.id)}>Eliminar</button>}
               </div>
+              {abierta===r.id&&<div style={{marginTop:14,display:"flex",flexDirection:"column",gap:14}}><OrdenServicio r={r} toast={toast}/><Fotos rep={r} toast={toast}/></div>}
             </div>
           )
         })}

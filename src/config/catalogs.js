@@ -1,8 +1,9 @@
-export const ESTADOS = ["Ingresado", "Diagnosticando", "En reparación", "Listo", "Entregado", "Sin solución"]
+export const ESTADOS = ["Ingresado", "Diagnosticando", "Presupuestado", "En reparación", "Listo", "Entregado", "Sin solución"]
 
 export const ESTADO_COLOR = {
   Ingresado: { bg: "rgba(122,128,153,.15)", text: "#9aa0b8", border: "rgba(122,128,153,.3)" },
   Diagnosticando: { bg: "rgba(255,179,71,.12)", text: "#ffb347", border: "rgba(255,179,71,.35)" },
+  Presupuestado: { bg: "rgba(77,141,255,.12)", text: "#7fb0ff", border: "rgba(77,141,255,.35)" },
   "En reparación": { bg: "rgba(123,97,255,.12)", text: "#7b61ff", border: "rgba(123,97,255,.35)" },
   Listo: { bg: "rgba(0,229,180,.12)", text: "#00e5b4", border: "rgba(0,229,180,.35)" },
   Entregado: { bg: "rgba(0,200,120,.1)", text: "#00c878", border: "rgba(0,200,120,.3)" },
@@ -15,6 +16,8 @@ export const CATS_STOCK = ["Pantallas", "Vidrios", "Baterías", "Conectores", "C
 export const CATS_GASTO = ["Repuesto", "Herramienta", "Insumo", "Alquiler", "Servicios", "Publicidad", "Otro"]
 
 export const TABS = [
+  { id: "tareas", icon: "🛠️", label: "Mis tareas" },
+  { id: "ingreso", icon: "➕", label: "Ingresar equipo" },
   { id: "dashboard", icon: "⚡", label: "General" },
   { id: "reps", icon: "🔧", label: "Reparaciones" },
   { id: "compras", icon: "🛒", label: "Compras" },
