@@ -36,7 +36,7 @@ export function Inicio() {
   return <div className="inicio">
     <header className="barra"><a href="/?inicio" className="marca">Microfix</a><nav aria-label="Principal"><a href="#estado">Estado de mi reparación</a><a href="/?turno" className="fuerte">Sacar turno</a></nav></header>
     <main>
-      {guardia?.activa && <a href="/?guardia" className="guardia"><b>¿Se te mojó el teléfono?</b><span>Guardia 24 horas con retiro en zona sur y CABA</span><strong>Pedir la guardia</strong></a>}
+      {guardia?.activa && <a href="/?guardia" className="guardia"><b>¿Se te mojó el teléfono?</b><span>Guardia 24 horas con retiro en zona sur y parte de CABA</span><strong>Pedir la guardia</strong></a>}
       <section className="portada">
         <div className="texto"><h1>Tocá dónde falla tu teléfono</h1><p>Te mostramos el valor aproximado y elegís tu horario.</p></div>
         <Telefono {...{ activa, setActiva, ir }} />

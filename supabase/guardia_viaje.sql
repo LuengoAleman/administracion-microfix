@@ -33,6 +33,8 @@ insert into public.zonas_guardia(partido, localidad, minutos, km) values
  ('CABA','Villa General Mitre',41,34),('CABA','Villa Lugano',38,36),('CABA','Villa Luro',39,36),('CABA','Villa Ortúzar',44,36),('CABA','Villa Pueyrredón',48,38),
  ('CABA','Villa Real',42,40),('CABA','Villa Riachuelo',40,31),('CABA','Villa Santa Rita',44,35),('CABA','Villa Soldati',37,28),('CABA','Villa Urquiza',47,43)
 on conflict (partido, localidad) do update set minutos = excluded.minutos, km = excluded.km;
+-- La guardia no sale a más de 25 km por calle desde Ezpeleta
+update public.zonas_guardia set activa = false where km >= 25;
 
 alter table public.agenda add column if not exists guardias jsonb not null default '[]' check (jsonb_typeof(guardias) = 'array' and length(guardias::text) < 4000);
 alter table public.agenda add column if not exists guardia_salida int not null default 20 check (guardia_salida between 0 and 240);
