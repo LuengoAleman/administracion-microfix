@@ -1,6 +1,6 @@
 import { AREAS, DIAS_ALERTA } from "../../config/areas.js"
-import { ESTADOS } from "../../config/catalogs.js"
-import { areaDe, diasDesde, diasEnArea, estaActiva, estaDemorada } from "../../logic/areas.js"
+import { estadoTexto } from "../../config/catalogs.js"
+import { areaDe, diasDesde, diasEnArea, estaActiva, estaDemorada, estadosPara } from "../../logic/areas.js"
 import { C, inputStyle } from "../../styles/theme.js"
 
 const mini = { ...inputStyle, padding: "4px 6px", fontSize: 11 }
@@ -20,7 +20,7 @@ function Columna({ titulo, icono, color, cantidad, demoradas, gente, solida, onC
   </section>
 }
 
-function Tarjeta({ r, op, compra, cambiarArea, cambiarEstado }) {
+function Tarjeta({ r, op, compra, cambiarArea, cambiarEstado, perfil }) {
   const tarde = estaDemorada(r)
   return <article style={{ background: tarde ? "rgba(255,77,109,.14)" : C.surface2, border: `1px solid ${tarde ? C.danger : C.border}`, borderRadius: 8, padding: 10, fontSize: 12 }}>
     <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
@@ -33,7 +33,7 @@ function Tarjeta({ r, op, compra, cambiarArea, cambiarEstado }) {
     {compra && <div style={{ marginTop: 3, fontWeight: 700, color: C.warn }}>🛒 {compra.estado === "Pedido" ? "Repuesto en camino" : compra.estado === "No se consigue" ? "No se consigue" : "Falta comprar repuesto"}</div>}
     {r.estado === "Presupuestado" && <div style={{ marginTop: 3, fontWeight: 700, color: r.presupuesto_estado === "Rechazado" ? "#ff8fa3" : "#7fb0ff" }}>{r.presupuesto_estado === "Rechazado" ? "❌ No aceptó: devolver" : "⏳ Espera respuesta del cliente"}</div>}
     <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
-      <select aria-label={`Estado de ${r.nro_orden}`} value={r.estado} onChange={e => cambiarEstado(r, e.target.value)} style={mini}>{ESTADOS.map(e => <option key={e}>{e}</option>)}</select>
+      <select aria-label={`Estado de ${r.nro_orden}`} value={r.estado} onChange={e => cambiarEstado(r, e.target.value)} style={mini}>{estadosPara(r, perfil).map(e => <option key={e} value={e}>{estadoTexto(e)}</option>)}</select>
       <select aria-label={`Área de ${r.nro_orden}`} value={areaDe(r)} onChange={e => cambiarArea(r, e.target.value)} style={mini}>{AREAS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}</select>
     </div>
   </article>
@@ -41,14 +41,14 @@ function Tarjeta({ r, op, compra, cambiarArea, cambiarEstado }) {
 
 const Vacia = () => <div style={{ color: C.muted, fontSize: 12, textAlign: "center", padding: "18px 0" }}>Sin pendientes</div>
 
-export function Tablero({ reps, ops, compras, setTab, cambiarArea, cambiarEstado }) {
+export function Tablero({ reps, ops, compras, setTab, cambiarArea, cambiarEstado, perfil }) {
   const abiertas = compras.filter(c => c.estado !== "Recibido")
   const tarde = c => diasDesde(c.created_at) >= DIAS_ALERTA
   const columnas = AREAS.map(a => {
     const ordenes = reps.filter(r => estaActiva(r) && areaDe(r) === a.id).sort((x, y) => diasEnArea(y) - diasEnArea(x))
     return <Columna key={a.id} titulo={a.label} icono={a.icon} color={a.color} cantidad={ordenes.length} demoradas={ordenes.filter(r => estaDemorada(r)).length}
       gente={ops.filter(o => o.area === a.id).map(o => o.nombre).join(", ") || "Sin responsable"}>
-      {ordenes.length ? ordenes.map(r => <Tarjeta key={r.id} r={r} op={ops.find(o => o.id === r.operario_id)} compra={abiertas.find(c => c.reparacion_id === r.id)} cambiarArea={cambiarArea} cambiarEstado={cambiarEstado} />) : <Vacia />}
+      {ordenes.length ? ordenes.map(r => <Tarjeta key={r.id} r={r} op={ops.find(o => o.id === r.operario_id)} compra={abiertas.find(c => c.reparacion_id === r.id)} cambiarArea={cambiarArea} cambiarEstado={cambiarEstado} perfil={perfil} />) : <Vacia />}
     </Columna>
   })
   // Compras va después de las áreas de reparación y antes de Envío y Retiro

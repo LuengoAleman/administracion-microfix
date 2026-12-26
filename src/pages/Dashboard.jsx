@@ -1,4 +1,6 @@
 import { useState } from "react"
+import { demorado, sinCerrar } from "../logic/cierre.js"
+import { estadoTexto } from "../config/catalogs.js"
 import { puede } from "../logic/acceso.js"
 import { Tablero } from "../components/board/Tablero.jsx"
 import { Empty } from "../components/common/Empty.jsx"
@@ -7,7 +9,7 @@ import { getDashboardStats } from "../logic/dashboard.js"
 import { C, cardStyle, ghostButtonStyle } from "../styles/theme.js"
 import { fmtMoney, today } from "../utils/formatters.js"
 
-export function Dashboard({reps,ops,compras,clients,stock,gastos,setTab,cambiarArea,cambiarEstado,avisarCliente,marcarAvisado,perfil}){
+export function Dashboard({reps,ops,compras,clients,stock,gastos,setTab,cambiarArea,cambiarEstado,avisarCliente,marcarAvisado,perfil,entregas}){
   const mes=today().slice(0,7)
   const {activas,listos,ingresos,ganancia,stockBajo}=getDashboardStats(reps,clients,stock,gastos,mes)
   const [mias,setMias]=useState(false)
@@ -32,7 +34,8 @@ export function Dashboard({reps,ops,compras,clients,stock,gastos,setTab,cambiarA
         <div style={{fontSize:12,color:C.muted,marginTop:2}}>{new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"})}</div>
       </div>
       {perfil.operario_id&&<button onClick={()=>setMias(m=>!m)} aria-pressed={mias} style={{...ghostButtonStyle,marginBottom:12,...(mias?{borderColor:C.accent,color:C.accent}:{color:C.text})}}>👤 {mias?"Ver todo el taller":`Ver solo mis tareas (${misActivas})`}</button>}
-      <Tablero {...{reps:mias?misOrdenes:reps,ops,compras,setTab,cambiarArea,cambiarEstado}}/>
+      {sinCerrar(entregas).filter(e=>demorado(e)).length>0&&<button onClick={()=>setTab("compras")} style={{...ghostButtonStyle,width:"100%",textAlign:"left",color:"#ff8fa3",borderColor:C.danger,marginBottom:12,padding:14}}>⚠️ {sinCerrar(entregas).filter(e=>demorado(e)).length} repuesto(s) sin aclarar hace 2 días o más: {[...new Set(sinCerrar(entregas).filter(e=>demorado(e)).map(e=>ops.find(o=>o.id===e.operario_id)?.nombre||"sin técnico"))].join(", ")}</button>}
+      <Tablero {...{reps:mias?misOrdenes:reps,ops,compras,setTab,cambiarArea,cambiarEstado,perfil}}/>
       <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:20}}>
         <Stat icon="🔧" val={activas.length} sub="En proceso" color={C.accent3} onClick={()=>setTab("reps")}/>
         <Stat icon="✅" val={listos.length} sub="Listas p/ entregar" color={C.accent} onClick={()=>setTab("reps")}/>
@@ -49,7 +52,7 @@ export function Dashboard({reps,ops,compras,clients,stock,gastos,setTab,cambiarA
             <div key={r.id} style={{display:"flex",alignItems:"center",gap:8,padding:"8px 0",borderBottom:`1px solid ${C.border}`,flexWrap:"wrap"}}>
               <div style={{flex:1,minWidth:150}}>
                 <div style={{fontWeight:700,fontSize:13}}>{r.cliente_nombre||"—"}</div>
-                <div style={{fontSize:11,color:C.muted}}>{r.nro_orden} · {r.marca} {r.modelo} · {r.estado} · <b style={{color:C.danger}}>{diasSinNovedad(r)} días sin aviso</b></div>
+                <div style={{fontSize:11,color:C.muted}}>{r.nro_orden} · {r.marca} {r.modelo} · {estadoTexto(r.estado)} · <b style={{color:C.danger}}>{diasSinNovedad(r)} días sin aviso</b></div>
               </div>
               {r.cliente_tel&&<button style={{...ghostButtonStyle,fontSize:11,padding:"6px 10px",color:"#25d366",borderColor:"#25d366"}} onClick={()=>avisarCliente(r)}>📲 Avisar</button>}
               <button style={{...ghostButtonStyle,fontSize:11,padding:"6px 10px"}} onClick={()=>marcarAvisado(r)}>Ya le avisé</button>

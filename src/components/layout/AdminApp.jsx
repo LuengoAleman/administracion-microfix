@@ -3,6 +3,8 @@ import { TABS } from "../../config/catalogs.js"
 import { useAdminData } from "../../hooks/useAdminData.js"
 import { useOrdenes } from "../../hooks/useOrdenes.js"
 import { useGuardarOrden } from "../../hooks/useGuardarOrden.js"
+import { Caja } from "../../pages/Caja.jsx"
+import { sinCerrar } from "../../logic/cierre.js"
 import { Agenda } from "../../pages/Agenda.jsx"
 import { Configuracion } from "../../pages/Configuracion.jsx"
 import { Ingreso } from "../../pages/Ingreso.jsx"
@@ -38,6 +40,7 @@ export function AdminApp({ session }) {
   const acciones = useOrdenes({ ...sharedData, toast, asigna: puede(perfil, "recepcion") })
   const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion") })
   const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, toast, uid, perfil, admin }
+  const repuestosAbiertos = sinCerrar(data.entregas).length
   const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar").length
   const comprasAbiertas = data.compras.filter(c => c.estado !== "Recibido").length
 
@@ -49,7 +52,7 @@ export function AdminApp({ session }) {
         <div style={{ width: 32, height: 32, background: C.accent, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 13, color: C.bg }}>MX</div>
       </div>
       <nav style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, scrollbarWidth: "none" }}>
-        {TABS.filter(t => puedeVer(t.id, perfil)).map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
+        {TABS.filter(t => puedeVer(t.id, perfil)).map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
       </nav>
       <button onClick={() => signOut()} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
     </header>
@@ -57,6 +60,7 @@ export function AdminApp({ session }) {
       {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
       {tab === "dashboard" && <Dashboard {...shared} />}
       {tab === "ingreso" && <Ingreso key={turnoIngreso?.id || "nuevo"} {...shared} turno={turnoIngreso} />}
+      {tab === "caja" && <Caja {...shared} session={session} />}
       {tab === "agenda" && <Agenda {...shared} />}
       {tab === "config" && perfil.rol === "gerente" && <Configuracion {...shared} />}
       {tab === "tareas" && <MisTareas {...shared} />}

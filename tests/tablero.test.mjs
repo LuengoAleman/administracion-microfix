@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { areaAlCambiarEstado, areaPorTipo, elegirOperario, estaDemorada, novedadesPendientes } from "../src/logic/areas.js"
+import { areaAlCambiarEstado, areaPorTipo, elegirOperario, estaDemorada, estadosPara, novedadesPendientes } from "../src/logic/areas.js"
 import { buscarCliente } from "../src/logic/clientes.js"
 import { getFinanceStats } from "../src/logic/finanzas.js"
 import { consultarRepuesto, esCompatible } from "../src/logic/repuestos.js"
@@ -67,3 +67,12 @@ test("finanzas: mes de entrega y repuesto restado una sola vez", () => {
   assert.equal(getFinanceStats(reps, g, "2026-09").gananciaNeta, 600)
 })
 test("a las 22 h de Argentina sigue siendo hoy", () => assert.equal(today(new Date("2026-12-26T01:00:00Z")), "2026-12-25"))
+test("cada uno cambia solo sus estados", () => {
+  const tec = { rol: "tecnico", operario_id: "t" }, asis = { rol: "asistente" }, r = (estado, x) => ({ estado, operario_id: "t", ...x })
+  assert.deepEqual(estadosPara(r("Diagnosticando"), tec), ["Diagnosticando", "En reparación", "Listo", "Sin solución"])
+  assert.deepEqual(estadosPara(r("Diagnosticando"), asis), ["Diagnosticando"])
+  assert.deepEqual(estadosPara(r("Listo"), asis), ["Listo", "Listo para retirar", "Cliente notificado", "Entregado"])
+  assert.deepEqual(estadosPara(r("Listo para retirar"), tec), ["Listo para retirar"])
+  assert.deepEqual(estadosPara(r("Diagnosticando", { operario_id: "otro" }), tec), ["Diagnosticando"])
+  assert.equal(estadosPara(r("Ingresado"), { rol: "gerente" }).length, 9)
+})

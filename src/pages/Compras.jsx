@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
+import { ControlRepuestos } from "../components/repuestos/ControlRepuestos.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { DIAS_ALERTA } from "../config/areas.js"
 import { diasDesde } from "../logic/areas.js"
@@ -12,7 +13,7 @@ import { textoError } from "../utils/errores.js"
 
 const ETIQUETA = { "Pendiente": "🛒 Falta comprar", "Pedido": "🚚 En camino", "No se consigue": "🚫 No se consigue" }
 
-export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, perfil }) {
+export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, perfil, entregas: repuestos }) {
   const [costos, setCostos] = useState({})
   const gestiona = puede(perfil, "compras")
   const entregas = paraEntregar(reps)
@@ -47,6 +48,7 @@ export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, 
       <div style={{ fontSize: 12, color: C.muted }}>{abiertas.filter(c => c.estado === "Pendiente").length} por comprar · {abiertas.filter(c => c.estado === "Pedido").length} en camino · {abiertas.filter(c => c.estado === "No se consigue").length} sin conseguir</div>
     </div>
     <datalist id="proveedores">{proveedores.map(p => <option key={p} value={p} />)}</datalist>
+    {gestiona && <ControlRepuestos {...{ entregas: repuestos, reps, ops, stock, reload, toast }} />}
     {gestiona && entregas.length > 0 && <section style={{ ...cardStyle, borderColor: C.accent, marginBottom: 16 }}>
       <div style={{ fontWeight: 800, marginBottom: 8 }}>📦 Para entregarle al técnico ({entregas.length})</div>
       {entregas.map(r => <div key={r.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0", borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>

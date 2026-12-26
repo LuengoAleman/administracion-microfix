@@ -1,5 +1,5 @@
 import { MARCAS } from "../config/catalogs.js"
-import { estaActiva, reglaTipo } from "./areas.js"
+import { enTrabajo, reglaTipo } from "./areas.js"
 const limpiar = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\+/g, " plus ")
 const IGNORAR = new Set([...MARCAS.map(limpiar), "galaxy", "moto"])
 const palabras = t => limpiar(t).split(/[^a-z0-9]+/).filter(p => p && !IGNORAR.has(p))
@@ -18,7 +18,7 @@ export function esCompatible(item, modelo) {
   return m.base.every(p => n.base.includes(p)) && !n.base.some(p => VARIANTES.has(p) && !m.base.includes(p)) && mismaRed(n)
 }
 export const reservados = (reps, stockId, exceptoId, total = 0) => {
-  const lista = reps.filter(r => r.stock_id === stockId && !r.stock_descontado && estaActiva(r))
+  const lista = reps.filter(r => r.stock_id === stockId && !r.stock_descontado && enTrabajo(r))
   // Si la base informa más reservas que las que la persona ve, valen las de la base
   return Math.max(lista.length, total) - (lista.some(r => r.id === exceptoId) ? 1 : 0)
 }

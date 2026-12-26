@@ -6,12 +6,13 @@ export const PERMISOS = {
   turnos: ["📅 Turnos", "Revisar señas y confirmar turnos"],
   compras: ["🛒 Compras", "Pedir, recibir y entregar repuestos"],
   stock: ["📦 Stock", "Cambiar cantidades y costos"],
+  caja: ["💵 Caja", "Cobrar y cerrar su propia caja"],
   general: ["⚡ Tablero general", "Ver el trabajo de todas las áreas"],
   finanzas: ["💰 Finanzas", "Ver ingresos, ganancias y gastos"],
   administrar: ["🗂️ Administrar", "Operarios y borrar registros"],
 }
 const TODOS = Object.keys(PERMISOS)
-export const PERMISOS_ROL = { gerente: TODOS, administrador: TODOS, asistente: ["recepcion", "turnos", "compras"], stock: ["compras", "stock"], tecnico: [] }
+export const PERMISOS_ROL = { gerente: TODOS, administrador: TODOS, asistente: ["recepcion", "turnos", "compras", "caja"], stock: ["compras", "stock"], tecnico: [] }
 export const permisosDe = p => p.rol === "gerente" ? TODOS : p.permisos || PERMISOS_ROL[p.rol] || []
 export const puede = (perfil, permiso) => permisosDe(perfil).includes(permiso)
 
@@ -20,6 +21,7 @@ export function puedeVer(tab, perfil) {
   if (tab === "cuenta" || tab === "stock") return true // el stock se ve; cambiarlo necesita permiso
   if (tab === "config" || tab === "equipo") return perfil.rol === "gerente"
   if (tab === "tareas") return !!perfil.operario_id || perfil.rol === "tecnico" || puede(perfil, "general")
+  if (tab === "caja") return puede(perfil, "caja") || puede(perfil, "finanzas")
   return puede(perfil, PESTANA[tab])
 }
 // Pantalla con la que empieza cada uno

@@ -1,4 +1,4 @@
-import { areaDe, estaActiva } from "../logic/areas.js"
+import { areaDe, enTrabajo } from "../logic/areas.js"
 import { buscarCliente } from "../logic/clientes.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
 import { createCliente, saveCliente } from "../services/clientesService.js"
@@ -25,7 +25,7 @@ export function useGuardarOrden({ reps, setReps, clients, setClients, stock, com
       if (error) return { error }
       setClients(cs => cs.map(c => c.id === data.id ? data : c))
     }
-    const activa = estaActiva(form)
+    const activa = enTrabajo(form)
     const rechazada = form.presupuesto_estado === "Rechazado"
     const pideRepuesto = activa && !form.stock_descontado && !rechazada
     const payload = {
@@ -39,6 +39,10 @@ export function useGuardarOrden({ reps, setReps, clients, setClients, stock, com
     if (error) return { error }
     setReps(rs => id ? rs.map(r => r.id === id ? data : r) : [data, ...rs])
     const errorCompra = pideRepuesto ? await sincronizarCompra(data, repuesto) : null
+    if (!activa) {
+      const previa = compras.find(c => c.reparacion_id === data.id && c.estado === "Pendiente")
+      if (previa && !(await deleteCompra(previa.id)).error) setCompras(cs => cs.filter(c => c.id !== previa.id))
+    }
     if (data.stock_descontado && !form.stock_descontado) reload()
     return { data, repuesto, errorCompra, comprar: pideRepuesto && repuesto.estado === "comprar" }
   }

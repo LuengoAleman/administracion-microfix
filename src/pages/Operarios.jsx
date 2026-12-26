@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { AREA, AREAS } from "../config/areas.js"
+import { enTrabajo } from "../logic/areas.js"
 import { deleteOperario, saveOperario } from "../services/operariosService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { waLink } from "../utils/formatters.js"
@@ -51,7 +52,7 @@ export function Operarios({ops,setOps,reps,toast,uid,admin}){
       {ops.length===0&&<Empty icon="🧑‍🔧" text="Sin operarios. Agregá el equipo Microfix."/>}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(270px,1fr))",gap:12}}>
         {ops.map(o=>{
-          const asig=reps.filter(r=>r.operario_id===o.id&&r.estado!=="Entregado"&&r.estado!=="Sin solución")
+          const asig=reps.filter(r=>r.operario_id===o.id&&enTrabajo(r))
           return(
             <div key={o.id} style={{...cardStyle,borderColor:AREA[o.area]?.color||"rgba(123,97,255,.3)"}}>
               <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>

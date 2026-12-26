@@ -3,20 +3,23 @@ import { AutoInput } from "../components/common/AutoInput.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
+import { Cobrar } from "../components/caja/Cobrar.jsx"
+import { puede } from "../logic/acceso.js"
+import { saldoDe } from "../logic/cierre.js"
 import { Fotos } from "../components/equipo/Fotos.jsx"
 import { OrdenServicio } from "../components/orden/OrdenServicio.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
-import { ESTADOS, ESTADO_COLOR } from "../config/catalogs.js"
+import { ESTADOS, ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
 import { EMPTY_REPARACION, filterRepairs, nextOrderNumber, updateRepairForm } from "../logic/reparaciones.js"
 import { AREA, AREAS } from "../config/areas.js"
-import { areaAlCambiarEstado, areaDe, areaPorTipo, elegirOperario, estaActiva } from "../logic/areas.js"
+import { areaAlCambiarEstado, areaDe, areaPorTipo, elegirOperario, enTrabajo, estaActiva, estadosPara } from "../logic/areas.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
 import { deleteReparacion } from "../services/reparacionesService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle, badgeStyle } from "../styles/theme.js"
 import { fmtDate, fmtMoney, mailLink, today } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
-export function Reparaciones({reps,setReps,clients,ops,stock,guardarOrden,setTab,cambiarEstado,cambiarArea,avisarCliente,clientNames,clientPhones,deviceModels,deviceBrands,repTypes,toast,uid,admin}){
+export function Reparaciones({cancelarOrden,pagos,perfil,guardarCambios,reload,reps,setReps,clients,ops,stock,guardarOrden,setTab,cambiarEstado,cambiarArea,avisarCliente,clientNames,clientPhones,deviceModels,deviceBrands,repTypes,toast,uid,admin}){
   const empty={...EMPTY_REPARACION,fecha:today()}
   const [form,setForm]=useState(empty)
   const [editId,setEditId]=useState(null)
@@ -25,6 +28,7 @@ export function Reparaciones({reps,setReps,clients,ops,stock,guardarOrden,setTab
   const [search,setSearch]=useState("")
   const [saving,setSaving]=useState(false)
   const [abierta,setAbierta]=useState(null)
+  const [cobrando,setCobrando]=useState(null)
   const nextNro=()=>nextOrderNumber(reps)
   function openNew(){setForm({...empty,nro_orden:nextNro(),fecha:today()});setEditId(null);setShow(true)}
   function openEdit(r){setForm({...r});setEditId(r.id);setShow(true)}
@@ -32,7 +36,7 @@ export function Reparaciones({reps,setReps,clients,ops,stock,guardarOrden,setTab
     setForm(current=>{
       const next=updateRepairForm(current,k,v,clients)
       // Al elegir el tipo se asigna solo el área, y con el área, la persona
-      if(k==="tipo"&&estaActiva(next)&&next.estado!=="Listo")next.area=areaPorTipo(v)
+      if(k==="tipo"&&enTrabajo(next))next.area=areaPorTipo(v)
       if(k==="estado")next.area=areaAlCambiarEstado(current,v)
       if(k==="tipo"||k==="area"||k==="estado")next.operario_id=elegirOperario(ops,reps,areaDe(next),current.operario_id)||""
       return next
@@ -61,7 +65,7 @@ export function Reparaciones({reps,setReps,clients,ops,stock,guardarOrden,setTab
       <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:18,flexWrap:"wrap"}}>
         <div style={{flex:1}}>
           <div style={{fontSize:20,fontWeight:800}}>🔧 Reparaciones</div>
-          <div style={{fontSize:12,color:C.muted}}>{reps.length} órdenes · {reps.filter(r=>r.estado!=="Entregado"&&r.estado!=="Sin solución").length} activas</div>
+          <div style={{fontSize:12,color:C.muted}}>{reps.length} órdenes · {reps.filter(estaActiva).length} activas</div>
         </div>
         <button style={ghostButtonStyle} onClick={openNew}>Carga completa</button>
         <button style={primaryButtonStyle} onClick={()=>setTab("ingreso")}>+ Ingresar equipo</button>
@@ -69,7 +73,7 @@ export function Reparaciones({reps,setReps,clients,ops,stock,guardarOrden,setTab
       <div style={{display:"flex",gap:8,marginBottom:14,flexWrap:"wrap"}}>
         <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Buscar..." style={{...inputStyle,maxWidth:260}}/>
         {["Todos",...ESTADOS].map(e=>(
-          <button key={e} onClick={()=>setFE(e)} style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",...(filterE===e?{borderColor:C.accent,color:C.accent}:{})}}>{e}</button>
+          <button key={e} onClick={()=>setFE(e)} style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",...(filterE===e?{borderColor:C.accent,color:C.accent}:{})}}>{e==="Todos"?e:estadoTexto(e)}</button>
         ))}
       </div>
       {show&&(
@@ -86,7 +90,7 @@ export function Reparaciones({reps,setReps,clients,ops,stock,guardarOrden,setTab
             <FieldGroup label="Marca"><AutoInput value={form.marca} onChange={v=>f("marca",v)} options={deviceBrands} placeholder="ej. Samsung"/></FieldGroup>
             <FieldGroup label="Modelo"><AutoInput value={form.modelo} onChange={v=>f("modelo",v)} options={deviceModels} placeholder="ej. Galaxy A54"/></FieldGroup>
             <FieldGroup label="Tipo"><AutoInput value={form.tipo} onChange={v=>f("tipo",v)} options={repTypes} placeholder="Tipo de reparación"/></FieldGroup>
-            <FieldGroup label="Estado"><select value={form.estado} onChange={e=>f("estado",e.target.value)} style={inputStyle}>{ESTADOS.map(e=><option key={e}>{e}</option>)}</select></FieldGroup>
+            <FieldGroup label="Estado"><select value={form.estado} onChange={e=>f("estado",e.target.value)} style={inputStyle}>{(editId?estadosPara(reps.find(r=>r.id===editId)||form,perfil):["Ingresado"]).map(e=><option key={e} value={e}>{estadoTexto(e)}</option>)}</select></FieldGroup>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
             <FieldGroup label="Costo repuesto ($)"><NumInput value={form.costo_pieza} onChange={v=>f("costo_pieza",v)}/></FieldGroup>
@@ -117,31 +121,37 @@ export function Reparaciones({reps,setReps,clients,ops,stock,guardarOrden,setTab
                 <div style={{flex:1,minWidth:180}}>
                   <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4,flexWrap:"wrap"}}>
                     <span style={{fontWeight:800,fontSize:14}}>{r.nro_orden}</span>
-                    <span style={badgeStyle(st)}>{r.estado}</span>
+                    <span style={badgeStyle(st)}>{estadoTexto(r.estado)}</span>{r.irreparable&&r.estado!=="Sin solución"&&<span style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Irreparable</span>}{r.sin_reparacion&&<span title={r.motivo_cancelacion} style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Sin reparación</span>}
                     {op&&<span style={{fontSize:11,color:C.accent3,background:"rgba(123,97,255,.1)",padding:"2px 8px",borderRadius:20}}>👤 {op.nombre}</span>}
                   </div>
                   <div style={{fontWeight:700,fontSize:15}}>{r.cliente_nombre||"—"}</div>
                   <div style={{fontSize:12,color:C.muted,marginTop:2}}>{r.marca} {r.modelo} · {r.tipo}</div>
+                  {r.sin_reparacion&&<div style={{fontSize:12,color:"#ff8fa3",marginTop:4}}>Se lo llevó sin reparar: {r.motivo_cancelacion}</div>}
                   {r.descripcion&&<div style={{fontSize:12,color:C.muted,marginTop:4,fontStyle:"italic"}}>"{r.descripcion.slice(0,80)}{r.descripcion.length>80?"...":""}"</div>}
                 </div>
                 <div style={{textAlign:"right",flexShrink:0}}>
                   <div style={{fontSize:22,fontWeight:800,color:C.accent}}>{fmtMoney(r.precio_total)}</div>
                   <div style={{fontSize:11,color:C.muted}}>Rep: {fmtMoney(r.costo_pieza)} · MO: {fmtMoney(r.precio_mo)}</div>
-                  <div style={{fontSize:11,color:C.muted,marginTop:2}}>{fmtDate(r.fecha)}</div>
+                  <div style={{fontSize:11,color:C.muted,marginTop:2}}>{fmtDate(r.fecha)}{pagos[r.id]>0&&(saldoDe(r,pagos)>0?` · saldo ${fmtMoney(saldoDe(r,pagos))}`:" · pagado ✓")}</div>
                 </div>
               </div>
               <div style={{display:"flex",gap:8,marginTop:12,paddingTop:10,borderTop:`1px solid ${C.border}`,flexWrap:"wrap"}}>
                 <select value={r.estado} onChange={e=>cambiarEstado(r,e.target.value)} style={{...inputStyle,maxWidth:180,padding:"6px 10px",fontSize:12}}>
-                  {ESTADOS.map(e=><option key={e}>{e}</option>)}
+                  {estadosPara(r,perfil).map(e=><option key={e} value={e}>{estadoTexto(e)}</option>)}
                 </select>
                 <button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>openEdit(r)}>✏️ Editar</button>
                 <button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>setAbierta(abierta===r.id?null:r.id)}>🧾 Orden y fotos</button>
+                {puede(perfil,"caja")&&saldoDe(r,pagos)>0&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent,borderColor:C.accent}} onClick={()=>setCobrando(cobrando===r.id?null:r.id)}>💵 Cobrar</button>}
                 {estaActiva(r)&&<select aria-label="Área" value={areaDe(r)} onChange={e=>cambiarArea(r,e.target.value)} style={{...inputStyle,maxWidth:170,padding:"6px 10px",fontSize:12,color:AREA[areaDe(r)].color,fontWeight:700}}>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select>}
-                {r.cliente_tel&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:"#25d366",borderColor:"#25d366"}} onClick={()=>avisarCliente(r)}>📲 Pasar novedad</button>}
-                {r.cliente_email&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>window.open(mailLink(r.cliente_email,`Microfix - ${r.nro_orden}`,`Hola ${r.cliente_nombre},\n\nOrden: ${r.nro_orden}\nDispositivo: ${r.marca} ${r.modelo}\nEstado actual: ${r.estado}\n\nEquipo Microfix`))}>📧 Mail</button>}
+                {["Listo","Sin solución"].includes(r.estado)&&<button style={{...primaryButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>cambiarEstado(r,"Listo para retirar")}>Listo para retirar</button>}
+                {r.estado==="Presupuestado"&&r.presupuesto_estado==="Enviado"&&<><button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent}} onClick={()=>guardarCambios(r,{presupuesto_estado:"Aceptado",estado:"En reparación"},"Aceptado: a reparar")}>Aceptó</button><button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>confirm("¿El cliente no acepta el presupuesto?")&&guardarCambios(r,{presupuesto_estado:"Rechazado",area:"retiro",...(r.stock_descontado?{}:{stock_id:null})},"No aceptó: devolver")}>No aceptó</button></>}
+                {r.cliente_tel&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:"#25d366",borderColor:"#25d366"}} onClick={()=>avisarCliente(r)}>{r.estado==="Listo para retirar"?"📲 Avisar que está listo":"📲 Pasar novedad"}</button>}
+                {r.cliente_email&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>window.open(mailLink(r.cliente_email,`Microfix - ${r.nro_orden}`,`Hola ${r.cliente_nombre},\n\nOrden: ${r.nro_orden}\nDispositivo: ${r.marca} ${r.modelo}\nEstado actual: ${estadoTexto(r.estado)}\n\nEquipo Microfix`))}>📧 Mail</button>}
+                {enTrabajo(r)&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>cancelarOrden(r)}>🚪 Se lo lleva sin reparar</button>}
                 {admin&&<button style={{...dangerButtonStyle,marginLeft:"auto"}} onClick={()=>del(r.id)}>Eliminar</button>}
               </div>
-              {abierta===r.id&&<div style={{marginTop:14,display:"flex",flexDirection:"column",gap:14}}><OrdenServicio r={r} toast={toast}/><Fotos rep={r} toast={toast}/></div>}
+              {cobrando===r.id&&<Cobrar r={r} pagos={pagos} reload={reload} toast={toast} cambiarEstado={cambiarEstado} onCerrar={()=>setCobrando(null)}/>}
+              {abierta===r.id&&<div style={{marginTop:14,display:"flex",flexDirection:"column",gap:14}}><OrdenServicio r={{...r,sena:pagos[r.id]||r.sena}} toast={toast}/><Fotos rep={r} toast={toast}/></div>}
             </div>
           )
         })}

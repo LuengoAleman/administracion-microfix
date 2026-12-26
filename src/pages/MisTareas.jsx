@@ -1,11 +1,14 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { Fotos } from "../components/equipo/Fotos.jsx"
+import { EnMiPoder } from "../components/repuestos/EnMiPoder.jsx"
+import { Scrap } from "../components/repuestos/Scrap.jsx"
+import { sinCerrar } from "../logic/cierre.js"
 import { AREA } from "../config/areas.js"
-import { ESTADO_COLOR, TIPO_REP } from "../config/catalogs.js"
+import { ESTADO_COLOR, estadoTexto, TIPO_REP } from "../config/catalogs.js"
 import { areaDe, areaPorTipo, diasEnArea, estaDemorada } from "../logic/areas.js"
 import { puede } from "../logic/acceso.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
@@ -17,8 +20,10 @@ import { fmtMoney, fmtTurno } from "../utils/formatters.js"
 
 const area = { ...inputStyle, minHeight: 80, fontSize: 14 }
 
-function Ficha({ r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEstado, avisarCliente, toast, onCerrar }) {
+function Ficha({ r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEstado, avisarCliente, toast, onCerrar, entregas, reload }) {
   const [f, setF] = useState({ ...r })
+  // Si cambió el repuesto por fuera del formulario (scrap, devolución), se actualiza acá
+  useEffect(() => setF(x => ({ ...x, stock_id: r.stock_id, stock_descontado: r.stock_descontado, sin_repuesto: r.sin_repuesto, costo_pieza: r.costo_pieza })), [r.stock_id, r.stock_descontado, r.sin_repuesto])
   const [ocupado, setOcupado] = useState(false)
   const poner = c => setF(x => { const n = { ...x, ...c }; if ("costo_pieza" in c || "precio_mo" in c) n.precio_total = (Number(n.costo_pieza) || 0) + (Number(n.precio_mo) || 0); return n })
   const repuesto = consultarRepuesto(f, stock, reps)
@@ -41,12 +46,24 @@ function Ficha({ r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEs
   const respuesta = si => accion(async () => {
     if (await guardarCambios(r, si ? { presupuesto_estado: "Aceptado", estado: "En reparación" } : { presupuesto_estado: "Rechazado", area: "retiro", stock_id: r.stock_descontado ? r.stock_id : null }, si ? "Aceptado: a reparar" : "No aceptó: devolver")) onCerrar()
   })
+  // Antes de cerrar la orden hay que aclarar qué pasó con cada repuesto
+  const deEsta = entregas.filter(e => e.reparacion_id === r.id && e.estado === "Entregado")
+  const faltaAclarar = () => deEsta.length > 0 && (toast("Primero marcá si usaste o devolvés el repuesto", "err"), true)
   const terminar = accion(async () => {
+    if (faltaAclarar()) return
+    const reservado = r.stock_id && !r.stock_descontado && stock.find(s => s.id === r.stock_id)?.nombre
+    const usado = !reservado || confirm(`¿Usaste «${reservado}»?\n\nAceptar: sí, se descuenta del stock.\nCancelar: no lo usé, queda libre.`)
     if (compra && !confirm("El repuesto de esta orden figura sin recibir. ¿La reparación está terminada igual?")) return
-    const data = await guardar({}, "Informe guardado")
+    const data = await guardar(usado ? {} : { sin_repuesto: true, stock_id: null, costo_pieza: 0 }, "Informe guardado")
     if (data && await cambiarEstado(data, "Listo")) onCerrar()
   })
-  const sinSolucion = accion(async () => { if (confirm("¿El equipo no tiene solución?") && await guardar({ estado: "Sin solución" }, "Cerrada sin solución")) onCerrar() })
+  const sinSolucion = accion(async () => { if (faltaAclarar()) return; 
+    if (!f.info_cliente?.trim()) return toast("Escribí en «Para el cliente» por qué no se pudo reparar", "err")
+    const cobro = prompt("El equipo queda como IRREPARABLE.\n¿Cuánto se cobra por la revisión? Poné 0 si no se cobra.", "0")
+    if (cobro === null) return
+    const n = Number(cobro.replace(/\./g, "").replace(",", ".")) || 0
+    if (await guardar({ precio_mo: n, precio_total: n, costo_pieza: 0 }, "Informe guardado") && await cambiarEstado(r, "Sin solución")) onCerrar()
+  })
   return <div style={{ ...cardStyle, borderColor: AREA[areaDe(r)].color, marginBottom: 16 }}>
     <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
       <div style={{ flex: 1 }}><div style={{ fontSize: 20, fontWeight: 800 }}>{r.marca} {r.modelo}</div><div style={{ color: "#a3a9bf", fontSize: 13 }}>{r.nro_orden} · {r.cliente_nombre} · {r.tipo}{r.accesorios && ` · deja: ${r.accesorios}`}</div></div>
@@ -55,6 +72,8 @@ function Ficha({ r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEs
     {r.descripcion && <p style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14 }}>🗣️ {r.descripcion}</p>}
     <div style={{ margin: "14px 0" }}><Fotos rep={r} momento={diag ? "diagnostico" : rep ? "final" : null} toast={toast} /></div>
 
+    <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.reparacion_id === r.id)} reps={reps} reload={reload} toast={toast} titulo="📦 Repuesto de esta orden: ¿lo usaste?" />
+    {(diag || rep) && <Scrap r={r} usados={entregas.filter(e => e.reparacion_id === r.id && e.origen === "Scrap")} reload={reload} toast={toast} />}
     {(diag || rep) && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 12, marginBottom: 12 }}>
       <FieldGroup label="🔒 Nota interna (solo el equipo)"><textarea aria-label="Nota interna" value={f.diagnostico || ""} onChange={e => poner({ diagnostico: e.target.value })} style={area} placeholder="Corto en línea VBUS, se cambió..." /></FieldGroup>
       <FieldGroup label="👤 Para el cliente (lo ve en su link)"><textarea aria-label="Para el cliente" value={f.info_cliente || ""} onChange={e => poner({ info_cliente: e.target.value })} style={{ ...area, borderColor: C.accent }} placeholder="Hay que cambiar el conector de carga..." /></FieldGroup>
@@ -75,14 +94,14 @@ function Ficha({ r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEs
       {diag && <><button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={enviar}>📲 Enviar presupuesto</button>
         <button style={ghostButtonStyle} disabled={ocupado} onClick={aprobado}>Ya estaba aprobado</button></>}
       {r.estado === "Presupuestado" && r.presupuesto_estado !== "Rechazado" && <><button style={primaryButtonStyle} disabled={ocupado} onClick={respuesta(true)}>El cliente aceptó</button><button style={dangerButtonStyle} disabled={ocupado} onClick={respuesta(false)}>No aceptó</button><button style={ghostButtonStyle} disabled={ocupado} onClick={() => avisarCliente(r)}>📲 Recordarle</button></>}
-      {rep && <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={terminar}>✅ Terminado</button>}
-      {(diag || rep) && <><button style={ghostButtonStyle} disabled={ocupado} onClick={accion(() => guardar({}, "Guardado"))}>Guardar</button><button style={{ ...dangerButtonStyle, marginLeft: "auto" }} disabled={ocupado} onClick={sinSolucion}>Sin solución</button></>}
+      {rep && <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={terminar}>✅ Reparado</button>}
+      {(diag || rep) && <><button style={ghostButtonStyle} disabled={ocupado} onClick={accion(() => guardar({}, "Guardado"))}>Guardar</button><button style={{ ...dangerButtonStyle, marginLeft: "auto" }} disabled={ocupado} onClick={sinSolucion}>Irreparable</button></>}
     </div>
   </div>
 }
 
 export function MisTareas(props) {
-  const { reps, ops, compras, setCompras, turnos, perfil, cambiarEstado, toast, uid } = props
+  const { reps, ops, compras, setCompras, turnos, perfil, cambiarEstado, toast, uid, entregas, reload } = props
   const [quien, setQuien] = useState(perfil.operario_id || (puede(perfil, "general") ? ops[0]?.id || "" : ""))
   const [abierta, setAbierta] = useState(null)
   const tareas = tareasDe(reps, quien, compras)
@@ -99,7 +118,7 @@ export function MisTareas(props) {
     if (t.r.estado === "Ingresado" && !await cambiarEstado(t.r, "Diagnosticando")) return
     setAbierta(t.r.id); window.scrollTo({ top: 0, behavior: "smooth" })
   }
-  const grupos = [["hacer", "🔥 Para hacer ahora"], ["espera", "⏳ En espera"], ["listo", "✅ Terminadas, sin entregar"]]
+  const grupos = [["hacer", "🔥 Para hacer ahora"], ["espera", "⏳ En espera"], ["listo", "✅ Terminadas, en recepción"]]
   return <div style={{ maxWidth: 900, margin: "0 auto" }}>
     <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16, flexWrap: "wrap" }}>
       <div style={{ flex: 1, fontSize: 20, fontWeight: 800 }}>🛠️ {perfil.operario_id === quien ? "Mis tareas" : "Tareas"} <span style={{ color: C.accent }}>{tareas.filter(t => t.grupo === "hacer").length}</span></div>
@@ -108,13 +127,14 @@ export function MisTareas(props) {
     </div>
     {!quien && <Empty icon="🔗" text="Tu usuario no está vinculado a un operario. Pedíselo al gerente." />}
     {actual && <Ficha key={actual.id + actual.estado} {...props} r={actual} compra={compras.find(c => c.reparacion_id === actual.id && c.estado !== "Recibido")} onCerrar={() => setAbierta(null)} />}
+    {!actual && quien && <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.operario_id === quien)} reps={reps} reload={reload} toast={toast} />}
     {quien && !tareas.length && <Empty icon="🎉" text="No hay tareas pendientes" />}
     {misTurnos.length > 0 && <section style={{ marginBottom: 20 }}><h2 style={{ fontSize: 14, margin: "0 0 8px" }}>📅 Turnos que vienen ({misTurnos.length})</h2>
       {misTurnos.map(t => <div key={t.id} style={{ ...cardStyle, padding: 12, marginBottom: 6 }}><b style={{ color: C.accent }}>{fmtTurno(t.inicio)}</b> · {t.minutos} min<div>{t.marca} {t.modelo} · {t.servicio}</div>{t.detalle && <div style={{ fontSize: 12, color: "#a3a9bf" }}>{t.detalle}</div>}</div>)}</section>}
     {grupos.map(([g, titulo]) => { const lista = tareas.filter(t => t.grupo === g); return lista.length > 0 && <section key={g} style={{ marginBottom: 20 }}>
       <h2 style={{ fontSize: 14, margin: "0 0 8px" }}>{titulo} ({lista.length})</h2>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{lista.map(t => { const tarde = estaDemorada(t.r), d = diasEnArea(t.r); return <div key={t.r.id} style={{ ...cardStyle, padding: 14, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", borderLeft: `4px solid ${AREA[areaDe(t.r)].color}`, ...(tarde ? { background: "rgba(255,77,109,.12)" } : {}) }}>
-        <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 800, fontSize: 15 }}>{t.r.marca} {t.r.modelo} <span style={badgeStyle(ESTADO_COLOR[t.r.estado])}>{t.r.estado}</span></div><div style={{ fontSize: 12, color: "#a3a9bf" }}>{t.r.nro_orden} · {t.r.tipo} · {d ? `${d} día${d > 1 ? "s" : ""}` : "hoy"}{tarde && " ⏰"}</div>{t.nota && <div style={{ fontSize: 12, fontWeight: 700, marginTop: 3 }}>{t.nota}</div>}</div>
+        <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 800, fontSize: 15 }}>{t.r.marca} {t.r.modelo} <span style={badgeStyle(ESTADO_COLOR[t.r.estado])}>{estadoTexto(t.r.estado)}</span></div><div style={{ fontSize: 12, color: "#a3a9bf" }}>{t.r.nro_orden} · {t.r.tipo} · {d ? `${d} día${d > 1 ? "s" : ""}` : "hoy"}{tarde && " ⏰"}</div>{t.nota && <div style={{ fontSize: 12, fontWeight: 700, marginTop: 3 }}>{t.nota}</div>}</div>
         <button style={g === "hacer" ? primaryButtonStyle : ghostButtonStyle} onClick={() => abrir(t)}>{t.accion}</button>
       </div> })}</div>
     </section> })}

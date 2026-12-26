@@ -5,5 +5,6 @@ export function textoError(error) {
   if (error?.code === "42501" || error?.code === "PGRST116") return "Tu usuario no tiene permiso para hacer esto."
   if (error?.code === "23505") return "Ese número de orden ya existe."
   if (/fetch|network/i.test(m)) return "No se guardó ni actualizó: revisá la conexión a internet."
+  if (error?.code === "P0001") return m // mensaje escrito por nosotros en la base
   return `No se pudo completar: ${m || "error desconocido"}`
 }

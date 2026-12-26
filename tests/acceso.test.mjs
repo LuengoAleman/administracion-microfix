@@ -13,12 +13,12 @@ test("celular argentino a formato internacional", () => {
   assert.equal(celularInternacional("2345"), "")
 })
 test("cada rol ve solo su área", () => {
-  const ve = (rol, extra) => ["tareas", "ingreso", "agenda", "dashboard", "reps", "compras", "clients", "ops", "stock", "finanzas", "config", "equipo", "cuenta"].filter(t => puedeVer(t, { rol, ...extra }))
+  const ve = (rol, extra) => ["tareas", "ingreso", "agenda", "dashboard", "reps", "compras", "clients", "ops", "stock", "finanzas", "caja", "config", "equipo", "cuenta"].filter(t => puedeVer(t, { rol, ...extra }))
   assert.deepEqual(ve("tecnico"), ["tareas", "stock", "cuenta"])
-  assert.deepEqual(ve("asistente"), ["ingreso", "agenda", "reps", "compras", "clients", "stock", "cuenta"])
+  assert.deepEqual(ve("asistente"), ["ingreso", "agenda", "reps", "compras", "clients", "stock", "caja", "cuenta"])
   assert.deepEqual(ve("stock"), ["compras", "stock", "cuenta"])
   assert.equal(ve("administrador").includes("equipo"), false)
-  assert.equal(ve("gerente").length, 13)
+  assert.equal(ve("gerente").length, 14)
 })
 test("el gerente da y quita poderes", () => {
   assert.equal(puedeVer("dashboard", { rol: "asistente", permisos: ["general"] }), true)

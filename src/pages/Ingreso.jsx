@@ -15,6 +15,9 @@ import { buscarClientes } from "../logic/taller.js"
 import { subirFoto } from "../services/fotosService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { updateTurno } from "../services/turnosService.js"
+import { puede } from "../logic/acceso.js"
+import { MEDIOS } from "../logic/cierre.js"
+import { registrarCaja } from "../services/cajaService.js"
 import { textoError } from "../utils/errores.js"
 import { fmtMoney, today } from "../utils/formatters.js"
 
@@ -24,9 +27,10 @@ const grande = { ...inputStyle, fontSize: 16, padding: 12 }
 const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }
 
 // Ingreso guiado para la asistente: cliente, equipo, falla y orden lista.
-export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, servicios, turno, setTurnos }) {
+export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden }) {
   const vacia = () => ({ ...EMPTY_REPARACION, fecha: today() })
   const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", marca: turno.marca || "", modelo: turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", sena: turno.comprobante ? turno.sena : 0, precio_total: turno.precio_inicial || 0, precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "" } }
+  const [medio, setMedio] = useState("Efectivo")
   const [explicado, setExplicado] = useState(!!turno)
   const [paso, setPaso] = useState(turno ? 1 : 0)
   const [form, setForm] = useState(() => turno ? delTurno() : vacia())
@@ -66,17 +70,23 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, s
       if (e) toast("La orden se guardó, pero la foto no. Subila desde Reparaciones.", "err")
     }
     if (errorCompra) toast(`La orden se guardó, pero la compra no. ${textoError(errorCompra)}`, "err")
+    if (!turno && Number(form.sena) > 0) {
+      const { error: e } = await registrarCaja({ monto: form.sena, medio, concepto: `Seña ${data.nro_orden} · ${data.cliente_nombre}`, reparacion: data.id })
+      if (e) toast("La orden se guardó, pero la seña no entró a la caja. Cargala desde Reparaciones.", "err")
+    }
     if (turno) {
       const { data: t, error: e } = await updateTurno(turno.id, { estado: "Cumplido", reparacion_id: data.id })
       if (e) toast("La orden se guardó, pero el turno sigue abierto. Marcalo en Turnos.", "err"); else setTurnos(ts => ts.map(x => x.id === t.id ? t : x))
     }
+    if (turno || Number(form.sena) > 0) reload()
     setGuardando(false); setHecha({ ...data, comprar })
   }
   function otra() { setForm(vacia()); setPaso(0); setBusca(""); setNuevo(false); setFoto(null); setHecha(null); setExplicado(false) }
 
   if (hecha) return <div style={{ maxWidth: 760, margin: "0 auto" }}>
     <OrdenServicio r={hecha} toast={toast}><div style={{ fontSize: 13, color: "#a3a9bf", marginTop: 6 }}>Asignada a <b style={{ color: C.text }}>{ops.find(o => o.id === hecha.operario_id)?.nombre || "nadie todavía"}</b>{hecha.comprar && " · repuesto enviado a Compras"}</div></OrdenServicio>
-    <button style={{ ...primaryButtonStyle, width: "100%", padding: 14, fontSize: 16, marginTop: 14 }} onClick={otra}>➕ Ingresar otro equipo</button>
+    <button style={{ ...ghostButtonStyle, width: "100%", padding: 12, marginTop: 14 }} onClick={async () => { if (await cancelarOrden(hecha)) otra() }}>🚪 El cliente decidió no dejarlo</button>
+    <button style={{ ...primaryButtonStyle, width: "100%", padding: 14, fontSize: 16, marginTop: 8 }} onClick={otra}>➕ Ingresar otro equipo</button>
   </div>
 
   return <div style={{ maxWidth: 760, margin: "0 auto" }}>
@@ -127,7 +137,7 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, s
         {form.tipo && <div style={{ marginTop: 12 }}><AvisoRepuesto info={repuesto} form={form} onCambio={v => poner({ sin_repuesto: v })} />
           <div style={grilla}>
             <FieldGroup label={`Lo repara · ${AREA[area].label}`}><select aria-label="Operario" value={form.operario_id || ""} onChange={e => poner({ operario_id: e.target.value })} style={grande}><option value="">Sin asignar</option>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre} ({carga(o)} en curso)</option>)}</select></FieldGroup>
-            <FieldGroup label="Seña ($)"><NumInput aria-label="Seña" value={form.sena} onChange={v => poner({ sena: v })} style={grande} /></FieldGroup>
+            {!turno && puede(perfil, "caja") && <FieldGroup label="Seña ($)"><div style={{ display: "flex", gap: 6 }}><NumInput aria-label="Seña" value={form.sena} onChange={v => poner({ sena: v })} style={grande} />{Number(form.sena) > 0 && <select aria-label="Medio de la seña" value={medio} onChange={e => setMedio(e.target.value)} style={grande}>{MEDIOS.map(m => <option key={m}>{m}</option>)}</select>}</div></FieldGroup>}
           </div></div>}
       </>}
 

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
-import { CATS_GASTO, ESTADO_COLOR } from "../config/catalogs.js"
+import { CATS_GASTO, ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
 import { rentabilidad } from "../logic/taller.js"
 import { getFinanceStats } from "../logic/finanzas.js"
 import { deleteGasto, saveGasto as saveGastoRecord } from "../services/gastosService.js"
@@ -68,7 +68,7 @@ export function Finanzas({reps,gastos,setGastos,toast,uid}){
           {mesReps.length===0&&<Empty icon="📋" text="Sin reparaciones este mes"/>}
           {mesReps.map(r=>(
             <div key={r.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",borderBottom:`1px solid ${C.border}`,fontSize:12}}>
-              <span style={badgeStyle(ESTADO_COLOR[r.estado]||{})}>{r.estado}</span>
+              <span style={badgeStyle(ESTADO_COLOR[r.estado]||{})}>{estadoTexto(r.estado)}</span>
               <div style={{flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.cliente_nombre} · {r.marca} {r.modelo}</div>
               <div style={{color:"#00e5b4",fontWeight:700,flexShrink:0}}>{fmtMoney(r.precio_total)}</div>
             </div>

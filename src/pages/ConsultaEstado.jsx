@@ -9,9 +9,11 @@ const TEXTO = {
   "Diagnosticando": ["🔎", "En diagnóstico", "Lo estamos revisando."],
   "Presupuestado": ["🧾", "Tu presupuesto está listo", "Abrí el link de tu orden para verlo y responder."],
   "En reparación": ["🔧", "En reparación", "Estamos trabajando en tu equipo."],
-  "Listo": ["✅", "¡Listo para retirar!", "Ya podés pasar a buscarlo."],
-  "Entregado": ["📦", "Entregado", "Ya retiraste este equipo."],
-  "Sin solución": ["💬", "Necesitamos hablar con vos", "Comunicate con nosotros para coordinar."],
+  "Listo": ["🔎", "Reparado", "Le hacemos el control final y te avisamos para que lo retires."],
+  "Listo para retirar": ["✅", "¡Listo para retirar!", "Ya podés pasar a buscarlo."],
+  "Cliente notificado": ["✅", "¡Listo para retirar!", "Ya podés pasar a buscarlo."],
+  "Entregado": ["📦", "Retirado", "Ya retiraste este equipo."],
+  "Sin solución": ["💬", "No se pudo reparar", "Te avisamos cuando puedas pasar a retirarlo."],
 }
 function OrdenCliente({ codigo }) {
   const [o, setO] = useState(undefined)
@@ -74,9 +76,9 @@ export function ConsultaEstado({ codigo }) {
         {res?.length === 0 && <p style={{ textAlign: "center", color: "#a3a9bf" }}>No encontramos una orden con ese dato. Revisá el número o escribinos.</p>}
         {res?.map((r, i) => {
           const [icono, titulo, detalle] = TEXTO[r.estado] || ["🔧", r.estado, ""]
-          return <div key={i} style={{ ...cardStyle, marginBottom: 12, borderColor: r.estado === "Listo" ? C.accent : C.border }}>
+          return <div key={i} style={{ ...cardStyle, marginBottom: 12, borderColor: ["Listo para retirar", "Cliente notificado"].includes(r.estado) ? C.accent : C.border }}>
             <div style={{ fontSize: 13, color: "#a3a9bf" }}>{r.nro_orden} · {r.equipo}</div>
-            <div style={{ fontSize: 20, fontWeight: 800, margin: "8px 0 4px", color: r.estado === "Listo" ? C.accent : C.text }}>{icono} {titulo}</div>
+            <div style={{ fontSize: 20, fontWeight: 800, margin: "8px 0 4px", color: ["Listo para retirar", "Cliente notificado"].includes(r.estado) ? C.accent : C.text }}>{icono} {titulo}</div>
             <div style={{ fontSize: 14 }}>{detalle}</div>
             {r.ingreso && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 8 }}>Ingresó el {fmtDate(r.ingreso)}</div>}
           </div>

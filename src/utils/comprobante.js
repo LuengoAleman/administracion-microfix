@@ -2,7 +2,7 @@ import { fmtDate, fmtMoney, linkOrden } from "./formatters.js"
 export const datosOrden = r => [
   ["Cliente", r.cliente_nombre], ["DNI", r.cliente_dni], ["Teléfono", r.cliente_tel],
   ["Equipo", [r.marca, r.modelo].filter(Boolean).join(" ")], ["IMEI", r.imei], ["Falla", r.tipo], ["Detalle", r.descripcion], ["Deja", r.accesorios],
-  ["Total", r.precio_total ? fmtMoney(r.precio_total) : "A presupuestar"], ["Seña", r.sena ? fmtMoney(r.sena) : ""], ["Saldo", r.sena && r.precio_total ? fmtMoney(r.precio_total - r.sena) : ""],
+  ["Total", r.precio_total ? fmtMoney(r.precio_total) : "A presupuestar"], ["A cuenta", r.sena ? fmtMoney(r.sena) : ""], ["Saldo", r.sena && r.precio_total ? fmtMoney(r.precio_total - r.sena) : ""],
 ].filter(([, v]) => v)
 export const condicionesDe = (r, negocio) => [r.condiciones && `Sobre ${r.tipo.toLowerCase()}:\n${r.condiciones}`, negocio.condiciones].filter(Boolean).join("\n\n")
 export const qr = async (texto, width = 300) => (await import("qrcode")).default.toDataURL(texto, { width, margin: 1, errorCorrectionLevel: "M" })
