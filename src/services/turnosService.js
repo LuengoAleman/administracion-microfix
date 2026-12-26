@@ -10,7 +10,17 @@ export async function mandarComprobante(codigo, blob) {
   const { error } = await supabase.storage.from("comprobantes").upload(ruta, blob, { contentType: blob.type })
   return error ? { error } : supabase.rpc("informar_sena", { p_codigo: codigo, p_ruta: ruta })
 }
+// Fotos y retiro a domicilio, apenas se reserva
+export async function completarTurno(codigo, fotos, retiro) {
+  const res = await Promise.all(Object.entries(fotos).filter(([, b]) => b).map(([cara, blob]) => supabase.storage.from("turnos").upload(`${codigo}/${cara}.jpg`, blob, { contentType: "image/jpeg" })))
+  const { data, error } = await supabase.rpc("completar_turno", { p_codigo: codigo, p_retiro: retiro || null })
+  return { sinRetiro: !!retiro && (!!error || !data), sinFotos: !!error || res.some(r => r.error) }
+}
 // Equipo
+export async function fotosTurno(t) {
+  const { data, error } = await supabase.storage.from("turnos").createSignedUrls(t.fotos.map(c => `${t.codigo}/${c}.jpg`), 3600)
+  return error ? { error } : { data: t.fotos.map((cara, i) => ({ cara, url: data[i]?.signedUrl })).filter(f => f.url) }
+}
 export const updateTurno = (id, cambios) => supabase.from("turnos").update(cambios).eq("id", id).select().single()
 export const verComprobante = ruta => supabase.storage.from("comprobantes").createSignedUrl(ruta, 600)
 export const leerAgenda = () => supabase.from("agenda").select("*").maybeSingle()

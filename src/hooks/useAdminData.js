@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { MARCAS, TIPO_REP } from "../config/catalogs.js"
+import { apartarParaTurnos } from "../logic/compras.js"
 import { loadAdminData } from "../services/adminService.js"
 import { textoError } from "../utils/errores.js"
 
@@ -47,5 +48,7 @@ export function useAdminData(uid) {
     repTypes: [...new Set([...TIPO_REP, ...reps.map(r => r.tipo).filter(Boolean)])],
   }), [clients, reps])
 
-  return { loading, reload, errorCarga, compras, setCompras, servicios, setServicios, turnos, setTurnos, entregas, pagos, reps, setReps, clients, setClients, ops, setOps, stock, setStock, gastos, setGastos, ...suggestions }
+  const stockLibre = useMemo(() => apartarParaTurnos(stock, turnos, compras), [stock, turnos, compras])
+
+  return { loading, reload, errorCarga, compras, setCompras, servicios, setServicios, turnos, setTurnos, entregas, pagos, reps, setReps, clients, setClients, ops, setOps, stock: stockLibre, setStock, gastos, setGastos, ...suggestions }
 }

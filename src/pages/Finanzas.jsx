@@ -1,3 +1,4 @@
+import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
@@ -49,6 +50,7 @@ export function Finanzas({reps,gastos,setGastos,toast,uid}){
       </div>
       {show&&(
         <div style={{...cardStyle,marginBottom:16,borderColor:C.accent2}}>
+          <BotonCerrar onClick={()=>setShow(false)}/>
           <div style={{fontWeight:700,marginBottom:14}}>Registrar gasto</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12}}>
             <FieldGroup label="Concepto"><input value={form.concepto} onChange={e=>setForm(p=>({...p,concepto:e.target.value}))} style={inputStyle} placeholder="ej. Pantalla iPhone OLED"/></FieldGroup>

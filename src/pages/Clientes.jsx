@@ -1,3 +1,4 @@
+import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
@@ -36,6 +37,7 @@ export function Clientes({clients,setClients,reps,toast,uid,admin}){
       <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Buscar..." style={{...inputStyle,maxWidth:300,marginBottom:16}}/>
       {show&&(
         <div style={{...cardStyle,marginBottom:16,borderColor:C.accent}}>
+          <BotonCerrar onClick={()=>setShow(false)}/>
           <div style={{fontWeight:700,marginBottom:14}}>{form.id?"Editar":"Nuevo cliente"}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
             <FieldGroup label="Nombre"><input value={form.nombre} onChange={e=>setForm(p=>({...p,nombre:e.target.value}))} style={inputStyle} placeholder="Nombre y apellido"/></FieldGroup>

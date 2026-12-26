@@ -1,0 +1,26 @@
+import { useState } from "react"
+import { compraDe, repuestoTurno, SIN_MODELO } from "../../logic/compras.js"
+import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
+import { diaDe, fmtMoney, fmtTurno, today } from "../../utils/formatters.js"
+import { FotosTurno } from "./FotosTurno.jsx"
+
+const STOCK = { hay: ["🟢 Hay repuesto", "#35d07f"], ultima: ["🟡 Última unidad", C.warn], comprar: ["🔴 Falta el repuesto", "#ff8fa3"], faltan_datos: ["❓ Confirmá el modelo con las fotos", C.warn] }
+const COMPRA = { Pendiente: "en la lista de Compras", Pedido: "ya pedido, en camino", "No se consigue": "no se consigue" }
+
+export function TarjetaTurno({ t, acciones: a, ops, reps, stock, compras, ingresarTurno, toast, breve }) {
+  const [fotos, setFotos] = useState(false)
+  const rep = repuestoTurno(t, stock, reps), st = STOCK[rep.estado], compra = compraDe(t, compras)
+  const revisar = t.estado === "A confirmar", hoy = today()
+  return <div style={{ ...cardStyle, padding: 14, marginBottom: 8, borderColor: revisar ? C.warn : C.border, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+    <div style={{ flex: 1, minWidth: 220 }}><div style={{ fontWeight: 800, color: C.accent }}>{fmtTurno(t.inicio)} <span style={{ color: C.muted, fontWeight: 500 }}>· {t.minutos} min</span></div>
+      <div style={{ fontWeight: 700 }}>{t.cliente_nombre} · {t.marca} {t.modelo}</div><div style={{ fontSize: 13, color: "#a3a9bf" }}>{t.servicio}{t.detalle && ` · ${t.detalle}`}{t.sena > 0 && ` · seña ${fmtMoney(t.sena)}`}</div>
+      {t.retiro && <div style={{ fontSize: 13, marginTop: 3 }}>🛵 <b>Retirar por domicilio:</b> <a href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(t.retiro)}`} target="_blank" rel="noreferrer" style={{ color: C.accent }}>{t.retiro} ↗</a></div>}
+      {st && <div style={{ fontSize: 13, fontWeight: 700, color: st[1], marginTop: 3 }}>{st[0]} {rep.estado === "comprar" && (compra ? `· ${COMPRA[compra.estado] || ""}` : revisar ? "· se agrega a Compras al confirmar" : <button style={{ ...ghostButtonStyle, padding: "3px 10px", fontSize: 12 }} onClick={async () => { if (await a.pedir(t)) toast("Enviado a Compras") }}>Pedir a Compras</button>)}</div>}</div>
+    {t.fotos?.length > 0 && <button aria-expanded={fotos} style={{ ...ghostButtonStyle, color: C.text }} onClick={() => setFotos(f => !f)}>📷 Fotos ({t.fotos.length})</button>}
+    {t.comprobante && (revisar || !breve) && <button style={{ ...ghostButtonStyle, color: C.text }} onClick={() => a.comprobante(t)}>🧾 Ver comprobante</button>}
+    {t.estado !== "Reservado" && (revisar || !breve) && <select aria-label="Técnico del turno" value={a.operarioDe(t)} onChange={e => { const v = e.target.value; a.elegirTecnico(t, v); if (!revisar) a.cambiar(t, { operario_id: v || null }, "Técnico cambiado") }} style={{ ...inputStyle, width: 160 }}><option value="">Sin asignar</option>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre}</option>)}</select>}
+    {revisar && <><button style={primaryButtonStyle} disabled={a.ocupado === t.id} onClick={() => a.confirmar(t)}>{t.sena > 0 ? "Confirmar seña y turno" : "Confirmar turno"}</button><button style={dangerButtonStyle} disabled={a.ocupado === t.id} onClick={() => a.rechazar(t)}>Rechazar</button></>}
+    {t.estado === "Confirmado" && <><button style={primaryButtonStyle} onClick={() => ingresarTurno(t)}>Llegó</button>{!breve && <button style={ghostButtonStyle} onClick={() => a.avisar(t, `Te recordamos tu turno: *${fmtTurno(t.inicio)}*`)}>📲 Recordar</button>}{!breve && diaDe(t.inicio) <= hoy && <button style={ghostButtonStyle} onClick={() => a.cambiar(t, { estado: "No vino" }, "Marcado como ausente")}>No vino</button>}</>}
+    {(fotos || t.modelo === SIN_MODELO) && t.estado !== "Reservado" && <FotosTurno t={t} reps={reps} onModelo={m => a.ponerModelo(t, m)} toast={toast} />}
+  </div>
+}

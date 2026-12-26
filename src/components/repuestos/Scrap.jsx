@@ -1,3 +1,4 @@
+import { BotonCerrar } from "../common/BotonCerrar.jsx"
 import { useState } from "react"
 import { usarScrap } from "../../services/cajaService.js"
 import { C, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
@@ -21,7 +22,7 @@ export function Scrap({ r, usados, reload, toast }) {
     {usados.map(e => <div key={e.id} style={{ fontSize: 13, marginBottom: 6 }}>♻️ <b>{e.repuesto}</b> · se obtuvo de scrap: {e.donante}</div>)}
     {!f ? <button type="button" style={{ ...ghostButtonStyle, color: C.text }} onClick={() => setF({ pieza: "", marca: r.marca || "", modelo: r.modelo || "" })}>♻️ El repuesto sale de scrap</button>
       : <div style={{ border: `1px solid ${C.accent}`, borderRadius: 10, padding: 12 }}>
-        <b>♻️ Repuesto de scrap</b>
+        <BotonCerrar onClick={() => setF(null)} /><b>♻️ Repuesto de scrap</b><div style={{ clear: "both" }} />
         <input aria-label="Pieza de scrap" list="piezas-scrap" value={f.pieza} onChange={e => setF({ ...f, pieza: e.target.value })} placeholder="¿Qué pieza? Ej: IC de carga, cámara" style={{ ...inputStyle, margin: "8px 0", fontSize: 15 }} /><datalist id="piezas-scrap">{PIEZAS.map(p => <option key={p} value={p} />)}</datalist>
         <div style={{ fontSize: 12, color: "#a3a9bf", marginBottom: 6 }}>¿De qué modelo salió?</div>
         <BuscadorModelo marca={f.marca} modelo={f.modelo} onElegir={m => setF({ ...f, marca: m.marca, modelo: m.modelo })} />

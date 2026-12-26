@@ -1,3 +1,4 @@
+import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useState } from "react"
 import { AutoInput } from "../components/common/AutoInput.jsx"
 import { Empty } from "../components/common/Empty.jsx"
@@ -58,6 +59,7 @@ export function StockPage({stock,setStock,reps,toast,uid,perfil}){
       </div>}
       {show&&(
         <div style={{...cardStyle,marginBottom:16,borderColor:C.accent}}>
+          <BotonCerrar onClick={()=>setShow(false)}/>
           <div style={{fontWeight:700,marginBottom:14}}>Repuesto / insumo</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
             <FieldGroup label="Nombre"><AutoInput value={form.nombre} onChange={v=>setForm(p=>({...p,nombre:v}))} options={nombres} placeholder="ej. Pantalla iPhone 13"/></FieldGroup>

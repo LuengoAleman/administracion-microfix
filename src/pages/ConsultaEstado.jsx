@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { consultarEstado, responderPresupuesto, verOrden } from "../services/consultaService.js"
-import { C, cardStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
+import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { fmtDate, fmtMoney } from "../utils/formatters.js"
 import "../styles/global.css"
 
@@ -67,6 +67,7 @@ export function ConsultaEstado({ codigo }) {
         <h1 style={{ fontSize: 24, margin: 0 }}>¿Cómo va mi reparación?</h1>
         {!codigo && <p style={{ color: "#a3a9bf", fontSize: 14, margin: "8px 0 0" }}>Ingresá tu DNI o el número de orden.</p>}
       </div>
+      {(codigo || res) && <div style={{ marginBottom: 14 }}><button type="button" onClick={() => { if (codigo) window.location.href = "/?estado"; else { setRes(null); setDato("") } }} style={{ ...ghostButtonStyle, color: C.text, padding: "9px 16px" }}>← {codigo ? "Consultar otra reparación" : "Volver"}</button></div>}
       {codigo ? <OrdenCliente codigo={codigo} /> : <><form onSubmit={buscar} style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
         <input aria-label="DNI o número de orden" value={dato} onChange={e => setDato(e.target.value)} required autoFocus maxLength={20} placeholder="30123456 u ORD-0012" style={{ ...inputStyle, fontSize: 18, padding: 14, textAlign: "center" }} />
         <button disabled={cargando} style={{ ...primaryButtonStyle, padding: 14, fontSize: 16 }}>{cargando ? "Buscando..." : "Consultar"}</button>

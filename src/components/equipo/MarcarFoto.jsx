@@ -1,0 +1,30 @@
+import { useRef, useState } from "react"
+import { armarMarca, TIPOS_MARCA } from "../../logic/marcas.js"
+import { C, ghostButtonStyle, inputStyle } from "../../styles/theme.js"
+
+// Foto con los daños encima. Sin onCambio es solo para mirar.
+export function MarcarFoto({ src, alt, marcas = [], onCambio }) {
+  const [tipo, setTipo] = useState("Roto")
+  const [trazo, setTrazo] = useState(null)
+  const marco = useRef(null)
+  const punto = e => { const r = marco.current.getBoundingClientRect(); return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) } }
+  const cambiar = (i, nota) => onCambio(marcas.map((m, j) => j === i ? { ...m, nota } : m))
+  const visibles = trazo ? [...marcas, armarMarca(trazo.a, trazo.b, tipo)] : marcas
+  return <div>
+    {onCambio && <><div style={{ fontSize: 13, color: "#a3a9bf", marginBottom: 6 }}>Elegí el daño y tocá la foto. Para una zona grande, arrastrá.</div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>{Object.entries(TIPOS_MARCA).map(([t, color]) => <button key={t} type="button" aria-pressed={tipo === t} onClick={() => setTipo(t)} style={{ ...ghostButtonStyle, padding: "8px 11px", color: tipo === t ? C.bg : color, borderColor: color, background: tipo === t ? color : "transparent", fontWeight: 700 }}>{t}</button>)}</div></>}
+    <div ref={marco} data-marco style={{ position: "relative", display: "inline-block", maxWidth: "100%", lineHeight: 0, touchAction: onCambio ? "none" : "auto", cursor: onCambio ? "crosshair" : "default", userSelect: "none" }}
+      onPointerDown={onCambio && (e => { if (marcas.length >= 30) return; e.currentTarget.setPointerCapture(e.pointerId); const a = punto(e); setTrazo({ a, b: a }) })}
+      onPointerMove={onCambio && (e => trazo && setTrazo({ ...trazo, b: punto(e) }))}
+      onPointerUp={onCambio && (e => { if (!trazo) return; onCambio([...marcas, armarMarca(trazo.a, punto(e), tipo)]); setTrazo(null) })}
+      onPointerCancel={onCambio && (() => setTrazo(null))}>
+      <img src={src} alt={alt} draggable={false} style={{ maxWidth: "100%", maxHeight: "60vh", borderRadius: 10, display: "block" }} />
+      {visibles.map((m, i) => <div key={i} style={{ position: "absolute", left: `${m.x * 100}%`, top: `${m.y * 100}%`, width: `${m.w * 100}%`, height: `${m.h * 100}%`, border: `3px solid ${TIPOS_MARCA[m.tipo] || "#fff"}`, borderRadius: "50%", boxSizing: "border-box", boxShadow: "0 0 0 1.5px rgba(0,0,0,.7), inset 0 0 0 1.5px rgba(0,0,0,.7)", pointerEvents: "none" }}>
+        <b style={{ position: "absolute", top: -9, left: -9, width: 20, height: 20, lineHeight: "20px", textAlign: "center", borderRadius: "50%", background: TIPOS_MARCA[m.tipo] || "#fff", color: "#000", fontSize: 12, boxShadow: "0 0 0 1.5px #000" }}>{i + 1}</b></div>)}
+    </div>
+    {marcas.length > 0 && <ol style={{ listStyle: "none", padding: 0, margin: "8px 0 0" }}>{marcas.map((m, i) => <li key={i} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
+      <b style={{ color: TIPOS_MARCA[m.tipo], minWidth: 92, fontSize: 13 }}>{i + 1}. {m.tipo}</b>
+      {onCambio ? <><input aria-label={`Detalle de la marca ${i + 1}`} value={m.nota || ""} maxLength={80} onChange={e => cambiar(i, e.target.value)} placeholder={m.tipo === "Otro" ? "¿Qué es?" : "Detalle (opcional)"} style={{ ...inputStyle, flex: 1, minWidth: 0 }} /><button type="button" aria-label={`Quitar marca ${i + 1}`} onClick={() => onCambio(marcas.filter((_, j) => j !== i))} style={{ ...ghostButtonStyle, padding: "8px 11px" }}>✕</button></> : <span style={{ fontSize: 13 }}>{m.nota}</span>}
+    </li>)}</ol>}
+  </div>
+}

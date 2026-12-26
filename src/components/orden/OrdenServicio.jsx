@@ -1,7 +1,10 @@
+import { BotonCerrar } from "../common/BotonCerrar.jsx"
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { leerNegocio, NEGOCIO_BASE } from "../../services/negocioService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
+import { resumenMarcas } from "../../logic/marcas.js"
+import { marcasDe } from "../../services/fotosService.js"
 import { FORMATOS, leerImpresora, recordarImpresora } from "../../utils/impresoras.js"
 import { condicionesDe, datosOrden, pdfOrden, qr } from "../../utils/comprobante.js"
 import { fmtDate, linkOrden, waLink } from "../../utils/formatters.js"
@@ -23,7 +26,10 @@ function Hoja({ r, negocio, img, termica, copia }) {
   </div>
 }
 
-export function OrdenServicio({ r, toast, onCerrar, children }) {
+export function OrdenServicio({ r: orden, toast, onCerrar, children }) {
+  const [danos, setDanos] = useState("")
+  const r = { ...orden, danos }
+  useEffect(() => { marcasDe(orden.id).then(({ data }) => setDanos(resumenMarcas(data || []))) }, [orden.id])
   const [negocio, setNegocio] = useState(NEGOCIO_BASE)
   const [img, setImg] = useState("")
   const [imprimir, setImprimir] = useState(null)
@@ -53,11 +59,12 @@ export function OrdenServicio({ r, toast, onCerrar, children }) {
   const elegir = cambio => { const n = { ...impresora, ...cambio }; setImpresora(n); recordarImpresora(n) }
   const boton = { ...ghostButtonStyle, color: C.text, padding: "12px 14px" }
   return <div style={{ ...cardStyle, borderColor: C.accent }}>
+    {onCerrar && <BotonCerrar onClick={onCerrar} />}
     <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "center" }}>
       <div style={{ flex: 1, minWidth: 220 }}>
         <div style={{ fontSize: 13, color: C.accent, fontWeight: 700 }}>Orden de servicio</div>
         <div style={{ fontSize: 30, fontWeight: 900 }}>{r.nro_orden}</div>
-        <div>{r.cliente_nombre} · {r.marca} {r.modelo}</div>{children}
+        <div>{r.cliente_nombre} · {r.marca} {r.modelo}</div>{danos && <div style={{ fontSize: 13, color: C.warn, marginTop: 4 }}>⚠️ Daños al ingresar: {danos}</div>}{children}
       </div>
       {img && <button type="button" onClick={() => setQrGrande(true)} aria-label="Agrandar código QR" style={{ background: "#fff", border: "none", borderRadius: 10, padding: 8, cursor: "pointer" }}><img src={img} alt="Código QR para el cliente" style={{ width: 130, display: "block" }} /></button>}
     </div>
@@ -69,10 +76,9 @@ export function OrdenServicio({ r, toast, onCerrar, children }) {
       <button style={boton} onClick={() => setQrGrande(true)}>🔳 QR en pantalla</button>
       <button style={boton} onClick={() => pdf(true)}>📄 PDF</button>
       {r.cliente_tel && <button style={{ ...boton, color: "#25d366", borderColor: "#25d366" }} onClick={() => window.open(waLink(r.cliente_tel, mensaje), "_blank")}>📲 WhatsApp</button>}
-      {onCerrar && <button style={{ ...primaryButtonStyle, marginLeft: "auto" }} onClick={onCerrar}>Listo</button>}
     </div>
     {qrGrande && <div role="dialog" aria-label="Código QR" onClick={() => setQrGrande(false)} style={{ position: "fixed", inset: 0, background: "#fff", color: "#000", zIndex: 300, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
-      <div style={{ fontSize: 26, fontWeight: 900 }}>{r.nro_orden}</div><img src={img} alt="Código QR grande" style={{ width: "min(80vw,60vh)" }} /><div style={{ fontSize: 18 }}>Escaneá con tu celular para seguir la reparación</div><div style={{ color: "#666", marginTop: 10 }}>Tocá para cerrar</div>
+      <button type="button" aria-label="Cerrar código QR" style={{ position: "absolute", top: 16, right: 16, fontSize: 22, padding: "8px 16px", background: "#fff", color: "#000", border: "2px solid #000", borderRadius: 10, cursor: "pointer" }}>✕</button><div style={{ fontSize: 26, fontWeight: 900 }}>{r.nro_orden}</div><img src={img} alt="Código QR grande" style={{ width: "min(80vw,60vh)" }} /><div style={{ fontSize: 18 }}>Escaneá con tu celular para seguir la reparación</div><div style={{ color: "#666", marginTop: 10 }}>Tocá para cerrar</div>
     </div>}
     {imprimir && createPortal(<div id="impresion">
       <style>{`@media screen{#impresion{display:none}}@media print{body{background:#fff!important}#root{display:none!important}#impresion{padding:${imprimir === "hoja" ? "0" : "2mm"}}@page{size:${imprimir === "hoja" ? formato.papel : imprimir === "etiqueta" ? "50mm 30mm" : `${ancho}mm auto`};margin:${imprimir === "hoja" ? "12mm" : "0"}}}`}</style>

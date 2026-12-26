@@ -38,7 +38,7 @@ export function useGuardarOrden({ reps, setReps, clients, setClients, stock, com
     const { data, error } = await saveReparacion(payload, id)
     if (error) return { error }
     setReps(rs => id ? rs.map(r => r.id === id ? data : r) : [data, ...rs])
-    const errorCompra = pideRepuesto ? await sincronizarCompra(data, repuesto) : null
+    const errorCompra = pideRepuesto ? await sincronizarCompra(data, repuesto, form.turno_id) : null
     if (!activa) {
       const previa = compras.find(c => c.reparacion_id === data.id && c.estado === "Pendiente")
       if (previa && !(await deleteCompra(previa.id)).error) setCompras(cs => cs.filter(c => c.id !== previa.id))
@@ -47,10 +47,10 @@ export function useGuardarOrden({ reps, setReps, clients, setClients, stock, com
     return { data, repuesto, errorCompra, comprar: pideRepuesto && repuesto.estado === "comprar" }
   }
   // Crea, corrige o quita el pedido de compra según lo que necesita la orden
-  async function sincronizarCompra(rep, repuesto) {
-    const previa = compras.find(c => c.reparacion_id === rep.id && c.estado !== "Recibido")
+  async function sincronizarCompra(rep, repuesto, turno_id) {
+    const previa = compras.find(c => (c.reparacion_id === rep.id || (turno_id && c.turno_id === turno_id)) && c.estado !== "Recibido")
     if (repuesto.estado === "comprar") {
-      const pedido = { descripcion: repuesto.descripcion, categoria: repuesto.categoria, modelo: repuesto.modelo, stock_id: repuesto.item?.id || null }
+      const pedido = { descripcion: repuesto.descripcion, categoria: repuesto.categoria, modelo: repuesto.modelo, stock_id: repuesto.item?.id || null, ...(turno_id ? { reparacion_id: rep.id } : {}) }
       if (previa && previa.estado !== "Pendiente") return null
       const { data, error } = await saveCompra(previa ? pedido : { user_id: uid, reparacion_id: rep.id, ...pedido }, previa?.id)
       if (error) return error

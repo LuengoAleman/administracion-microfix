@@ -1,3 +1,4 @@
+import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useEffect, useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
@@ -54,6 +55,7 @@ export function Equipo({ ops, reps, toast }) {
     </div>
     <p style={{ fontSize: 13, color: "#a3a9bf", margin: "0 0 16px", lineHeight: 1.6 }}>El rol trae permisos de base y podés darle o sacarle poderes a cada persona. Usuarios, precios y configuración de turnos son siempre solo del gerente.</p>
     {form && <form onSubmit={sumar} style={{ ...cardStyle, borderColor: C.accent, marginBottom: 16 }}>
+      <BotonCerrar onClick={() => setForm(null)} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginBottom: 12 }}>
         <FieldGroup label="Nombre"><input aria-label="Nombre" value={form.nombre} onChange={poner("nombre")} style={inputStyle} required /></FieldGroup>
         <FieldGroup label="Correo real"><input aria-label="Correo real" type="email" value={form.email} onChange={poner("email")} style={inputStyle} required /></FieldGroup>

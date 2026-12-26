@@ -1,7 +1,7 @@
 import { fmtDate, fmtMoney, linkOrden } from "./formatters.js"
 export const datosOrden = r => [
   ["Cliente", r.cliente_nombre], ["DNI", r.cliente_dni], ["Teléfono", r.cliente_tel],
-  ["Equipo", [r.marca, r.modelo].filter(Boolean).join(" ")], ["IMEI", r.imei], ["Falla", r.tipo], ["Detalle", r.descripcion], ["Deja", r.accesorios],
+  ["Equipo", [r.marca, r.modelo].filter(Boolean).join(" ")], ["IMEI", r.imei], ["Falla", r.tipo], ["Detalle", r.descripcion], ["Deja", r.accesorios], ["Daños al ingresar", r.danos],
   ["Total", r.precio_total ? fmtMoney(r.precio_total) : "A presupuestar"], ["A cuenta", r.sena ? fmtMoney(r.sena) : ""], ["Saldo", r.sena && r.precio_total ? fmtMoney(r.precio_total - r.sena) : ""],
 ].filter(([, v]) => v)
 export const condicionesDe = (r, negocio) => [r.condiciones && `Sobre ${r.tipo.toLowerCase()}:\n${r.condiciones}`, negocio.condiciones].filter(Boolean).join("\n\n")
@@ -21,7 +21,7 @@ export async function pdfOrden(r, negocio) {
   d.setFontSize(10)
   for (const [k, v] of datosOrden(r)) {
     const lineas = d.splitTextToSize(String(v), 88)
-    d.setFont("helvetica", "bold").text(k, m, y); d.setFont("helvetica", "normal").text(lineas, m + 26, y)
+    d.setFont("helvetica", "bold").text(k === "Daños al ingresar" ? "Daños" : k, m, y); d.setFont("helvetica", "normal").text(lineas, m + 26, y)
     y += lineas.length * 4.6 + 2
   }
   y = Math.max(y + 3, 110)

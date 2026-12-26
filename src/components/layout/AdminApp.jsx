@@ -9,6 +9,7 @@ import { Agenda } from "../../pages/Agenda.jsx"
 import { Configuracion } from "../../pages/Configuracion.jsx"
 import { Ingreso } from "../../pages/Ingreso.jsx"
 import { MisTareas } from "../../pages/MisTareas.jsx"
+import { useNavegacion } from "../../hooks/useNavegacion.js"
 import { useToast } from "../../hooks/useToast.js"
 import { signOut } from "../../services/authService.js"
 import { C, dangerButtonStyle, ghostButtonStyle } from "../../styles/theme.js"
@@ -28,10 +29,10 @@ import { Finanzas } from "../../pages/Finanzas.jsx"
 export function AdminApp({ session }) {
     const { toasts, add: toast } = useToast()
   const perfil = usePerfil()
-  const [tab, abrirTab] = useState(inicioDe(perfil))
   const [turnoIngreso, setTurnoIngreso] = useState(null)
-  const setTab = t => { if (puedeVer(t, perfil)) { setTurnoIngreso(null); abrirTab(t) } }
-  const ingresarTurno = t => { abrirTab("ingreso"); setTurnoIngreso(t) }
+  const { tab, abrir, volver, avisarAlSalir } = useNavegacion(inicioDe(perfil), () => setTurnoIngreso(null))
+  const setTab = t => { if (puedeVer(t, perfil)) abrir(t) }
+  const ingresarTurno = t => { if (abrir("ingreso")) setTurnoIngreso(t) }
   // Los datos son del negocio, no de cada persona
   const uid = perfil.dueno_id
   const admin = puede(perfil, "administrar")
@@ -39,7 +40,7 @@ export function AdminApp({ session }) {
   const { loading, errorCarga, ...sharedData } = data
   const acciones = useOrdenes({ ...sharedData, toast, asigna: puede(perfil, "recepcion") })
   const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion") })
-  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, toast, uid, perfil, admin }
+  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin }
   const repuestosAbiertos = sinCerrar(data.entregas).length
   const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar").length
   const comprasAbiertas = data.compras.filter(c => c.estado !== "Recibido").length
@@ -57,6 +58,7 @@ export function AdminApp({ session }) {
       <button onClick={() => signOut()} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
     </header>
     <main style={{ padding: 20, maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
+      {volver && <button onClick={volver} style={{ ...ghostButtonStyle, color: C.text, marginBottom: 14, padding: "9px 16px" }}>← Volver</button>}
       {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
       {tab === "dashboard" && <Dashboard {...shared} />}
       {tab === "ingreso" && <Ingreso key={turnoIngreso?.id || "nuevo"} {...shared} turno={turnoIngreso} />}

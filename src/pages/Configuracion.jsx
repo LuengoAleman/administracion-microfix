@@ -1,3 +1,4 @@
+import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useEffect, useState } from "react"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
@@ -20,6 +21,7 @@ function Servicio({ s, uid, setServicios, toast, onListo }) {
   }
   async function borrar() { if (!confirm("¿Borrar este servicio? Los turnos y órdenes ya cargados no cambian.")) return; const { error } = await borrarServicio(f.id); if (error) return toast(textoError(error), "err"); setServicios(l => l.filter(x => x.id !== f.id)) }
   return <div style={{ borderTop: `1px solid ${C.border}`, padding: "14px 0" }}>
+    <BotonCerrar onClick={onListo} /><b>{f.id ? f.nombre : "Servicio nuevo"}</b><div style={{ clear: "both" }} />
     <div style={grilla}>
       <FieldGroup label="Nombre para el cliente"><input aria-label="Nombre del servicio" value={f.nombre} onChange={c("nombre")} style={inputStyle} /></FieldGroup>
       <FieldGroup label="Tipo de reparación"><select value={f.tipo} onChange={c("tipo")} style={inputStyle}>{[...new Set([f.tipo, ...TIPO_REP])].map(t => <option key={t}>{t}</option>)}</select></FieldGroup>
@@ -44,7 +46,7 @@ export function Configuracion({ servicios, setServicios, uid, toast }) {
   const tramo = (d, i, j, v) => setA(x => { const h = (x.horario[d] || []).map(t => [...t]); h[i][j] = v; return { ...x, horario: { ...x.horario, [d]: h } } })
   async function guardar() {
     if (Object.values(a.horario).flat().some(([x, y]) => !x || !y || x >= y)) return toast("Revisá los horarios: la hora de cierre va después de la de apertura", "err")
-    const { data, error } = await guardarAgenda({ ...a, user_id: uid, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera"].map(k => [k, Number(a[k]) || 0])) })
+    const { data, error } = await guardarAgenda({ ...a, user_id: uid, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km"].map(k => [k, Number(a[k]) || 0])) })
     if (error) return toast(textoError(error), "err"); setA(data); toast("Turnos guardados")
   }
   return <div style={{ maxWidth: 1000, margin: "0 auto" }}>
@@ -63,6 +65,7 @@ export function Configuracion({ servicios, setServicios, uid, toast }) {
       <div style={grilla}>
         <FieldGroup label="Turnos a la vez"><NumInput value={a.puestos} onChange={poner("puestos")} /></FieldGroup><FieldGroup label="Anticipación (horas)"><NumInput value={a.anticipacion_horas} onChange={poner("anticipacion_horas")} /></FieldGroup>
         <FieldGroup label="Días hacia adelante"><NumInput value={a.dias} onChange={poner("dias")} /></FieldGroup><FieldGroup label="Minutos para pagar la seña"><NumInput value={a.minutos_espera} onChange={poner("minutos_espera")} /></FieldGroup>
+        <FieldGroup label="Retiro sin costo hasta (km)"><input type="number" min="0" max="100" step="0.5" aria-label="Retiro sin costo hasta" title="Con 0 no se ofrece el retiro a domicilio" value={a.retiro_km ?? 3} onChange={poner("retiro_km")} style={inputStyle} /></FieldGroup>
         <FieldGroup label="Alias para la seña"><input aria-label="Alias" value={a.alias_pago || ""} onChange={poner("alias_pago")} style={inputStyle} /></FieldGroup><FieldGroup label="Titular"><input value={a.titular || ""} onChange={poner("titular")} style={inputStyle} /></FieldGroup>
       </div>
       <div style={{ margin: "12px 0" }}><FieldGroup label="Modelos con tapa a presión, separados por coma"><textarea aria-label="Modelos a presión" value={a.modelos_presion || ""} onChange={poner("modelos_presion")} style={{ ...inputStyle, minHeight: 60 }} placeholder="Los que no estén acá se toman como tapa pegada" /></FieldGroup></div>

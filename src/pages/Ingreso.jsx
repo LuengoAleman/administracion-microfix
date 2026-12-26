@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { BuscadorModelo } from "../components/equipo/BuscadorModelo.jsx"
 import { Reconocer } from "../components/equipo/Reconocer.jsx"
-import { SacarFoto } from "../components/equipo/SacarFoto.jsx"
+import { FotoConMarcas } from "../components/equipo/FotoConMarcas.jsx"
+import { SIN_MODELO } from "../logic/compras.js"
+import { CARA, resumenMarcas } from "../logic/marcas.js"
 import { OrdenServicio } from "../components/orden/OrdenServicio.jsx"
 import { AREA } from "../config/areas.js"
 import { TIPO_REP } from "../config/catalogs.js"
@@ -22,27 +24,29 @@ import { textoError } from "../utils/errores.js"
 import { fmtMoney, today } from "../utils/formatters.js"
 
 const PASOS = ["Cliente", "Equipo", "Falla", "Confirmar"]
-const DEJA = ["Funda", "Chip", "Memoria", "Cargador", "Caja"]
+const DEJA = ["Funda", "Chip", "Bandeja SIM", "Memoria", "Cargador", "Caja"]
 const grande = { ...inputStyle, fontSize: 16, padding: 12 }
 const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }
 
 // Ingreso guiado para la asistente: cliente, equipo, falla y orden lista.
-export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden }) {
+export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab }) {
   const vacia = () => ({ ...EMPTY_REPARACION, fecha: today() })
-  const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", marca: turno.marca || "", modelo: turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", sena: turno.comprobante ? turno.sena : 0, precio_total: turno.precio_inicial || 0, precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "" } }
+  const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", turno_id: turno.id, marca: turno.marca || "", modelo: turno.modelo === SIN_MODELO ? "" : turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", sena: turno.comprobante ? turno.sena : 0, precio_total: turno.precio_inicial || 0, precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "" } }
   const [medio, setMedio] = useState("Efectivo")
   const [explicado, setExplicado] = useState(!!turno)
   const [paso, setPaso] = useState(turno ? 1 : 0)
   const [form, setForm] = useState(() => turno ? delTurno() : vacia())
   const [busca, setBusca] = useState("")
   const [nuevo, setNuevo] = useState(!!turno)
-  const [foto, setFoto] = useState(null)
+  const [fotos, setFotos] = useState({ frente: null, dorso: null })
+  const [otro, setOtro] = useState(null)
+  const foto = fotos.dorso?.blob
+  const deja = [form.accesorios, otro?.trim()].filter(Boolean).join(", ")
+  const danos = resumenMarcas(Object.entries(fotos).map(([cara, f]) => ({ cara, marcas: f?.marcas })))
   const [guardando, setGuardando] = useState(false)
   const [hecha, setHecha] = useState(null)
   const poner = cambios => setForm(f => ({ ...f, ...cambios }))
   const campo = k => ({ "aria-label": k, value: form[k] || "", onChange: e => poner({ [k]: e.target.value }), style: grande })
-  const vista = useMemo(() => foto && URL.createObjectURL(foto), [foto])
-  useEffect(() => () => { if (vista) URL.revokeObjectURL(vista) }, [vista])
   const encontrados = buscarClientes(clients, busca)
   const anteriores = form.cliente_id ? reps.filter(r => r.cliente_id === form.cliente_id) : []
   const area = form.area || areaPorTipo(form.tipo)
@@ -59,15 +63,16 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, s
   const alternar = x => { const l = (form.accesorios || "").split(", ").filter(Boolean); poner({ accesorios: (l.includes(x) ? l.filter(y => y !== x) : [...l, x]).join(", ") }) }
   const falta = [
     !form.cliente_nombre?.trim() ? "Falta el nombre" : !form.cliente_dni && !form.cliente_tel ? "Falta el DNI o el teléfono" : "",
-    !form.modelo ? "Falta el modelo" : "", !form.tipo ? "Elegí la falla" : "", form.condiciones && !explicado ? "Falta explicar las condiciones" : "",
+    !form.modelo ? "Falta el modelo" : otro !== null && !otro.trim() ? "Escribí qué otra cosa deja" : "", !form.tipo ? "Elegí la falla" : "", form.condiciones && !explicado ? "Falta explicar las condiciones" : "",
   ][paso]
   async function confirmar() {
     setGuardando(true)
-    const { data, error, errorCompra, comprar } = await guardarOrden({ ...form, area, nro_orden: nextOrderNumber(reps) })
+    const { data, error, errorCompra, comprar } = await guardarOrden({ ...form, accesorios: deja, area, nro_orden: nextOrderNumber(reps) })
     if (error) { setGuardando(false); return toast(textoError(error), "err") }
-    if (foto) {
-      const { error: e } = await subirFoto({ blob: foto, negocio: uid, reparacion_id: data.id, momento: "ingreso" })
-      if (e) toast("La orden se guardó, pero la foto no. Subila desde Reparaciones.", "err")
+    for (const [cara, f] of Object.entries(fotos)) {
+      if (!f) continue
+      const { error: e } = await subirFoto({ blob: f.blob, marcas: f.marcas, cara, negocio: uid, reparacion_id: data.id, momento: "ingreso" })
+      if (e) toast(`La orden se guardó, pero la foto de ${CARA[cara].toLowerCase()} no. Subila desde Reparaciones, en «Orden y fotos».`, "err")
     }
     if (errorCompra) toast(`La orden se guardó, pero la compra no. ${textoError(errorCompra)}`, "err")
     if (!turno && Number(form.sena) > 0) {
@@ -81,7 +86,11 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, s
     if (turno || Number(form.sena) > 0) reload()
     setGuardando(false); setHecha({ ...data, comprar })
   }
-  function otra() { setForm(vacia()); setPaso(0); setBusca(""); setNuevo(false); setFoto(null); setHecha(null); setExplicado(false) }
+  function otra() { setForm(vacia()); setPaso(0); setBusca(""); setNuevo(false); setFotos({ frente: null, dorso: null }); setOtro(null); setHecha(null); setExplicado(false) }
+
+  const sucio = !hecha && !!(turno || form.cliente_nombre || form.modelo || fotos.frente || fotos.dorso)
+  useEffect(() => { avisarAlSalir(sucio ? "Este ingreso no está guardado. ¿Salir y perder lo cargado?" : ""); return () => avisarAlSalir("") }, [sucio])
+  function descartar() { if (!confirm("¿Cancelar este ingreso? Se pierde lo cargado.")) return; avisarAlSalir(""); if (turno) setTab("agenda"); else otra() }
 
   if (hecha) return <div style={{ maxWidth: 760, margin: "0 auto" }}>
     <OrdenServicio r={hecha} toast={toast}><div style={{ fontSize: 13, color: "#a3a9bf", marginTop: 6 }}>Asignada a <b style={{ color: C.text }}>{ops.find(o => o.id === hecha.operario_id)?.nombre || "nadie todavía"}</b>{hecha.comprar && " · repuesto enviado a Compras"}</div></OrdenServicio>
@@ -91,6 +100,7 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, s
 
   return <div style={{ maxWidth: 760, margin: "0 auto" }}>
     {turno && <div style={{ background: C.surface2, borderRadius: 10, padding: 12, marginBottom: 14 }}>📅 Viene con turno: <b>{turno.cliente_nombre}</b> · {turno.servicio}</div>}
+    {sucio && <div style={{ textAlign: "right", marginBottom: 6 }}><button type="button" style={{ ...ghostButtonStyle, padding: "7px 12px" }} onClick={descartar}>✕ Cancelar ingreso</button></div>}
     <ol style={{ display: "flex", gap: 6, listStyle: "none", padding: 0, margin: "0 0 16px" }}>
       {PASOS.map((p, i) => <li key={p} style={{ flex: 1 }}><button disabled={i >= paso} onClick={() => setPaso(i)} aria-current={i === paso ? "step" : undefined} style={{ width: "100%", background: "none", border: "none", borderTop: `4px solid ${i <= paso ? C.accent : C.border}`, color: i === paso ? C.text : C.muted, fontWeight: i === paso ? 800 : 500, padding: "8px 0", fontSize: 13, cursor: i < paso ? "pointer" : "default", fontFamily: "inherit" }}>{i < paso ? "✓" : i + 1}. {p}</button></li>)}
     </ol>
@@ -114,16 +124,15 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, s
 
       {paso === 1 && <>
         <div style={{ fontSize: 18, fontWeight: 800 }}>¿Qué equipo es?</div>
-        <p style={{ fontSize: 13, color: "#a3a9bf", margin: "4px 0 12px" }}>Sacale una foto a la parte trasera, sin funda, o escribí el modelo.</p>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-          {vista && <img src={vista} alt="Foto del equipo" style={{ width: 110, height: 110, objectFit: "cover", borderRadius: 10 }} />}
-          <SacarFoto onFoto={setFoto} texto={foto ? "Repetir foto" : "Foto de atrás"} toast={toast} />
+        <p style={{ fontSize: 13, color: "#a3a9bf", margin: "4px 0 12px" }}>Sacale una foto de cada lado, sin funda, y marcá los daños delante del cliente.</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 14 }}>
+          {Object.keys(CARA).map(c => <FotoConMarcas key={c} cara={c} valor={fotos[c]} onCambio={v => setFotos(x => ({ ...x, [c]: v }))} toast={toast} />)}
         </div>
         {foto && <Reconocer foto={foto} reps={reps} modelo={form.modelo} onElegir={m => poner(m)} />}
         <div style={{ marginTop: 14 }}><BuscadorModelo marca={form.marca} modelo={form.modelo} onElegir={m => poner({ marca: m.marca, modelo: m.modelo })} /></div>
         <div style={{ ...grilla, marginTop: 14 }}>
           <FieldGroup label="IMEI (opcional, *#06#)"><input {...campo("imei")} inputMode="numeric" maxLength={17} /></FieldGroup>
-          <FieldGroup label="¿Qué deja?"><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{DEJA.map(x => { const si = (form.accesorios || "").split(", ").includes(x); return <button key={x} type="button" aria-pressed={si} onClick={() => alternar(x)} style={{ ...ghostButtonStyle, padding: "9px 12px", ...(si ? { borderColor: C.accent, color: C.accent } : {}) }}>{x}</button> })}</div></FieldGroup>
+          <FieldGroup label="¿Qué deja?"><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{DEJA.map(x => { const si = (form.accesorios || "").split(", ").includes(x); return <button key={x} type="button" aria-pressed={si} onClick={() => alternar(x)} style={{ ...ghostButtonStyle, padding: "9px 12px", ...(si ? { borderColor: C.accent, color: C.accent } : {}) }}>{x}</button> })}<button type="button" aria-pressed={otro !== null} onClick={() => setOtro(o => o === null ? "" : null)} style={{ ...ghostButtonStyle, padding: "9px 12px", ...(otro !== null ? { borderColor: C.accent, color: C.accent } : {}) }}>Otro</button></div>{otro !== null && <input aria-label="Qué otra cosa deja" autoFocus value={otro} maxLength={150} onChange={e => setOtro(e.target.value)} placeholder="Escribí qué deja: auriculares, vidrio templado..." style={{ ...grande, marginTop: 8 }} />}</FieldGroup>
         </div>
         {anteriores.length > 0 && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 12 }}>Ya trajo: {anteriores.slice(0, 4).map(r => <button key={r.id} onClick={() => poner({ marca: r.marca, modelo: r.modelo, imei: r.imei || "" })} style={{ ...ghostButtonStyle, padding: "4px 10px", fontSize: 12, marginLeft: 6, color: C.accent }}>{r.marca} {r.modelo}</button>)}</div>}
       </>}
@@ -144,8 +153,7 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, s
       {paso === 3 && <>
         <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 10 }}>¿Está todo bien?</div>
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-          {vista && <img src={vista} alt="Foto del equipo" style={{ width: 110, height: 110, objectFit: "cover", borderRadius: 10 }} />}
-          <div style={{ lineHeight: 1.8 }}><div><b>{form.cliente_nombre}</b> · {[form.cliente_dni && `DNI ${form.cliente_dni}`, form.cliente_tel].filter(Boolean).join(" · ")}</div><div><b>{form.marca} {form.modelo}</b>{form.accesorios && ` · deja: ${form.accesorios}`}</div><div>{form.tipo}{form.descripcion && ` · ${form.descripcion}`}</div><div style={{ color: AREA[area].color, fontWeight: 700 }}>{AREA[area].icon} {AREA[area].label} · {ops.find(o => o.id === form.operario_id)?.nombre || "Sin asignar"}</div>{form.precio_total > 0 && <div>Valor inicial: <b>{fmtMoney(form.precio_total)}</b></div>}{form.sena > 0 && <div>Seña: <b>{fmtMoney(form.sena)}</b></div>}</div>
+          <div style={{ lineHeight: 1.8 }}><div><b>{form.cliente_nombre}</b> · {[form.cliente_dni && `DNI ${form.cliente_dni}`, form.cliente_tel].filter(Boolean).join(" · ")}</div><div><b>{form.marca} {form.modelo}</b>{deja && ` · deja: ${deja}`}</div>{danos ? <div style={{ color: C.warn }}>⚠️ {danos}</div> : (!fotos.frente || !fotos.dorso) && <div style={{ color: C.muted, fontSize: 13 }}>Falta la foto de {!fotos.frente && !fotos.dorso ? "frente y dorso" : !fotos.frente ? "frente" : "dorso"}. Te respalda si después hay un reclamo.</div>}<div>{form.tipo}{form.descripcion && ` · ${form.descripcion}`}</div><div style={{ color: AREA[area].color, fontWeight: 700 }}>{AREA[area].icon} {AREA[area].label} · {ops.find(o => o.id === form.operario_id)?.nombre || "Sin asignar"}</div>{form.precio_total > 0 && <div>Valor inicial: <b>{fmtMoney(form.precio_total)}</b></div>}{form.sena > 0 && <div>Seña: <b>{fmtMoney(form.sena)}</b></div>}</div>
         </div>
         {form.condiciones && <div style={{ marginTop: 14, border: `1px solid ${C.warn}`, borderRadius: 10, padding: 14 }}>
           <b>Explicale al cliente:</b><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.7, marginTop: 6 }}>{form.condiciones}</div>

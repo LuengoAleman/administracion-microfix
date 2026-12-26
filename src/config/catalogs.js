@@ -1,3 +1,5 @@
+// WhatsApp del local, si todavía no se cargó otro en Precios y turnos
+export const WHATSAPP = "1131090866"
 export const ESTADOS = ["Ingresado", "Diagnosticando", "Presupuestado", "En reparación", "Listo", "Sin solución", "Listo para retirar", "Cliente notificado", "Entregado"]
 // Cómo se lee cada estado en pantalla
 export const estadoTexto = e => ({ Ingresado: "Recibido", Listo: "Reparado", "Sin solución": "Irreparable", Entregado: "Retirado" })[e] || e

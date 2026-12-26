@@ -1,0 +1,51 @@
+import test from "node:test"
+import assert from "node:assert/strict"
+import { armarMarca, resumenMarcas } from "../src/logic/marcas.js"
+import { apartarParaTurnos, comprasOrdenadas, cuandoHaceFalta, repuestoTurno, SIN_MODELO } from "../src/logic/compras.js"
+import { comoVerModelo, leerTelefono, modelosPorCodigo } from "../src/logic/miTelefono.js"
+import { aplanar, semejantes } from "../src/logic/modelos.js"
+
+test("tocar deja un círculo dentro de la foto y arrastrar marca la zona", () => {
+  const t = armarMarca({ x: 1, y: 0 }, { x: 1, y: 0 }, "Roto")
+  assert.ok(t.x + t.w <= 1 && t.y >= 0)
+  const z = armarMarca({ x: .8, y: .7 }, { x: .2, y: .3 }, "Rayado")
+  assert.deepEqual([z.x, z.y, z.w, z.h], [.2, .3, .6, .4])
+})
+test("resumen de daños para la orden", () => {
+  assert.equal(resumenMarcas([{ cara: "dorso", marcas: [{ tipo: "Rayado", nota: "" }] }, { cara: "frente", marcas: [{ tipo: "Roto", nota: "esquina" }, { tipo: "Otro", nota: "sin botón" }] }]), "Frente: Roto: esquina, sin botón. Dorso: Rayado")
+  assert.equal(resumenMarcas([{ cara: "frente", marcas: [] }]), "")
+})
+const t = (id, estado, extra = {}) => ({ id, estado, tipo: "Cambio de pantalla", marca: "Apple", modelo: "iPhone 13", inicio: "2026-12-28T13:00:00Z", cliente_nombre: "Ana", sena: 5000, ...extra })
+const stock = [{ id: "s1", nombre: "Pantalla iPhone 13", categoria: "Pantallas", cantidad: 1 }]
+test("la última pieza queda apartada para el primer turno confirmado", () => {
+  const cat = repuestoTurno(t("x", "A confirmar"), [], []).categoria
+  const st = [{ ...stock[0], categoria: cat }], uno = t("a", "Confirmado"), dos = t("b", "A confirmar")
+  const libre = apartarParaTurnos(st, [uno, dos], [])
+  assert.equal(repuestoTurno(uno, libre, []).estado, "ultima")
+  assert.equal(repuestoTurno(dos, libre, []).estado, "comprar")
+  // Confirmado el segundo, con su compra cargada, el primero sigue teniendo su pieza
+  const luego = apartarParaTurnos(st, [uno, { ...dos, estado: "Confirmado" }], [{ turno_id: "b", estado: "Pendiente" }])
+  assert.equal(repuestoTurno(uno, luego, []).estado, "ultima")
+  assert.equal(repuestoTurno({ ...dos, modelo: SIN_MODELO }, luego, []).estado, "faltan_datos")
+})
+test("se compra primero lo señado y lo más urgente; sin confirmar, se espera", () => {
+  const c = (id, x) => ({ id, estado: "Pendiente", cantidad: 1, created_at: "2026-12-20", descripcion: id, ...x })
+  const r = (id, x) => ({ id, nro_orden: id, cliente_nombre: "C", estado: "Diagnosticando", sena: 0, ...x })
+  const filas = comprasOrdenadas([c("sin", { reparacion_id: "r1" }), c("rep", {}), c("acep", { reparacion_id: "r2" }), c("turno", { turno_id: "t1" }), c("sena", { reparacion_id: "r3" }), c("caido", { turno_id: "t2", estado: "Pedido" }), c("ya", { estado: "Recibido" })],
+    { reps: [r("r1"), r("r2", { presupuesto_estado: "Aceptado" }), r("r3")], pagos: { r3: 100 }, turnos: [t("t1", "Confirmado"), t("t2", "Cancelado")] })
+  assert.deepEqual(filas.map(f => [f.c.id, f.grupo]), [["turno", "comprar"], ["acep", "comprar"], ["sena", "comprar"], ["rep", "reponer"], ["caido", "reponer"], ["sin", "esperar"]])
+  assert.equal(cuandoHaceFalta("2026-12-27T02:00:00Z", new Date("2026-12-26T15:00:00Z")).texto, "para HOY")
+  assert.equal(cuandoHaceFalta("2026-12-27T15:00:00Z", new Date("2026-12-26T15:00:00Z")).texto, "para MAÑANA")
+})
+test("reconoce el teléfono en uso cuando el navegador lo dice", async () => {
+  assert.deepEqual(await leerTelefono({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)" }), { marca: "Apple", codigo: "" })
+  assert.equal((await leerTelefono({ userAgent: "Mozilla/5.0 (Linux; Android 10; K) Chrome", userAgentData: { getHighEntropyValues: async () => ({ model: "SM-A546B" }) } })).codigo, "SM-A546B")
+  assert.equal((await leerTelefono({ userAgent: "Mozilla/5.0 (Linux; Android 10; K) Chrome" })).codigo, "")
+  assert.equal((await leerTelefono({ userAgent: "Mozilla/5.0 (Android 13; Mobile; rv:120.0)" })).codigo, "")
+  assert.equal((await leerTelefono({ userAgent: "Mozilla/5.0 (Windows NT 10.0)" })).marca, "")
+  const l = aplanar({ Samsung: [["Galaxy A54 5G", "SM-A546E"], ["Galaxy A13", "SM-A135M"], ["Galaxy A13 5G", "SM-A136U"]] })
+  assert.equal(modelosPorCodigo(l, "SM-A546B")[0].modelo, "Galaxy A54 5G")
+  assert.deepEqual(semejantes(l, "Samsung", "Galaxy A13").map(m => m.modelo), ["Galaxy A13 5G"])
+  assert.deepEqual(semejantes(l, "Samsung", "Galaxy A54 5G"), [])
+  assert.match(comoVerModelo("Apple").join(), /General/)
+})

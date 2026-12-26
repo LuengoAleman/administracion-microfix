@@ -1,3 +1,4 @@
+import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useState } from "react"
 import { AutoInput } from "../components/common/AutoInput.jsx"
 import { Empty } from "../components/common/Empty.jsx"
@@ -78,6 +79,7 @@ export function Reparaciones({cancelarOrden,pagos,perfil,guardarCambios,reload,r
       </div>
       {show&&(
         <div style={{...cardStyle,marginBottom:20,borderColor:C.accent}}>
+          <BotonCerrar onClick={()=>setShow(false)}/>
           <div style={{fontWeight:700,fontSize:15,marginBottom:16}}>{editId?"Editar":"Nueva orden"} <span style={{color:C.accent}}>{form.nro_orden}</span></div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
             <FieldGroup label="Cliente"><AutoInput value={form.cliente_nombre} onChange={v=>f("cliente_nombre",v)} options={clientNames} placeholder="Nombre completo"/></FieldGroup>
@@ -151,7 +153,7 @@ export function Reparaciones({cancelarOrden,pagos,perfil,guardarCambios,reload,r
                 {admin&&<button style={{...dangerButtonStyle,marginLeft:"auto"}} onClick={()=>del(r.id)}>Eliminar</button>}
               </div>
               {cobrando===r.id&&<Cobrar r={r} pagos={pagos} reload={reload} toast={toast} cambiarEstado={cambiarEstado} onCerrar={()=>setCobrando(null)}/>}
-              {abierta===r.id&&<div style={{marginTop:14,display:"flex",flexDirection:"column",gap:14}}><OrdenServicio r={{...r,sena:pagos[r.id]||r.sena}} toast={toast}/><Fotos rep={r} toast={toast}/></div>}
+              {abierta===r.id&&<div style={{marginTop:14,display:"flex",flexDirection:"column",gap:14}}><OrdenServicio r={{...r,sena:pagos[r.id]||r.sena}} toast={toast} onCerrar={()=>setAbierta(null)}/><Fotos rep={r} momento={puede(perfil,"recepcion")&&r.estado==="Ingresado"?"ingreso":null} toast={toast}/></div>}
             </div>
           )
         })}

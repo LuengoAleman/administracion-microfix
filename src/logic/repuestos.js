@@ -24,13 +24,13 @@ export const reservados = (reps, stockId, exceptoId, total = 0) => {
 }
 
 // estado: "no_lleva" | "faltan_datos" | "hay" | "ultima" | "comprar"
-export function consultarRepuesto({ tipo, marca, modelo, id, sin_repuesto, stock_id }, stock, reps) {
+export function consultarRepuesto({ tipo, marca, modelo, id, sin_repuesto, stock_id, turno_id }, stock, reps) {
   const regla = reglaTipo(tipo)
   if (sin_repuesto || !regla?.categoria) return { estado: "no_lleva" }
   if (!modelo?.trim()) return { estado: "faltan_datos" }
   const pedido = { descripcion: [regla.pieza, marca, modelo].filter(Boolean).join(" "), categoria: regla.categoria, modelo: modelo.trim() }
   const opciones = stock.filter(s => s.categoria === regla.categoria && esCompatible(s, modelo))
-    .map(item => ({ item, libres: (item.cantidad || 0) - reservados(reps, item.id, id, item.reservado_total) }))
+    .map(item => ({ item, libres: (item.cantidad || 0) - reservados(reps, item.id, id, item.reservado_total) - (item.turnos || []).filter(t => t !== turno_id).length }))
   const conStock = opciones.filter(o => o.libres > 0)
   const total = conStock.reduce((a, o) => a + o.libres, 0)
   const elegido = conStock.find(o => o.item.id === stock_id) || conStock.sort((a, b) => b.libres - a.libres)[0]

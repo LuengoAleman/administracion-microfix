@@ -56,7 +56,7 @@ export function Tablero({ reps, ops, compras, setTab, cambiarArea, cambiarEstado
     gente={`${abiertas.filter(c => c.estado === "Pendiente").length} por comprar · ${abiertas.filter(c => c.estado === "Pedido").length} en camino`} onClick={() => setTab("compras")}>
     {abiertas.length ? abiertas.map(c => <div key={c.id} style={{ background: tarde(c) ? "rgba(255,77,109,.14)" : C.surface2, border: `1px solid ${tarde(c) ? C.danger : C.border}`, borderRadius: 8, padding: 10, fontSize: 12 }}>
       <div style={{ fontWeight: 700, fontSize: 13 }}>{c.descripcion}</div>
-      <div style={{ color: C.muted, marginTop: 3 }}>{reps.find(r => r.id === c.reparacion_id)?.nro_orden || "Reposición"} · {c.estado} · {dias(diasDesde(c.created_at))}</div>
+      <div style={{ color: C.muted, marginTop: 3 }}>{reps.find(r => r.id === c.reparacion_id)?.nro_orden || (c.turno_id ? "Turno confirmado" : "Reposición")} · {c.estado} · {dias(diasDesde(c.created_at))}</div>
     </div>) : <Vacia />}
   </Columna>)
   return <div style={{ display: "flex", gap: 10, overflowX: "auto", alignItems: "flex-start", paddingBottom: 10, marginBottom: 20 }}>{columnas}</div>
