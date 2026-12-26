@@ -21,7 +21,7 @@ export function useTurnos({ turnos, setTurnos, ops, reps, stock, compras, setCom
     if (["Rechazado", "Cancelado", "No vino"].includes(data.estado)) setCompras(cs => cs.filter(c => !(c.turno_id === t.id && c.estado === "Pendiente")))
     return data
   }
-  const avisar = (t, texto) => t.cliente_tel && window.open(waLink(t.cliente_tel, `Hola ${t.cliente_nombre}! ${texto}\n${window.location.origin}/?t=${t.codigo}`), "_blank")
+  const avisar = (t, texto) => t.cliente_tel && window.open(waLink(t.cliente_tel, `Hola ${t.cliente_nombre}! ${texto}\n${window.location.origin}/?${t.guardia ? "g" : "t"}=${t.codigo}`), "_blank")
   async function pedir(t) {
     const rep = repuestoTurno(t, stock, reps)
     if (rep.estado !== "comprar" || compraDe(t, compras)) return false
@@ -33,6 +33,7 @@ export function useTurnos({ turnos, setTurnos, ops, reps, stock, compras, setCom
   async function confirmar(t) {
     const data = await cambiar(t, { estado: "Confirmado", operario_id: operarioDe(t) || null }, "Turno confirmado: ya lo ve el técnico")
     if (!data) return
+    if (t.guardia) return avisar(data, "Verificamos tu pago ✅ La guardia ya está en marcha.")
     avisar(data, `Tu turno está confirmado ✅\n*${fmtTurno(t.inicio)}*\n${t.servicio} · ${t.marca || ""} ${t.modelo}`)
     if (await pedir(data)) toast("No hay repuesto: se agregó a Compras")
   }

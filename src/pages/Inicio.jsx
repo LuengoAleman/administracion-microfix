@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { WHATSAPP } from "../config/catalogs.js"
+import { opcionesGuardia } from "../services/guardiaService.js"
 import { opcionesTurno } from "../services/turnosService.js"
 import { waLink } from "../utils/formatters.js"
 import "@fontsource-variable/archivo/wdth.css"
@@ -24,9 +25,10 @@ function Telefono({ activa, setActiva, ir }) {
 
 export function Inicio() {
   const [op, setOp] = useState(null)
+  const [guardia, setGuardia] = useState(null)
   const [activa, setActiva] = useState("")
   const [dato, setDato] = useState("")
-  useEffect(() => { opcionesTurno().then(({ data }) => setOp(data)) }, [])
+  useEffect(() => { opcionesTurno().then(({ data }) => setOp(data)); opcionesGuardia().then(({ data }) => setGuardia(data)) }, [])
   const ir = tipo => { window.location.href = `/?turno&s=${encodeURIComponent(tipo)}` }
   const wa = waLink(op?.telefono || WHATSAPP, "Hola! Quiero hacer una consulta.")
   const fallas = op?.servicios?.length ? FALLAS.filter(([t]) => op.servicios.some(s => s.tipo === t)) : FALLAS
@@ -34,6 +36,7 @@ export function Inicio() {
   return <div className="inicio">
     <header className="barra"><a href="/?inicio" className="marca">Microfix</a><nav aria-label="Principal"><a href="#estado">Estado de mi reparación</a><a href="/?turno" className="fuerte">Sacar turno</a></nav></header>
     <main>
+      {guardia?.activa && <a href="/?guardia" className="guardia"><b>¿Se te mojó el teléfono?</b><span>Guardia 24 horas con retiro a domicilio</span><strong>Pedir la guardia</strong></a>}
       <section className="portada">
         <div className="texto"><h1>Tocá dónde falla tu teléfono</h1><p>Te mostramos el valor aproximado y elegís tu horario.</p></div>
         <Telefono {...{ activa, setActiva, ir }} />
@@ -46,8 +49,8 @@ export function Inicio() {
         <svg viewBox="0 0 420 150" aria-hidden="true"><path d="M58 112C120 20 180 140 232 70S330 30 362 74" className="ruta" /><path d="M20 132V92l38-30 38 30v40z" className="casa" /><path d="M50 132v-24h18v24" className="hueco" /><path d="M322 132V74h80v58z" className="casa" /><path d="M322 92h80M346 132v-24h32v24" className="hueco" /></svg></section>}
       <section className="garantia"><h2>Con garantía por escrito</h2><p>Antes de empezar te decimos qué le vamos a cambiar, cuánto sale y qué cubre la garantía. Si aparece otra falla, te avisamos: no avanzamos sin tu OK.</p></section>
     </main>
-    <footer><div><b>Microfix</b>{op?.direccion && <span>{op.direccion}</span>}{op?.horario && <span>{op.horario}</span>}</div>
-      <div><a href={wa} target="_blank" rel="noreferrer">WhatsApp</a><a href="https://www.instagram.com/microfix_ar" target="_blank" rel="noreferrer">Instagram</a><a href="/?panel" className="equipo">Ingreso del equipo</a></div></footer>
+    <footer><div><b>Microfix</b>{op?.direccion && <span>{op.direccion}</span>}{op?.horario && <span>{op.horario}</span>}{guardia?.cuit && <span>{[guardia.titular_legal, `CUIT ${guardia.cuit}`].filter(Boolean).join(", ")}</span>}</div>
+      <div><a href={wa} target="_blank" rel="noreferrer">WhatsApp</a><a href="https://www.instagram.com/microfix_ar" target="_blank" rel="noreferrer">Instagram</a><a href="/celular-mojado/">Celular mojado: qué hacer</a><a href="/?arrepentimiento">BOTÓN DE ARREPENTIMIENTO</a><a href="/?panel" className="equipo">Ingreso del equipo</a></div></footer>
     <a href={wa} target="_blank" rel="noreferrer" className="flotante" aria-label="Escribinos por WhatsApp">💬 WhatsApp</a>
   </div>
 }

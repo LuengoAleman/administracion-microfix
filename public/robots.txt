@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /?panel
+Disallow: /?t=
+Disallow: /?g=
+Disallow: /?o=
+
+Sitemap: https://microfix-ar.com.ar/sitemap.xml

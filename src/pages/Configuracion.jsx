@@ -47,7 +47,7 @@ export function Configuracion({ precios, setPrecios, reload, servicios, setServi
   const tramo = (d, i, j, v) => setA(x => { const h = (x.horario[d] || []).map(t => [...t]); h[i][j] = v; return { ...x, horario: { ...x.horario, [d]: h } } })
   async function guardar() {
     if ([...Object.values(a.horario).flat(), ...(a.franjas_envio || [])].some(([x, y]) => !x || !y || x >= y)) return toast("Revisá los horarios: la hora de cierre va después de la de apertura", "err")
-    const { data, error } = await guardarAgenda({ ...a, user_id: uid, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios"].map(k => [k, Number(a[k]) || 0])) })
+    const { data, error } = await guardarAgenda({ ...a, user_id: uid, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios", "guardia_precio"].map(k => [k, Number(a[k]) || 0])) })
     if (error) return toast(textoError(error), "err"); setA(data); toast("Turnos guardados")
   }
   return <div style={{ maxWidth: 1000, margin: "0 auto" }}>
@@ -77,6 +77,16 @@ export function Configuracion({ precios, setPrecios, reload, servicios, setServi
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>Días cerrados: {(a.dias_cerrados || []).map(d => <button key={d} style={{ ...ghostButtonStyle, padding: "5px 10px" }} onClick={() => setA(x => ({ ...x, dias_cerrados: x.dias_cerrados.filter(y => y !== d) }))}>{d.split("-").reverse().join("/")} ✕</button>)}<input type="date" aria-label="Agregar día cerrado" value="" onChange={e => e.target.value && setA(x => ({ ...x, dias_cerrados: [...new Set([...(x.dias_cerrados || []), e.target.value])].sort() }))} style={{ ...inputStyle, width: 150 }} /></div>
       <label style={{ display: "block", marginBottom: 12 }}><input type="checkbox" checked={a.solo_registrados} onChange={poner("solo_registrados")} /> Solo pueden reservar clientes ya registrados</label>
       <button style={primaryButtonStyle} onClick={guardar}>Guardar turnos</button>
+    </div>}
+    {a && <div style={{ ...cardStyle, marginBottom: 20, borderColor: a.guardia_activa ? "#ff6b35" : C.border }}>
+      <b>🚨 Guardia 24 horas para equipos mojados</b>
+      <label style={{ display: "block", margin: "12px 0" }}><input type="checkbox" checked={!!a.guardia_activa} onChange={poner("guardia_activa")} /> <b>Guardia disponible.</b> Apagala cuando no haya nadie para atender: nadie va a poder pagarla.</label>
+      <div style={grilla}><FieldGroup label="Costo fijo ($)"><NumInput aria-label="Costo de la guardia" value={a.guardia_precio ?? 199000} onChange={poner("guardia_precio")} /></FieldGroup><FieldGroup label="Número de urgencia"><input aria-label="Número de urgencia" type="tel" value={a.guardia_telefono || ""} onChange={poner("guardia_telefono")} style={inputStyle} placeholder="Se ve recién al pagar" /></FieldGroup><FieldGroup label="Tiempo estimado"><input aria-label="Tiempo de la guardia" value={a.guardia_demora || ""} onChange={poner("guardia_demora")} style={inputStyle} placeholder="Ej: retiro en 2 h, informe en 48 h" /></FieldGroup></div>
+      <div style={{ margin: "12px 0" }}><FieldGroup label="Localidades donde retiran, separadas por coma"><input aria-label="Zonas de guardia" value={a.guardia_zonas || ""} onChange={poner("guardia_zonas")} style={inputStyle} /></FieldGroup></div>
+      <p style={{ fontSize: 12, color: C.muted }}>El costo y las localidades también están escritos en la página para buscadores (/celular-mojado/). Si los cambiás, pedí que se actualice.</p>
+      <FieldGroup label="Condiciones que acepta el cliente"><textarea aria-label="Condiciones de la guardia" value={a.guardia_condiciones || ""} onChange={poner("guardia_condiciones")} style={{ ...inputStyle, minHeight: 130, lineHeight: 1.6 }} /></FieldGroup>
+      <label style={{ display: "block", margin: "14px 0" }}><input type="checkbox" checked={!!a.mp_activo} onChange={poner("mp_activo")} /> Cobrar señas y guardia con Mercado Pago (primero hay que conectar la cuenta)</label>
+      <button style={primaryButtonStyle} onClick={guardar}>Guardar guardia</button>
     </div>}
     <DatosNegocio uid={uid} toast={toast} />
   </div>

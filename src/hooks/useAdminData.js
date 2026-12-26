@@ -15,6 +15,7 @@ export function useAdminData(uid) {
   const [turnos, setTurnos] = useState([])
   const [entregas, setEntregas] = useState([])
   const [registros, setRegistros] = useState([])
+  const [arrepentimientos, setArrepentimientos] = useState([])
   const [precios, setPrecios] = useState([])
   const [pagos, setPagos] = useState({})
   const [errorCarga, setErrorCarga] = useState("")
@@ -27,7 +28,7 @@ export function useAdminData(uid) {
     poner(res.reparaciones, setReps); poner(res.clientes, setClients); poner(res.operarios, setOps)
     poner(res.stock, setStock); poner(res.gastos, setGastos); poner(res.compras, setCompras)
     poner(res.servicios, setServicios); poner(res.turnos, setTurnos)
-    poner(res.precios, setPrecios); poner(res.registros, setRegistros); poner(res.entregas, setEntregas); poner(res.pagos, l => setPagos(Object.fromEntries(l.map(p => [p.reparacion_id, Number(p.pagado)]))))
+    poner(res.precios, setPrecios); poner(res.registros, setRegistros); poner(res.arrepentimientos, setArrepentimientos); poner(res.entregas, setEntregas); poner(res.pagos, l => setPagos(Object.fromEntries(l.map(p => [p.reparacion_id, Number(p.pagado)]))))
     const error = Object.values(res).find(r => r.error)?.error
     setErrorCarga(error ? textoError(error) : "")
   }, [uid])
@@ -52,5 +53,5 @@ export function useAdminData(uid) {
 
   const stockLibre = useMemo(() => apartarParaTurnos(stock, turnos, compras), [stock, turnos, compras])
 
-  return { loading, reload, errorCarga, compras, setCompras, servicios, setServicios, turnos, setTurnos, entregas, pagos, registros, precios, setPrecios, reps, setReps, clients, setClients, ops, setOps, stock: stockLibre, setStock, gastos, setGastos, ...suggestions }
+  return { loading, reload, errorCarga, compras, setCompras, servicios, setServicios, turnos, setTurnos, entregas, pagos, registros, arrepentimientos, precios, setPrecios, reps, setReps, clients, setClients, ops, setOps, stock: stockLibre, setStock, gastos, setGastos, ...suggestions }
 }

@@ -11,7 +11,7 @@ export function DatosNegocio({ uid, toast }) {
   return <div style={{ ...cardStyle, marginBottom: 24 }}>
     <div style={{ fontWeight: 800 }}>Datos de la orden impresa</div><div style={{ fontSize: 12, color: C.muted, marginBottom: 12 }}>Salen en el ticket, la hoja A4 y el PDF.</div>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12 }}>
-      <FieldGroup label="Nombre"><input {...c("nombre")} /></FieldGroup><FieldGroup label="Dirección"><input {...c("direccion")} /></FieldGroup><FieldGroup label="Teléfono"><input {...c("telefono")} /></FieldGroup><FieldGroup label="Horario"><input {...c("horario")} /></FieldGroup>
+      <FieldGroup label="Nombre"><input {...c("nombre")} /></FieldGroup><FieldGroup label="Dirección"><input {...c("direccion")} /></FieldGroup><FieldGroup label="Teléfono"><input {...c("telefono")} /></FieldGroup><FieldGroup label="Horario"><input {...c("horario")} /></FieldGroup><FieldGroup label="Titular (nombre legal)"><input {...c("titular_legal")} /></FieldGroup><FieldGroup label="CUIT"><input {...c("cuit")} /></FieldGroup>
     </div>
     <div style={{ margin: "12px 0" }}><FieldGroup label="Condiciones (garantía, retiro, etc.)"><textarea {...c("condiciones")} style={{ ...inputStyle, minHeight: 90 }} /></FieldGroup></div>
     <button style={primaryButtonStyle} onClick={guardar}>Guardar datos</button>

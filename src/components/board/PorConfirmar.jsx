@@ -4,6 +4,7 @@ import { useTurnos } from "../../hooks/useTurnos.js"
 import { C, cardStyle, ghostButtonStyle } from "../../styles/theme.js"
 import { diaDe, today } from "../../utils/formatters.js"
 import { Recorrido } from "../turnos/Recorrido.jsx"
+import { Arrepentimientos } from "../turnos/Arrepentimientos.jsx"
 import { Registros } from "../turnos/Registros.jsx"
 import { TarjetaTurno } from "../turnos/TarjetaTurno.jsx"
 
@@ -15,17 +16,20 @@ export function PorConfirmar(props) {
   const { registros, turnos, compras, reps, pagos, setTab, perfil, toast } = props
   const acciones = useTurnos(props)
   const hoy = today(), manana = today(new Date(Date.now() + 86400000))
-  const revisar = turnos.filter(t => t.estado === "A confirmar")
+  const guardias = turnos.filter(t => t.guardia && ["A confirmar", "Confirmado"].includes(t.estado))
+  const revisar = turnos.filter(t => t.estado === "A confirmar" && !t.guardia)
   const esperan = turnos.filter(t => t.estado === "Reservado" && Date.now() - new Date(t.created_at) < 86400000).length
-  const proximos = turnos.filter(t => t.estado === "Confirmado" && diaDe(t.inicio) >= hoy && diaDe(t.inicio) <= manana)
+  const proximos = turnos.filter(t => t.estado === "Confirmado" && !t.guardia && diaDe(t.inicio) >= hoy && diaDe(t.inicio) <= manana)
   const filas = comprasOrdenadas(compras, { reps, turnos, pagos })
   const comprar = filas.filter(f => f.c.estado === "Pendiente" && f.grupo === "comprar")
   const reponer = filas.filter(f => f.c.estado === "Pendiente" && f.grupo === "reponer")
   const esperar = filas.filter(f => f.c.estado === "Pendiente" && f.grupo === "esperar")
   const camino = filas.filter(f => f.c.estado === "Pedido").length, noHay = filas.filter(f => f.c.estado === "No se consigue").length
   return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,400px),1fr))", gap: 16, marginBottom: 20 }}>
+    {puede(perfil, "turnos") && guardias.length > 0 && <section style={{ ...cardStyle, borderColor: "#ff6b35", gridColumn: "1 / -1" }}><Titulo n={guardias.length}>🚨 Guardia de equipos mojados</Titulo>{guardias.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}</section>}
     {puede(perfil, "turnos") && <section style={{ ...cardStyle, borderColor: revisar.length + registros.length ? C.warn : C.border }}>
       <Titulo n={revisar.length + registros.length}>📅 Señas y turnos por confirmar</Titulo>
+      <Arrepentimientos {...props} />
       <Registros {...props} />
       {!revisar.length && !registros.length && <p style={{ ...chico, marginTop: 0 }}>👍 No hay señas para revisar.</p>}
       {revisar.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}

@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Solucion } from "../components/turnos/Solucion.jsx"
 import { armarEnvio, ENVIOS, leerEnvio } from "../logic/envios.js"
 import { sinTiempoFijo, ventaDe } from "../logic/precios.js"
+import { Pagar } from "../components/turnos/Pagar.jsx"
+import { verificarPago } from "../services/guardiaService.js"
 import { QueTelefono } from "../components/turnos/QueTelefono.jsx"
 import { WHATSAPP } from "../config/catalogs.js"
 import { SIN_MODELO } from "../logic/compras.js"
@@ -9,7 +11,6 @@ import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { cancelarTurno, mandarComprobante, completarTurno, entregasEnvio, opcionesTurno, retirosEnvio, solicitarRegistro, precioTurno, reservarTurno, turnosLibres, verTurno } from "../services/turnosService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { diaDe, fmtFranja, fmtMoney, fmtTurno, horaDe, waLink } from "../utils/formatters.js"
-import { achicar } from "../utils/imagen.js"
 import "../styles/global.css"
 
 const grande = { ...inputStyle, fontSize: 16, padding: 13 }
@@ -26,21 +27,14 @@ const Paso = ({ n, children }) => <div style={{ display: "flex", gap: 10, alignI
 
 function Turno({ codigo, aviso }) {
   const [t, setT] = useState(undefined)
-  const [ocupado, setOcupado] = useState(false)
-  const [error, setError] = useState("")
-  const [copiado, setCopiado] = useState(false)
-  const archivo = useRef(null)
+  const [viendo, setViendo] = useState(new URLSearchParams(window.location.search).has("pago"))
   const cargar = () => verTurno(codigo).then(({ data }) => setT(data || null))
-  useEffect(() => { cargar() }, [])
-  async function subir(f) {
-    setOcupado(true); setError("")
-    try {
-      if (f.type === "application/pdf" && f.size > 5e6) throw 0
-      const { data, error } = await mandarComprobante(codigo, f.type === "application/pdf" ? f : await achicar(f, 1600))
-      if (error || !data) setError("No pudimos recibir el comprobante. Si pasó mucho tiempo, puede que el horario se haya ocupado. Escribinos.")
-    } catch { setError("Ese archivo no sirve. Mandá una captura o un PDF de hasta 5 MB.") }
-    await cargar(); setOcupado(false)
-  }
+  useEffect(() => {
+    let vivo = true, n = 0
+    async function revisar() { const { data } = await verificarPago(codigo); if (!vivo) return; if (data?.pagado || ++n >= 6) { setViendo(false); return cargar() } setTimeout(revisar, 3000) }
+    cargar(); if (viendo) revisar()
+    return () => { vivo = false }
+  }, [])
   if (t === undefined) return <Marco titulo="Tu turno"><p style={{ textAlign: "center" }}>Cargando...</p></Marco>
   if (!t) return <Marco titulo="Tu turno"><p style={{ textAlign: "center" }}>No encontramos este turno.</p></Marco>
   const V = { Reservado: ["⏳", "Falta la seña", `Te guardamos el horario hasta las ${horaDe(t.vence)} h.`], "A confirmar": ["👀", "Estamos revisando tu turno", "Te avisamos por WhatsApp cuando quede confirmado."], Confirmado: ["✅", "¡Turno confirmado!", leerEnvio(t.retiro)?.retiro ? "Pasamos a buscar el equipo. Tenelo cargado, si enciende." : "Te esperamos. Traé el equipo cargado, si enciende."], Rechazado: ["✋", "No pudimos confirmar el turno", t.motivo || "Escribinos y lo resolvemos."], Cancelado: ["🗑️", "Turno cancelado", ""], Vencido: ["⌛", "Se venció la reserva", "No llegó la seña a tiempo. Podés pedir otro turno."], Cumplido: ["🙌", "Ya recibimos tu equipo", ""], "No vino": ["📅", "El turno pasó", "Podés pedir uno nuevo."] }[t.estado]
@@ -49,16 +43,11 @@ function Turno({ codigo, aviso }) {
     <div style={{ fontSize: 17, fontWeight: 700, color: C.accent }}>{t.retira_desde ? `📤 Lo buscamos: ${fmtFranja(t.retira_desde, t.retira_hasta)}` : fmtTurno(t.inicio)}</div>{t.entrega_desde && <div style={{ fontWeight: 700 }}>📥 Te lo llevamos: {fmtFranja(t.entrega_desde, t.entrega_hasta)}</div>}
     <div>{t.servicio} · {t.equipo}</div>{t.precio_inicial > 0 && <div style={{ fontSize: 14 }}>Valor aproximado, todo incluido: <b>{fmtMoney(t.precio_inicial)}</b></div>}<div style={{ color: suave, fontSize: 13 }}>{t.retira_desde ? "Tené el equipo a mano y apagado" : `Lleva unos ${t.minutos} minutos`}{t.direccion && ` · ${t.direccion}`}</div>
     {t.retiro && <div style={{ fontSize: 14, marginTop: 8 }}>🛵 {leerEnvio(t.retiro).que}: <b>{leerEnvio(t.retiro).direccion}</b><div style={{ color: suave, fontSize: 13 }}>Sin costo hasta {Number(t.retiro_km)} km. Si es más lejos, te avisamos el costo antes de ir.</div></div>}
-    {t.estado === "Reservado" && <div style={{ marginTop: 16, background: C.surface2, borderRadius: 10, padding: 14 }}>
-      <div>1. Transferí la seña: <b style={{ fontSize: 20 }}>{fmtMoney(t.sena)}</b></div>
-      {t.alias ? <button onClick={() => navigator.clipboard?.writeText(t.alias).then(() => setCopiado(true))} style={{ ...ghostButtonStyle, width: "100%", color: C.text, margin: "8px 0", fontSize: 16 }}>Alias: <b>{t.alias}</b> {copiado ? "✓ copiado" : "📋"}</button> : <p>Pedinos el alias por WhatsApp.</p>}
-      {t.titular && <div style={{ color: suave, fontSize: 13 }}>A nombre de {t.titular}</div>}
-      <div style={{ margin: "14px 0 8px" }}>2. Adjuntá el comprobante</div>
-      <input ref={archivo} type="file" aria-label="Comprobante" accept="image/*,application/pdf" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ""; if (f) subir(f) }} />
-      <button style={boton} disabled={ocupado} onClick={() => archivo.current.click()}>{ocupado ? "Enviando..." : "📎 Adjuntar comprobante"}</button>
-    </div>}
+    {viendo ? <p role="status">🔎 Confirmando tu pago con Mercado Pago...</p> : t.estado === "Reservado" && <Pagar codigo={codigo} monto={t.sena} alias={t.alias} titular={t.titular} mp={t.mp} mandar={mandarComprobante} onListo={cargar} />}
+    {t.pagado && <p style={{ color: C.accent, fontWeight: 700 }}>✓ Seña pagada con Mercado Pago</p>}
     {t.condiciones && <details style={{ marginTop: 14, fontSize: 14 }}><summary style={{ cursor: "pointer" }}>Condiciones que aceptaste</summary><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, marginTop: 8 }}>{t.condiciones}</div></details>}
-    <Error>{error || aviso}</Error>
+    {["Reservado", "A confirmar", "Confirmado"].includes(t.estado) && <a href={`/?arrepentimiento=${codigo}`} style={{ display: "block", textAlign: "center", color: "#a3a9bf", fontSize: 13, padding: 16 }}>BOTÓN DE ARREPENTIMIENTO</a>}
+    <Error>{aviso}</Error>
     <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
       <a href={waLink(t.telefono || WHATSAPP, `Hola! Consulto por mi turno: ${window.location.href}`)} style={{ ...ghostButtonStyle, color: "#25d366", borderColor: "#25d366", textDecoration: "none" }}>📲 Escribinos</a>
       {["Reservado", "A confirmar", "Confirmado"].includes(t.estado) && <button style={ghostButtonStyle} onClick={async () => { if (confirm("¿Cancelar el turno?")) { await cancelarTurno(codigo); cargar() } }}>Cancelar turno</button>}
@@ -156,6 +145,7 @@ export function PedirTurno({ codigo: inicial }) {
     {paso === 0 && <div style={cardStyle}>
       <Paso n={1}>¿Qué le pasa a tu teléfono?</Paso>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "10px 0 18px" }}>{op.servicios.map(x => <button key={x.id} aria-pressed={f.servicio === x.id} onClick={() => elegirServicio(x)} style={{ ...ghostButtonStyle, textAlign: "left", color: C.text, padding: 13, fontSize: 15, ...(f.servicio === x.id ? { borderColor: C.accent, background: C.surface2 } : {}) }}><div style={{ display: "flex", gap: 12, alignItems: "center" }}><span style={{ fontSize: 24 }}>{ventaDe(x).icono}</span><span><b>{ventaDe(x).problema}</b><span style={{ display: "block", fontSize: 13, color: suave }}>{ventaDe(x).solucion}</span></span></div></button>)}</div>
+      {s?.tipo === "Limpieza química" && <a href="/?guardia" style={{ display: "block", border: "1px solid #ff6b35", borderRadius: 10, padding: 13, margin: "-8px 0 18px", color: C.text, textDecoration: "none" }}><b style={{ color: "#ff8a5c" }}>🚨 ¿Es urgente?</b> Pedí la guardia 24 horas con retiro a domicilio</a>}
       <Paso n={2}>¿Qué teléfono es?</Paso><QueTelefono f={f} poner={poner} fotos={fotos} setFotos={setFotos} enUso={!s || !!ventaDe(s).enUso} /><div style={{ height: 12 }} />
       {s && ventaDe(s).opciones.length > 0 && <div role="group" aria-label={ventaDe(s).pregunta} style={{ marginBottom: 14 }}><b>{ventaDe(s).pregunta}</b><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>{ventaDe(s).opciones.map(o => { const si = f.sintomas.includes(o); return <button key={o} type="button" aria-pressed={si} onClick={() => poner({ sintomas: si ? f.sintomas.filter(y => y !== o) : [...f.sintomas, o] })} style={{ ...ghostButtonStyle, color: C.text, padding: "10px 13px", ...(si ? { borderColor: C.accent, background: C.surface2 } : {}) }}>{o}</button> })}</div>{f.sintomas.includes("Está hinchada") && <p role="alert" style={{ color: C.warn, fontSize: 14 }}>⚠️ No la cargues, no la aprietes y no la pinches. Traela cuanto antes.</p>}</div>}
       <FieldGroup label="¿Algo más? (opcional)"><input aria-label="Detalle" value={f.detalle} maxLength={300} onChange={e => poner({ detalle: e.target.value })} style={grande} placeholder={s ? ventaDe(s).ejemplo : "Contanos qué le pasa"} /></FieldGroup>

@@ -83,3 +83,7 @@
   .inicio .garantia, .inicio .envio { padding-top: 56px; padding-bottom: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { .inicio * { transition: none !important; } }
+.inicio .guardia { background: var(--naranja); color: #1d0a02; display: flex; align-items: center; gap: 6px 22px; flex-wrap: wrap; padding: 16px clamp(18px, 5vw, 72px); text-decoration: none; }
+.inicio .guardia b { font-size: 21px; font-stretch: 118%; font-weight: 800; }
+.inicio .guardia strong { margin-left: auto; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 560px) { .inicio .guardia strong { margin-left: 0; } }
