@@ -17,3 +17,6 @@ dt { font-weight: 700; margin-top: 18px; }
 dd { margin: 4px 0 0; }
 footer { background: var(--bosque); color: #fff; }
 footer a { color: #fff; margin-right: 18px; }
+table { border-collapse: collapse; width: 100%; max-width: 560px; }
+th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid #c9ddd8; font-weight: 400; }
+th { font-weight: 700; }

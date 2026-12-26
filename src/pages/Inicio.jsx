@@ -36,7 +36,7 @@ export function Inicio() {
   return <div className="inicio">
     <header className="barra"><a href="/?inicio" className="marca">Microfix</a><nav aria-label="Principal"><a href="#estado">Estado de mi reparación</a><a href="/?turno" className="fuerte">Sacar turno</a></nav></header>
     <main>
-      {guardia?.activa && <a href="/?guardia" className="guardia"><b>¿Se te mojó el teléfono?</b><span>Guardia 24 horas con retiro a domicilio</span><strong>Pedir la guardia</strong></a>}
+      {guardia?.activa && <a href="/?guardia" className="guardia"><b>¿Se te mojó el teléfono?</b><span>Guardia 24 horas con retiro en zona sur y CABA</span><strong>Pedir la guardia</strong></a>}
       <section className="portada">
         <div className="texto"><h1>Tocá dónde falla tu teléfono</h1><p>Te mostramos el valor aproximado y elegís tu horario.</p></div>
         <Telefono {...{ activa, setActiva, ir }} />
@@ -50,7 +50,7 @@ export function Inicio() {
       <section className="garantia"><h2>Con garantía por escrito</h2><p>Antes de empezar te decimos qué le vamos a cambiar, cuánto sale y qué cubre la garantía. Si aparece otra falla, te avisamos: no avanzamos sin tu OK.</p></section>
     </main>
     <footer><div><b>Microfix</b>{op?.direccion && <span>{op.direccion}</span>}{op?.horario && <span>{op.horario}</span>}{guardia?.cuit && <span>{[guardia.titular_legal, `CUIT ${guardia.cuit}`].filter(Boolean).join(", ")}</span>}</div>
-      <div><a href={wa} target="_blank" rel="noreferrer">WhatsApp</a><a href="https://www.instagram.com/microfix_ar" target="_blank" rel="noreferrer">Instagram</a><a href="/celular-mojado/">Celular mojado: qué hacer</a><a href="/?arrepentimiento">BOTÓN DE ARREPENTIMIENTO</a><a href="/?panel" className="equipo">Ingreso del equipo</a></div></footer>
+      <div><a href={wa} target="_blank" rel="noreferrer">WhatsApp</a><a href="https://www.google.com/maps?cid=8560965956431165949" target="_blank" rel="noreferrer">Cómo llegar</a><a href="https://www.instagram.com/microfix_ar" target="_blank" rel="noreferrer">Instagram</a><a href="/celular-mojado/">Celular mojado: qué hacer</a><a href="/?arrepentimiento">BOTÓN DE ARREPENTIMIENTO</a><a href="/?panel" className="equipo">Ingreso del equipo</a></div></footer>
     <a href={wa} target="_blank" rel="noreferrer" className="flotante" aria-label="Escribinos por WhatsApp">💬 WhatsApp</a>
   </div>
 }

@@ -4,6 +4,7 @@ import { useTurnos } from "../../hooks/useTurnos.js"
 import { C, cardStyle, ghostButtonStyle } from "../../styles/theme.js"
 import { diaDe, today } from "../../utils/formatters.js"
 import { Recorrido } from "../turnos/Recorrido.jsx"
+import { DeGuardia } from "../turnos/DeGuardia.jsx"
 import { Arrepentimientos } from "../turnos/Arrepentimientos.jsx"
 import { Registros } from "../turnos/Registros.jsx"
 import { TarjetaTurno } from "../turnos/TarjetaTurno.jsx"
@@ -26,6 +27,7 @@ export function PorConfirmar(props) {
   const esperar = filas.filter(f => f.c.estado === "Pendiente" && f.grupo === "esperar")
   const camino = filas.filter(f => f.c.estado === "Pedido").length, noHay = filas.filter(f => f.c.estado === "No se consigue").length
   return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,400px),1fr))", gap: 16, marginBottom: 20 }}>
+    {puede(perfil, "turnos") && <div style={{ gridColumn: "1 / -1" }}><DeGuardia {...props} /></div>}
     {puede(perfil, "turnos") && guardias.length > 0 && <section style={{ ...cardStyle, borderColor: "#ff6b35", gridColumn: "1 / -1" }}><Titulo n={guardias.length}>🚨 Guardia de equipos mojados</Titulo>{guardias.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}</section>}
     {puede(perfil, "turnos") && <section style={{ ...cardStyle, borderColor: revisar.length + registros.length ? C.warn : C.border }}>
       <Titulo n={revisar.length + registros.length}>📅 Señas y turnos por confirmar</Titulo>

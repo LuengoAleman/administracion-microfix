@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { ListaPrecios } from "../components/equipo/ListaPrecios.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
+import { Zonas } from "../components/turnos/Zonas.jsx"
 import { DatosNegocio } from "../components/equipo/DatosNegocio.jsx"
 import { TIPO_REP } from "../config/catalogs.js"
 import { borrarServicio, guardarAgenda, guardarServicio, leerAgenda } from "../services/turnosService.js"
@@ -44,10 +45,13 @@ export function Configuracion({ precios, setPrecios, reload, servicios, setServi
   const [a, setA] = useState(null)
   useEffect(() => { leerAgenda().then(({ data, error }) => { if (error) toast(textoError(error), "err"); setA(data || { puestos: 1, horario: {}, anticipacion_horas: 3, dias: 14, dias_cerrados: [], solo_registrados: true, minutos_espera: 60 }) }) }, [])
   const poner = k => e => setA(x => ({ ...x, [k]: e?.target ? e.target.type === "checkbox" ? e.target.checked : e.target.value : e }))
+  const guardia = (i, k, v) => setA(x => ({ ...x, guardias: x.guardias.map((g, j) => j === i ? { ...g, [k]: v } : g), guardia_telefono: k === "telefono" && x.guardia_telefono === x.guardias[i].telefono && v ? v : x.guardia_telefono }))
   const tramo = (d, i, j, v) => setA(x => { const h = (x.horario[d] || []).map(t => [...t]); h[i][j] = v; return { ...x, horario: { ...x.horario, [d]: h } } })
   async function guardar() {
     if ([...Object.values(a.horario).flat(), ...(a.franjas_envio || [])].some(([x, y]) => !x || !y || x >= y)) return toast("Revisá los horarios: la hora de cierre va después de la de apertura", "err")
-    const { data, error } = await guardarAgenda({ ...a, user_id: uid, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios", "guardia_precio"].map(k => [k, Number(a[k]) || 0])) })
+    if ((a.guardias || []).some(g => !g.nombre.trim() || g.telefono.replace(/\D/g, "").length < 10)) return toast("Completá nombre y teléfono de cada guardia", "err")
+    if (a.guardia_activa && !(a.guardias || []).some(g => g.telefono === a.guardia_telefono)) return toast("Marcá quién está de turno", "err")
+    const { data, error } = await guardarAgenda({ ...a, user_id: uid, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios", "guardia_precio", "guardia_salida"].map(k => [k, Number(a[k]) || 0])) })
     if (error) return toast(textoError(error), "err"); setA(data); toast("Turnos guardados")
   }
   return <div style={{ maxWidth: 1000, margin: "0 auto" }}>
@@ -81,11 +85,17 @@ export function Configuracion({ precios, setPrecios, reload, servicios, setServi
     {a && <div style={{ ...cardStyle, marginBottom: 20, borderColor: a.guardia_activa ? "#ff6b35" : C.border }}>
       <b>🚨 Guardia 24 horas para equipos mojados</b>
       <label style={{ display: "block", margin: "12px 0" }}><input type="checkbox" checked={!!a.guardia_activa} onChange={poner("guardia_activa")} /> <b>Guardia disponible.</b> Apagala cuando no haya nadie para atender: nadie va a poder pagarla.</label>
-      <div style={grilla}><FieldGroup label="Costo fijo ($)"><NumInput aria-label="Costo de la guardia" value={a.guardia_precio ?? 199000} onChange={poner("guardia_precio")} /></FieldGroup><FieldGroup label="Número de urgencia"><input aria-label="Número de urgencia" type="tel" value={a.guardia_telefono || ""} onChange={poner("guardia_telefono")} style={inputStyle} placeholder="Se ve recién al pagar" /></FieldGroup><FieldGroup label="Tiempo estimado"><input aria-label="Tiempo de la guardia" value={a.guardia_demora || ""} onChange={poner("guardia_demora")} style={inputStyle} placeholder="Ej: retiro en 2 h, informe en 48 h" /></FieldGroup></div>
-      <div style={{ margin: "12px 0" }}><FieldGroup label="Localidades donde retiran, separadas por coma"><input aria-label="Zonas de guardia" value={a.guardia_zonas || ""} onChange={poner("guardia_zonas")} style={inputStyle} /></FieldGroup></div>
-      <p style={{ fontSize: 12, color: C.muted }}>El costo y las localidades también están escritos en la página para buscadores (/celular-mojado/). Si los cambiás, pedí que se actualice.</p>
+      <div style={grilla}><FieldGroup label="Costo fijo ($)"><NumInput aria-label="Costo de la guardia" value={a.guardia_precio ?? 199000} onChange={poner("guardia_precio")} /></FieldGroup><FieldGroup label="Minutos para organizar la salida"><NumInput aria-label="Minutos de salida" value={a.guardia_salida ?? 20} onChange={poner("guardia_salida")} /></FieldGroup><FieldGroup label="Plazo del informe"><input aria-label="Plazo del informe" value={a.guardia_demora || ""} onChange={poner("guardia_demora")} style={inputStyle} /></FieldGroup></div>
+      <div style={{ margin: "14px 0" }}><b style={{ fontSize: 14 }}>Quiénes hacen guardia</b><div style={{ fontSize: 12, color: C.muted }}>El cliente ve, recién al pagar, el número de quien esté de turno. El turno también se cambia desde Turnos.</div>
+        {(a.guardias || []).map((g, i) => <div key={i} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8 }}>
+          <label style={{ fontSize: 13 }}><input type="radio" name="deturno" checked={!!g.telefono && a.guardia_telefono === g.telefono} onChange={() => poner("guardia_telefono")(g.telefono)} /> De turno</label>
+          <input aria-label={`Guardia ${i + 1} nombre`} value={g.nombre} placeholder="Nombre" onChange={e => guardia(i, "nombre", e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: 130 }} /><input aria-label={`Guardia ${i + 1} teléfono`} type="tel" value={g.telefono} placeholder="Teléfono" onChange={e => guardia(i, "telefono", e.target.value)} style={{ ...inputStyle, flex: 1, minWidth: 130 }} />
+          <button style={ghostButtonStyle} aria-label={`Quitar guardia ${i + 1}`} onClick={() => poner("guardias")(a.guardias.filter((_, j) => j !== i))}>✕</button></div>)}
+        <button style={{ ...ghostButtonStyle, marginTop: 8 }} onClick={() => poner("guardias")([...(a.guardias || []), { nombre: "", telefono: "" }])}>+ Agregar persona</button></div>
+      <Zonas toast={toast} salida={a.guardia_salida ?? 20} />
+      <p style={{ fontSize: 12, color: C.muted }}>El costo y los tiempos también están escritos en la página para buscadores (/celular-mojado/). Si los cambiás, pedí que se actualice.</p>
       <FieldGroup label="Condiciones que acepta el cliente"><textarea aria-label="Condiciones de la guardia" value={a.guardia_condiciones || ""} onChange={poner("guardia_condiciones")} style={{ ...inputStyle, minHeight: 130, lineHeight: 1.6 }} /></FieldGroup>
-      <label style={{ display: "block", margin: "14px 0" }}><input type="checkbox" checked={!!a.mp_activo} onChange={poner("mp_activo")} /> Cobrar señas y guardia con Mercado Pago (primero hay que conectar la cuenta)</label>
+      <label style={{ display: "block", margin: "14px 0" }}><input type="checkbox" checked={!!a.mp_activo} onChange={poner("mp_activo")} /> Cobrar con tarjeta de débito o crédito, por Mercado Pago (primero hay que conectar la cuenta)</label>
       <button style={primaryButtonStyle} onClick={guardar}>Guardar guardia</button>
     </div>}
     <DatosNegocio uid={uid} toast={toast} />

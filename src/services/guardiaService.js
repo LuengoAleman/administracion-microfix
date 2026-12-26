@@ -9,6 +9,9 @@ export async function mandarPagoGuardia(codigo, blob) {
 }
 export const pedirArrepentimiento = p => supabase.rpc("pedir_arrepentimiento", { p })
 export const resolverArrepentimiento = (id, devuelto, respuesta) => supabase.rpc("resolver_arrepentimiento", { p_id: id, p_devuelto: devuelto, p_respuesta: respuesta })
+export const tomarGuardia = telefono => supabase.rpc("tomar_guardia", { p_telefono: telefono })
+export const leerZonas = () => supabase.from("zonas_guardia").select("*").order("partido").order("localidad")
+export const activarZonas = (partido, activa, localidad) => { const q = supabase.from("zonas_guardia").update({ activa }).eq("partido", partido); return (localidad ? q.eq("localidad", localidad) : q).select() }
 async function mercadoPago(cuerpo) {
   const { data, error } = await supabase.functions.invoke("mercado-pago", { body: cuerpo })
   if (!error) return { data }

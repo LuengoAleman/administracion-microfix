@@ -1,5 +1,6 @@
 import { Empty } from "../components/common/Empty.jsx"
 import { Recorrido } from "../components/turnos/Recorrido.jsx"
+import { DeGuardia } from "../components/turnos/DeGuardia.jsx"
 import { Arrepentimientos } from "../components/turnos/Arrepentimientos.jsx"
 import { Registros } from "../components/turnos/Registros.jsx"
 import { TarjetaTurno } from "../components/turnos/TarjetaTurno.jsx"
@@ -21,6 +22,7 @@ export function Agenda(props) {
       <button style={{ ...ghostButtonStyle, color: C.text }} onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copiado: pasáselo al cliente"))}>🔗 Copiar link para clientes</button>
       <a href={link} target="_blank" rel="noreferrer" style={{ ...primaryButtonStyle, textDecoration: "none" }}>+ Cargar turno</a>
     </div>
+    <DeGuardia {...props} />
     <Arrepentimientos {...props} />
     <Registros {...props} />
     <Recorrido {...props} />
