@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { MARCAS, TIPO_REP } from "../config/catalogs.js"
 import { loadAdminData } from "../services/adminService.js"
+import { textoError } from "../utils/errores.js"
 
 export function useAdminData(uid) {
   const [reps, setReps] = useState([])
@@ -8,24 +9,29 @@ export function useAdminData(uid) {
   const [ops, setOps] = useState([])
   const [stock, setStock] = useState([])
   const [gastos, setGastos] = useState([])
+  const [compras, setCompras] = useState([])
+  const [errorCarga, setErrorCarga] = useState("")
   const [loading, setLoading] = useState(true)
+
+  const reload = useCallback(async () => {
+    const res = await loadAdminData(uid)
+    // Si una tabla falla se conserva lo que ya estaba en pantalla
+    const poner = (r, set) => { if (r.data) set(r.data) }
+    poner(res.reparaciones, setReps); poner(res.clientes, setClients); poner(res.operarios, setOps)
+    poner(res.stock, setStock); poner(res.gastos, setGastos); poner(res.compras, setCompras)
+    const error = Object.values(res).find(r => r.error)?.error
+    setErrorCarga(error ? textoError(error) : "")
+  }, [uid])
 
   useEffect(() => {
     let active = true
-    async function load() {
-      setLoading(true)
-      const { reparaciones, clientes, operarios, stock, gastos } = await loadAdminData(uid)
-      if (!active) return
-      setReps(reparaciones.data || [])
-      setClients(clientes.data || [])
-      setOps(operarios.data || [])
-      setStock(stock.data || [])
-      setGastos(gastos.data || [])
-      setLoading(false)
-    }
-    load()
-    return () => { active = false }
-  }, [uid])
+    setLoading(true)
+    reload().finally(() => { if (active) setLoading(false) })
+    // Mantiene el tablero al día en la pantalla del taller
+    const timer = setInterval(reload, 120000)
+    window.addEventListener("focus", reload)
+    return () => { active = false; clearInterval(timer); window.removeEventListener("focus", reload) }
+  }, [reload])
 
   const suggestions = useMemo(() => ({
     clientNames: [...new Set(clients.map(c => c.nombre).filter(Boolean))],
@@ -35,5 +41,5 @@ export function useAdminData(uid) {
     repTypes: [...new Set([...TIPO_REP, ...reps.map(r => r.tipo).filter(Boolean)])],
   }), [clients, reps])
 
-  return { loading, reps, setReps, clients, setClients, ops, setOps, stock, setStock, gastos, setGastos, ...suggestions }
+  return { loading, reload, errorCarga, compras, setCompras, reps, setReps, clients, setClients, ops, setOps, stock, setStock, gastos, setGastos, ...suggestions }
 }

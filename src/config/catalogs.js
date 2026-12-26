@@ -15,10 +15,13 @@ export const CATS_STOCK = ["Pantallas", "Vidrios", "Baterías", "Conectores", "C
 export const CATS_GASTO = ["Repuesto", "Herramienta", "Insumo", "Alquiler", "Servicios", "Publicidad", "Otro"]
 
 export const TABS = [
-  { id: "dashboard", icon: "⚡", label: "Dashboard" },
+  { id: "dashboard", icon: "⚡", label: "General" },
   { id: "reps", icon: "🔧", label: "Reparaciones" },
+  { id: "compras", icon: "🛒", label: "Compras" },
   { id: "clients", icon: "👥", label: "Clientes" },
   { id: "ops", icon: "🧑‍🔧", label: "Operarios" },
   { id: "stock", icon: "📦", label: "Stock" },
   { id: "finanzas", icon: "💰", label: "Finanzas" },
+  { id: "equipo", icon: "🛡️", label: "Usuarios" },
+  { id: "cuenta", icon: "🔐", label: "Mi cuenta" },
 ]

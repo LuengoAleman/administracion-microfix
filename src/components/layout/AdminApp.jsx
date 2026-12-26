@@ -1,24 +1,35 @@
 import { useState } from "react"
 import { TABS } from "../../config/catalogs.js"
 import { useAdminData } from "../../hooks/useAdminData.js"
+import { useOrdenes } from "../../hooks/useOrdenes.js"
 import { useToast } from "../../hooks/useToast.js"
 import { signOut } from "../../services/authService.js"
 import { C, dangerButtonStyle, ghostButtonStyle } from "../../styles/theme.js"
 import { ToastContainer } from "../common/ToastContainer.jsx"
 import { Dashboard } from "../../pages/Dashboard.jsx"
 import { Reparaciones } from "../../pages/Reparaciones.jsx"
+import { Compras } from "../../pages/Compras.jsx"
 import { Clientes } from "../../pages/Clientes.jsx"
 import { Operarios } from "../../pages/Operarios.jsx"
 import { StockPage } from "../../pages/StockPage.jsx"
+import { esAdmin, puedeVer } from "../../logic/acceso.js"
+import { usePerfil } from "../acceso/Acceso.jsx"
+import { Equipo } from "../../pages/Equipo.jsx"
+import { MiCuenta } from "../../pages/MiCuenta.jsx"
 import { Finanzas } from "../../pages/Finanzas.jsx"
 
 export function AdminApp({ session }) {
   const [tab, setTab] = useState("dashboard")
   const { toasts, add: toast } = useToast()
-  const uid = session.user.id
+  const perfil = usePerfil()
+  // Los datos son del negocio, no de cada persona
+  const uid = perfil.dueno_id
+  const admin = esAdmin(perfil.rol)
   const data = useAdminData(uid)
-  const { loading, ...sharedData } = data
-  const shared = { ...sharedData, toast, uid }
+  const { loading, errorCarga, ...sharedData } = data
+  const acciones = useOrdenes({ ...sharedData, toast })
+  const shared = { ...sharedData, ...acciones, toast, uid, perfil, admin }
+  const comprasAbiertas = data.compras.filter(c => c.estado !== "Recibido").length
 
   if (loading) return <div style={{ minHeight: "100vh", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", color: C.muted, fontSize: 14 }}>Cargando datos...</div>
 
@@ -28,17 +39,21 @@ export function AdminApp({ session }) {
         <div style={{ width: 32, height: 32, background: C.accent, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 13, color: C.bg }}>MX</div>
       </div>
       <nav style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, scrollbarWidth: "none" }}>
-        {TABS.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}</button>)}
+        {TABS.filter(t => puedeVer(t.id, perfil.rol)).map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
       </nav>
-      <button onClick={signOut} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
+      <button onClick={() => signOut()} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
     </header>
-    <main style={{ padding: 20, maxWidth: 1300, margin: "0 auto" }}>
+    <main style={{ padding: 20, maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
+      {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
       {tab === "dashboard" && <Dashboard {...shared} setTab={setTab} />}
       {tab === "reps" && <Reparaciones {...shared} />}
+      {tab === "compras" && <Compras {...shared} />}
       {tab === "clients" && <Clientes {...shared} />}
       {tab === "ops" && <Operarios {...shared} />}
       {tab === "stock" && <StockPage {...shared} />}
-      {tab === "finanzas" && <Finanzas {...shared} />}
+      {tab === "equipo" && perfil.rol === "gerente" && <Equipo {...shared} />}
+      {tab === "cuenta" && <MiCuenta {...shared} session={session} />}
+      {tab === "finanzas" && admin && <Finanzas {...shared} />}
     </main>
     <ToastContainer toasts={toasts} />
   </div>

@@ -1,32 +1,36 @@
 import { useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
+import { AREA, AREAS } from "../config/areas.js"
 import { deleteOperario, saveOperario } from "../services/operariosService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { waLink } from "../utils/formatters.js"
+import { textoError } from "../utils/errores.js"
 
-export function Operarios({ops,setOps,reps,toast,uid}){
+export function Operarios({ops,setOps,reps,toast,uid,admin}){
   const [show,setShow]=useState(false)
-  const [form,setForm]=useState({id:"",nombre:"",telefono:"",email:"",rol:"Técnico"})
+  const [form,setForm]=useState({id:"",nombre:"",telefono:"",email:"",rol:"Técnico",area:""})
   const [saving,setSaving]=useState(false)
   async function save(){
     if(!form.nombre||!form.telefono){toast("Nombre y teléfono requeridos","err");return}
     setSaving(true)
-    const payload={user_id:uid,nombre:form.nombre,telefono:form.telefono,email:form.email,rol:form.rol}
-    if(form.id){const{data}=await saveOperario(payload,form.id);if(data)setOps(os=>os.map(o=>o.id===form.id?data:o))}
-    else{const{data}=await saveOperario(payload);if(data)setOps(os=>[data,...os])}
+    const payload={user_id:uid,nombre:form.nombre,telefono:form.telefono,email:form.email,rol:form.rol,area:form.area||null}
+    const{data,error}=await saveOperario(payload,form.id||undefined)
+    if(error){setSaving(false);toast(textoError(error),"err");return}
+    setOps(xs=>form.id?xs.map(x=>x.id===form.id?data:x):[data,...xs])
     setSaving(false);setShow(false);toast("Operario guardado")
   }
   async function del(id){
     if(!confirm("Eliminar operario?"))return
-    await deleteOperario(id)
+    const{error}=await deleteOperario(id)
+    if(error){toast(textoError(error),"err");return}
     setOps(os=>os.filter(o=>o.id!==id));toast("Eliminado","warn")
   }
   return(
     <div>
       <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:18}}>
         <div style={{flex:1}}><div style={{fontSize:20,fontWeight:800}}>🧑‍🔧 Operarios</div><div style={{fontSize:12,color:C.muted}}>{ops.length} registrados</div></div>
-        <button style={primaryButtonStyle} onClick={()=>{setForm({id:"",nombre:"",telefono:"",email:"",rol:"Técnico"});setShow(true)}}>+ Agregar</button>
+        {admin&&<button style={primaryButtonStyle} onClick={()=>{setForm({id:"",nombre:"",telefono:"",email:"",rol:"Técnico",area:""});setShow(true)}}>+ Agregar</button>}
       </div>
       {show&&(
         <div style={{...cardStyle,marginBottom:16,borderColor:C.accent3}}>
@@ -35,6 +39,7 @@ export function Operarios({ops,setOps,reps,toast,uid}){
             <FieldGroup label="Nombre"><input value={form.nombre} onChange={e=>setForm(p=>({...p,nombre:e.target.value}))} style={inputStyle} placeholder="Nombre"/></FieldGroup>
             <FieldGroup label="WhatsApp (sin 0 ni 15)"><input value={form.telefono||""} onChange={e=>setForm(p=>({...p,telefono:e.target.value}))} style={inputStyle} placeholder="1145678901" type="tel"/></FieldGroup>
             <FieldGroup label="Email"><input value={form.email||""} onChange={e=>setForm(p=>({...p,email:e.target.value}))} style={inputStyle} placeholder="email@..."/></FieldGroup>
+            <FieldGroup label="Área"><select value={form.area||""} onChange={e=>setForm(p=>({...p,area:e.target.value}))} style={inputStyle}><option value="">Sin área</option>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></FieldGroup>
             <FieldGroup label="Rol"><select value={form.rol} onChange={e=>setForm(p=>({...p,rol:e.target.value}))} style={inputStyle}>{["Técnico","Técnico Jefe","Recepción","Asistente"].map(r=><option key={r}>{r}</option>)}</select></FieldGroup>
           </div>
           <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
@@ -48,17 +53,17 @@ export function Operarios({ops,setOps,reps,toast,uid}){
         {ops.map(o=>{
           const asig=reps.filter(r=>r.operario_id===o.id&&r.estado!=="Entregado"&&r.estado!=="Sin solución")
           return(
-            <div key={o.id} style={{...cardStyle,borderColor:"rgba(123,97,255,.3)"}}>
+            <div key={o.id} style={{...cardStyle,borderColor:AREA[o.area]?.color||"rgba(123,97,255,.3)"}}>
               <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>
                 <div style={{width:44,height:44,background:"rgba(123,97,255,.15)",borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:800,color:C.accent3}}>{o.nombre?.[0]?.toUpperCase()||"?"}</div>
-                <div><div style={{fontWeight:800,fontSize:15}}>{o.nombre}</div><div style={{fontSize:12,color:C.accent3}}>{o.rol}</div></div>
+                <div><div style={{fontWeight:800,fontSize:15}}>{o.nombre}</div><div style={{fontSize:12,color:C.accent3}}>{o.rol}</div>{AREA[o.area]&&<div style={{fontSize:12,fontWeight:700,color:AREA[o.area].color}}>{AREA[o.area].icon} {AREA[o.area].label}</div>}</div>
               </div>
               <div style={{fontSize:12,color:C.muted,marginBottom:10}}>📱 {o.telefono||"—"}{o.email&&<><br/>📧 {o.email}</>}</div>
               <div style={{fontSize:12,padding:"8px 12px",background:"rgba(123,97,255,.07)",borderRadius:7,border:"1px solid rgba(123,97,255,.2)",marginBottom:12}}>{asig.length} tarea(s) activa(s)</div>
               <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
                 {o.telefono&&<button style={{...ghostButtonStyle,fontSize:11,padding:"6px 11px",color:"#25d366",borderColor:"#25d366"}} onClick={()=>window.open(waLink(o.telefono,`Hola ${o.nombre}! Recordatorio Microfix: tenes ${asig.length} tarea(s) activa(s) asignada(s).`),"_blank")}>📲 Notificar</button>}
-                <button style={{...ghostButtonStyle,fontSize:11,padding:"6px 11px"}} onClick={()=>{setForm({...o});setShow(true)}}>✏️ Editar</button>
-                <button style={{...dangerButtonStyle,fontSize:11,padding:"6px 11px"}} onClick={()=>del(o.id)}>🗑</button>
+                {admin&&<button style={{...ghostButtonStyle,fontSize:11,padding:"6px 11px"}} onClick={()=>{setForm({...o});setShow(true)}}>✏️ Editar</button>}
+                {admin&&<button style={{...dangerButtonStyle,fontSize:11,padding:"6px 11px"}} onClick={()=>del(o.id)}>🗑</button>}
               </div>
             </div>
           )

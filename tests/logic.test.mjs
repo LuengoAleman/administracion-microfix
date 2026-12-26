@@ -6,12 +6,14 @@ import { filterStock, isLowStock, stockValue } from "../src/logic/stock.js"
 import { getFinanceStats } from "../src/logic/finanzas.js"
 import { fmtMoney, waLink } from "../src/utils/formatters.js"
 
-test("numeración de orden conserva formato", () => assert.equal(nextOrderNumber(8), "ORD-0009"))
+test("numeración de orden conserva formato", () => assert.equal(nextOrderNumber([{ nro_orden: "ORD-0001" }, { nro_orden: "ORD-0008" }]), "ORD-0009"))
+
+test("borrar una orden no repite números", () => assert.equal(nextOrderNumber([{ nro_orden: "ORD-0005" }]), "ORD-0006"))
 
 test("seleccionar cliente completa contacto", () => {
   const current = { cliente_nombre: "", cliente_tel: "", cliente_email: "", cliente_id: "" }
   const clients = [{ id: "c1", nombre: "Ana", telefono: "111", email: "a@b.com" }]
-  assert.deepEqual(updateRepairForm(current, "cliente_nombre", "Ana", clients), { cliente_nombre: "Ana", cliente_tel: "111", cliente_email: "a@b.com", cliente_id: "c1" })
+  assert.deepEqual(updateRepairForm(current, "cliente_nombre", "Ana", clients), { cliente_nombre: "Ana", cliente_tel: "111", cliente_email: "a@b.com", cliente_dni: "", cliente_id: "c1" })
 })
 
 test("costo + mano de obra recalculan total", () => {
@@ -28,15 +30,15 @@ test("filtro de reparaciones combina estado y texto", () => {
   assert.equal(filterRepairs(reps, "Ingresado", "ana").length, 0)
 })
 
-test("dashboard conserva cálculos originales", () => {
+test("dashboard resta solo repuestos de equipos entregados", () => {
   const reps = [
     { estado: "Entregado", fecha: "2026-08-01", precio_total: 1000, costo_pieza: 300 },
     { estado: "Listo", fecha: "2026-08-02", precio_total: 900, costo_pieza: 200 },
   ]
   const result = getDashboardStats(reps, [{ id: 1 }], [{ cantidad: 1, minimo: 2 }], [{ fecha: "2026-08-03", monto: 100 }], "2026-08")
   assert.equal(result.ingresos, 1000)
-  assert.equal(result.costoRep, 500)
-  assert.equal(result.ganancia, 400)
+  assert.equal(result.costoRep, 300)
+  assert.equal(result.ganancia, 600)
   assert.equal(result.activas.length, 1)
   assert.equal(result.stockBajo.length, 1)
 })

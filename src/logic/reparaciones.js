@@ -1,18 +1,25 @@
 export const EMPTY_REPARACION = {
-  nro_orden: "", cliente_nombre: "", cliente_tel: "", cliente_email: "", cliente_id: "",
+  nro_orden: "", cliente_nombre: "", cliente_tel: "", cliente_email: "", cliente_dni: "", cliente_id: "",
   marca: "", modelo: "", tipo: "", descripcion: "", estado: "Ingresado", operario_id: "",
-  costo_pieza: 0, precio_mo: 0, precio_total: 0, fecha: "", notas: "",
+  costo_pieza: 0, precio_mo: 0, precio_total: 0, fecha: "", notas: "", area: "", sin_repuesto: false, stock_id: null,
 }
 
-export const nextOrderNumber = count => `ORD-${String(count + 1).padStart(4, "0")}`
+// Sigue al número más alto usado, así borrar una orden no repite números.
+export const nextOrderNumber = reps => {
+  const max = reps.reduce((m, r) => Math.max(m, Number(/^ORD-(\d+)$/.exec(r.nro_orden || "")?.[1] || 0)), 0)
+  return `ORD-${String(max + 1).padStart(4, "0")}`
+}
 
 export function updateRepairForm(current, key, value, clients = []) {
   const next = { ...current, [key]: value }
   if (key === "cliente_nombre") {
-    const found = clients.find(c => c.nombre?.toLowerCase() === String(value).toLowerCase())
+    const iguales = clients.filter(c => c.nombre?.trim().toLowerCase() === String(value).trim().toLowerCase())
+    const found = iguales.length === 1 ? iguales[0] : null
+    next.cliente_id = ""
     if (found) {
       next.cliente_tel = found.telefono || ""
       next.cliente_email = found.email || ""
+      next.cliente_dni = found.dni || ""
       next.cliente_id = found.id
     }
   }

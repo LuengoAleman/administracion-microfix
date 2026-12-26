@@ -1,27 +1,30 @@
 import { useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
+import { NumInput } from "../components/common/NumInput.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { CATS_GASTO, ESTADO_COLOR } from "../config/catalogs.js"
 import { getFinanceStats } from "../logic/finanzas.js"
 import { deleteGasto, saveGasto as saveGastoRecord } from "../services/gastosService.js"
 import { C, cardStyle, dangerButtonStyle, inputStyle, primaryButtonStyle, badgeStyle } from "../styles/theme.js"
 import { fmtDate, fmtMoney, today } from "../utils/formatters.js"
+import { textoError } from "../utils/errores.js"
 
 export function Finanzas({reps,gastos,setGastos,toast,uid}){
   const [show,setShow]=useState(false)
   const [form,setForm]=useState({id:"",concepto:"",monto:0,fecha:today(),categoria:"Repuesto"})
   const [mes,setMes]=useState(today().slice(0,7))
   const [saving,setSaving]=useState(false)
-  const {mesReps,mesGas,ingresos,costoRep,totalGas,gananciaBruta:ganB,gananciaNeta:ganN}=getFinanceStats(reps,gastos,mes)
+  const {mesReps,mesGas,ingresos,costoRep,totalGas,comprasRepuestos,gananciaBruta:ganB,gananciaNeta:ganN}=getFinanceStats(reps,gastos,mes)
   async function saveGasto(){
     if(!form.concepto||!form.monto){toast("Completá concepto y monto","err");return}
     setSaving(true)
     const payload={user_id:uid,concepto:form.concepto,monto:Number(form.monto),fecha:form.fecha,categoria:form.categoria}
-    if(form.id){const{data}=await saveGastoRecord(payload,form.id);if(data)setGastos(gs=>gs.map(g=>g.id===form.id?data:g))}
-    else{const{data}=await saveGastoRecord(payload);if(data)setGastos(gs=>[data,...gs])}
+    const{data,error}=await saveGastoRecord(payload,form.id||undefined)
+    if(error){setSaving(false);toast(textoError(error),"err");return}
+    setGastos(xs=>form.id?xs.map(x=>x.id===form.id?data:x):[data,...xs])
     setSaving(false);setShow(false);toast("Gasto registrado")
   }
-  async function delGasto(id){await deleteGasto(id);setGastos(gs=>gs.filter(g=>g.id!==id))}
+  async function delGasto(id){if(!confirm("¿Eliminar este gasto?"))return;const{error}=await deleteGasto(id);if(error){toast(textoError(error),"err");return}setGastos(gs=>gs.filter(g=>g.id!==id))}
   const KPI=(label,val,color,sub)=>(
     <div style={{...cardStyle,textAlign:"center",flex:1,minWidth:130}}>
       <div style={{fontSize:24,fontWeight:800,color,lineHeight:1}}>{fmtMoney(val)}</div>
@@ -38,8 +41,8 @@ export function Finanzas({reps,gastos,setGastos,toast,uid}){
       </div>
       <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:20}}>
         {KPI("Ingresos cobrados",ingresos,"#00e5b4",`${mesReps.filter(r=>r.estado==="Entregado").length} entregas`)}
-        {KPI("Costo repuestos",costoRep,C.warn)}
-        {KPI("Otros gastos",totalGas,C.danger,`${mesGas.length} ítems`)}
+        {KPI("Costo repuestos",costoRep,C.warn,"de lo entregado")}
+        {KPI("Otros gastos",totalGas,C.danger,comprasRepuestos?`+ ${fmtMoney(comprasRepuestos)} en repuestos (no se resta dos veces)`:`${mesGas.length} ítems`)}
         {KPI("Ganancia bruta",ganB,ganB>=0?"#00e5b4":C.danger)}
         {KPI("Ganancia neta",ganN,ganN>=0?"#00e5b4":C.danger,"Total real")}
       </div>
@@ -48,7 +51,7 @@ export function Finanzas({reps,gastos,setGastos,toast,uid}){
           <div style={{fontWeight:700,marginBottom:14}}>Registrar gasto</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12}}>
             <FieldGroup label="Concepto"><input value={form.concepto} onChange={e=>setForm(p=>({...p,concepto:e.target.value}))} style={inputStyle} placeholder="ej. Pantalla iPhone OLED"/></FieldGroup>
-            <FieldGroup label="Monto ($)"><input type="number" value={form.monto||0} onChange={e=>setForm(p=>({...p,monto:e.target.value}))} style={inputStyle}/></FieldGroup>
+            <FieldGroup label="Monto ($)"><NumInput value={form.monto} onChange={v=>setForm(p=>({...p,monto:v}))}/></FieldGroup>
             <FieldGroup label="Fecha"><input type="date" value={form.fecha} onChange={e=>setForm(p=>({...p,fecha:e.target.value}))} style={inputStyle}/></FieldGroup>
             <FieldGroup label="Categoría"><select value={form.categoria} onChange={e=>setForm(p=>({...p,categoria:e.target.value}))} style={inputStyle}>{CATS_GASTO.map(c=><option key={c}>{c}</option>)}</select></FieldGroup>
           </div>
