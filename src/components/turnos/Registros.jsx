@@ -27,7 +27,7 @@ export function Registros({ registros, reload, toast }) {
   return <section style={{ marginBottom: 20 }}><h2 style={{ fontSize: 14, margin: "0 0 8px" }}>🙋 Clientes nuevos por confirmar ({lista.length})</h2>
     {lista.map(r => <div key={r.id} style={{ ...cardStyle, padding: 14, marginBottom: 8, borderColor: C.warn, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
       <div style={{ flex: 1, minWidth: 220 }}><b>{r.nombre}</b><div style={{ fontSize: 13, color: "#a3a9bf" }}>DNI {r.dni} · {r.telefono}</div>
-        {r.pedido.inicio && <div style={{ fontSize: 13, marginTop: 3 }}>Quiere: <b>{r.pedido.servicio_nombre}</b> · {[r.pedido.marca, r.pedido.modelo].filter(Boolean).join(" ")} · {fmtTurno(r.pedido.inicio)}</div>}{r.retiro && <div style={{ fontSize: 13 }}>🛵 {r.retiro}</div>}</div>
+        {r.pedido.inicio && <div style={{ fontSize: 13, marginTop: 3 }}>Quiere: <b>{r.pedido.servicio_nombre}</b> · {[r.pedido.marca, r.pedido.modelo].filter(Boolean).join(" ")} · {fmtTurno(r.pedido.inicio)}</div>}{r.retiro && <div style={{ fontSize: 13 }}>🛵 {r.retiro}{r.pedido.retira_desde && ` · retirar ${fmtTurno(r.pedido.retira_desde)}`}</div>}</div>
       <button style={primaryButtonStyle} disabled={ocupado === r.id} onClick={() => resolver(r, true)}>Registrar y avisar</button><button style={dangerButtonStyle} disabled={ocupado === r.id} onClick={() => resolver(r, false)}>Rechazar</button>
     </div>)}</section>
 }

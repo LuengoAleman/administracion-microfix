@@ -46,8 +46,8 @@ export function Configuracion({ precios, setPrecios, reload, servicios, setServi
   const poner = k => e => setA(x => ({ ...x, [k]: e?.target ? e.target.type === "checkbox" ? e.target.checked : e.target.value : e }))
   const tramo = (d, i, j, v) => setA(x => { const h = (x.horario[d] || []).map(t => [...t]); h[i][j] = v; return { ...x, horario: { ...x.horario, [d]: h } } })
   async function guardar() {
-    if (Object.values(a.horario).flat().some(([x, y]) => !x || !y || x >= y)) return toast("Revisá los horarios: la hora de cierre va después de la de apertura", "err")
-    const { data, error } = await guardarAgenda({ ...a, user_id: uid, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km"].map(k => [k, Number(a[k]) || 0])) })
+    if ([...Object.values(a.horario).flat(), ...(a.franjas_envio || [])].some(([x, y]) => !x || !y || x >= y)) return toast("Revisá los horarios: la hora de cierre va después de la de apertura", "err")
+    const { data, error } = await guardarAgenda({ ...a, user_id: uid, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios"].map(k => [k, Number(a[k]) || 0])) })
     if (error) return toast(textoError(error), "err"); setA(data); toast("Turnos guardados")
   }
   return <div style={{ maxWidth: 1000, margin: "0 auto" }}>
@@ -68,6 +68,8 @@ export function Configuracion({ precios, setPrecios, reload, servicios, setServi
         <FieldGroup label="Turnos a la vez"><NumInput value={a.puestos} onChange={poner("puestos")} /></FieldGroup><FieldGroup label="Anticipación (horas)"><NumInput value={a.anticipacion_horas} onChange={poner("anticipacion_horas")} /></FieldGroup>
         <FieldGroup label="Días hacia adelante"><NumInput value={a.dias} onChange={poner("dias")} /></FieldGroup><FieldGroup label="Minutos para pagar la seña"><NumInput value={a.minutos_espera} onChange={poner("minutos_espera")} /></FieldGroup>
         <FieldGroup label="Retiro sin costo hasta (km)"><input type="number" min="0" max="100" step="0.5" aria-label="Retiro sin costo hasta" title="Con 0 no se ofrece el retiro a domicilio" value={a.retiro_km ?? 3} onChange={poner("retiro_km")} style={inputStyle} /></FieldGroup>
+        {(a.franjas_envio || []).map((f, i) => <FieldGroup key={i} label={`Retiros y entregas ${i + 1}`}><div style={{ display: "flex", gap: 4 }}>{[0, 1].map(j => <input key={j} type="time" aria-label={`Franja ${i + 1} ${j ? "hasta" : "desde"}`} value={f[j]} onChange={e => setA(x => ({ ...x, franjas_envio: x.franjas_envio.map((y, k) => k === i ? y.map((z, l) => l === j ? e.target.value : z) : y) }))} style={{ ...inputStyle, minWidth: 0, padding: "9px 6px" }} />)}</div></FieldGroup>)}
+        <FieldGroup label="Envíos por franja"><NumInput value={a.cupo_envios ?? 4} onChange={poner("cupo_envios")} /></FieldGroup>
         <FieldGroup label="Garantía (días)"><input type="number" min="1" max="730" aria-label="Días de garantía" value={a.garantia_dias || ""} onChange={poner("garantia_dias")} style={inputStyle} placeholder="Ej: 90" /></FieldGroup>
         <FieldGroup label="Alias para la seña"><input aria-label="Alias" value={a.alias_pago || ""} onChange={poner("alias_pago")} style={inputStyle} /></FieldGroup><FieldGroup label="Titular"><input value={a.titular || ""} onChange={poner("titular")} style={inputStyle} /></FieldGroup>
       </div>

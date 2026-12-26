@@ -10,7 +10,8 @@ const PASOS = {
 const OTRA = ["Abrí Ajustes o Configuración", "Bajá hasta Acerca del teléfono (a veces está dentro de «Sistema»)", "Mirá «Modelo» o «Número de modelo»"]
 export const MARCAS_GUIA = ["Samsung", "Motorola", "Apple", "Xiaomi", "Otra"]
 export const comoVerModelo = marca => PASOS[/iphone/i.test(marca) ? "Apple" : marca] || OTRA
-export const SI_NO_ENCIENDE = "Si no enciende, el modelo suele estar en la caja, en la factura o en letra chica en la parte de atrás."
+// Cuando el teléfono no se puede usar, el menú no sirve
+export const SIN_MENU = ["Mirá la caja o la factura de compra", "Buscá la letra chica en la parte de atrás, sin la funda", "Si tenés el chip en una bandeja, a veces está grabado ahí o al lado", "Si no aparece, mandanos la foto del dorso y lo identificamos nosotros"]
 
 // Lo que el navegador cuenta del teléfono. El iPhone no dice cuál es, y una computadora no sirve.
 export async function leerTelefono(nav = navigator) {

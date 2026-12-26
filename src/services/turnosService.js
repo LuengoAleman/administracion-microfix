@@ -3,7 +3,9 @@ import { supabase } from "../supabase.js"
 export const opcionesTurno = () => supabase.rpc("opciones_turno")
 export const turnosLibres = (servicio, marca, modelo) => supabase.rpc("turnos_libres", { p_servicio: servicio, p_marca: marca, p_modelo: modelo })
 export const precioTurno = (servicio, marca, modelo) => supabase.rpc("precio_turno", { p_servicio: servicio, p_marca: marca, p_modelo: modelo })
-export const reservarTurno = p => supabase.rpc("reservar_turno", { p })
+export const reservarTurno = p => supabase.rpc("pedir_turno", { p })
+export const retirosEnvio = (servicio, marca, modelo) => supabase.rpc("retiros_envio", { p_servicio: servicio, p_marca: marca, p_modelo: modelo })
+export const entregasEnvio = desde => supabase.rpc("entregas_envio", { p_desde: new Date(desde).toISOString() })
 export const verTurno = codigo => supabase.rpc("ver_turno", { p_codigo: codigo })
 export const cancelarTurno = codigo => supabase.rpc("cancelar_turno", { p_codigo: codigo })
 export async function mandarComprobante(codigo, blob) {
@@ -11,11 +13,11 @@ export async function mandarComprobante(codigo, blob) {
   const { error } = await supabase.storage.from("comprobantes").upload(ruta, blob, { contentType: blob.type })
   return error ? { error } : supabase.rpc("informar_sena", { p_codigo: codigo, p_ruta: ruta })
 }
-// Fotos y retiro a domicilio, apenas se reserva
-export async function completarTurno(codigo, fotos, retiro) {
+// Fotos, apenas se reserva
+export async function completarTurno(codigo, fotos) {
   const res = await Promise.all(Object.entries(fotos).filter(([, b]) => b).map(([cara, blob]) => supabase.storage.from("turnos").upload(`${codigo}/${cara}.jpg`, blob, { contentType: "image/jpeg" })))
-  const { data, error } = await supabase.rpc("completar_turno", { p_codigo: codigo, p_retiro: retiro || null })
-  return { sinRetiro: !!retiro && (!!error || !data), sinFotos: !!error || res.some(r => r.error) }
+  const { data, error } = await supabase.rpc("completar_turno", { p_codigo: codigo, p_retiro: null })
+  return { sinFotos: !!error || !data || res.some(r => r.error) }
 }
 export const solicitarRegistro = p => supabase.rpc("solicitar_registro", { p })
 // Equipo

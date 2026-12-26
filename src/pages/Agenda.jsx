@@ -1,4 +1,5 @@
 import { Empty } from "../components/common/Empty.jsx"
+import { Recorrido } from "../components/turnos/Recorrido.jsx"
 import { Registros } from "../components/turnos/Registros.jsx"
 import { TarjetaTurno } from "../components/turnos/TarjetaTurno.jsx"
 import { useTurnos } from "../hooks/useTurnos.js"
@@ -19,6 +20,7 @@ export function Agenda(props) {
       <a href={link} target="_blank" rel="noreferrer" style={{ ...primaryButtonStyle, textDecoration: "none" }}>+ Cargar turno</a>
     </div>
     <Registros {...props} />
+    <Recorrido {...props} />
     {!registros.length && grupos.every(([, l]) => !l.length) && <Empty icon="📅" text="No hay turnos" />}
     {grupos.map(([titulo, lista]) => lista.length > 0 && <section key={titulo} style={{ marginBottom: 20 }}><h2 style={{ fontSize: 14, margin: "0 0 8px" }}>{titulo} ({lista.length})</h2>{lista.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} />)}</section>)}
   </div>

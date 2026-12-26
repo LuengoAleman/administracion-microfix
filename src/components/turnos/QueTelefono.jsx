@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { SIN_MODELO } from "../../logic/compras.js"
 import { CARA } from "../../logic/marcas.js"
-import { comoVerModelo, leerTelefono, MARCAS_GUIA, modelosPorCodigo, SI_NO_ENCIENDE } from "../../logic/miTelefono.js"
+import { comoVerModelo, leerTelefono, MARCAS_GUIA, modelosPorCodigo, SIN_MENU } from "../../logic/miTelefono.js"
 import { C, ghostButtonStyle, inputStyle } from "../../styles/theme.js"
 import { achicar } from "../../utils/imagen.js"
 import { FieldGroup } from "../common/FieldGroup.jsx"
@@ -22,7 +22,7 @@ function FotoLado({ cara, blob, onFoto }) {
 }
 
 // El cliente dice si es el teléfono que tiene en la mano, y según eso se lo ayuda a encontrar el modelo
-export function QueTelefono({ f, poner, fotos, setFotos }) {
+export function QueTelefono({ f, poner, fotos, setFotos, enUso }) {
   const [leido, setLeido] = useState(null)
   const [hallados, setHallados] = useState([])
   const [guia, setGuia] = useState("")
@@ -35,10 +35,10 @@ export function QueTelefono({ f, poner, fotos, setFotos }) {
   const otraMarca = marca && !MARCAS_GUIA.includes(marca) ? "Otra" : marca
   const noSabe = f.modelo === SIN_MODELO
   return <div>
-    <div role="group" aria-label="¿Cuál vas a reparar?" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "10px 0 14px" }}>
+    {enUso ? <div role="group" aria-label="¿Cuál vas a reparar?" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, margin: "10px 0 14px" }}>
       <button type="button" aria-pressed={f.actual === true} onClick={esEste} style={opcion(f.actual === true)}>📱 El que uso ahora</button>
       <button type="button" aria-pressed={f.actual === false} onClick={() => { poner({ actual: false }); setHallados([]) }} style={opcion(f.actual === false)}>📦 Otro teléfono</button>
-    </div>
+    </div> : <div style={{ height: 10 }} />}
     {f.actual !== null && <>
       {f.actual && hallados.length > 0 && !f.modelo && <div style={{ background: C.surface2, borderRadius: 10, padding: 12, marginBottom: 12 }}><b>{hallados.length === 1 ? "Parece que es este:" : "Puede ser uno de estos:"}</b>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>{hallados.map(m => <button key={m.modelo} type="button" style={{ ...opcion(false), borderColor: C.accent }} onClick={() => poner({ marca: m.marca, modelo: m.modelo })}>{m.marca} {m.modelo}</button>)}</div></div>}
@@ -48,9 +48,8 @@ export function QueTelefono({ f, poner, fotos, setFotos }) {
       {!noSabe && <BuscadorModelo marca={f.marca} modelo={f.modelo} onElegir={m => poner({ marca: m.marca, modelo: m.modelo })} />}
       {f.actual === false && <label style={{ display: "flex", gap: 10, margin: "12px 0", cursor: "pointer" }}><input type="checkbox" checked={noSabe} onChange={e => poner({ marca: "", modelo: e.target.checked ? SIN_MODELO : "" })} /> No sé el modelo: que lo miren en las fotos</label>}
       {!noSabe && <details open={!f.modelo && !hallados.length} key={`${f.actual}${!!f.modelo}${hallados.length}`} style={{ margin: "12px 0", border: `1px solid ${C.border}`, borderRadius: 10, padding: 12 }}><summary style={{ cursor: "pointer", fontWeight: 700 }}>{f.modelo ? "¿No estás seguro? Así se confirma el modelo" : "¿Cómo veo qué modelo es?"}</summary>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "10px 0" }}>{MARCAS_GUIA.map(m => <button key={m} type="button" aria-pressed={otraMarca === m} onClick={() => { setGuia(m); if (f.modelo) poner({ marca: "", modelo: "" }) }} style={{ ...opcion(otraMarca === m), padding: "7px 11px", fontSize: 13 }}>{m === "Apple" ? "iPhone" : m}</button>)}</div>
-        {marca && <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8 }}>{comoVerModelo(marca).map(p => <li key={p}>{p}</li>)}</ol>}
-        {f.actual === false && <p style={{ fontSize: 13, color: suave, marginBottom: 0 }}>{SI_NO_ENCIENDE}</p>}
+        {!enUso ? <ul style={{ margin: "10px 0 0", paddingLeft: 20, lineHeight: 1.7 }}>{SIN_MENU.map(x => <li key={x}>{x}</li>)}</ul> : <><div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "10px 0" }}>{MARCAS_GUIA.map(m => <button key={m} type="button" aria-pressed={otraMarca === m} onClick={() => { setGuia(m); if (f.modelo) poner({ marca: "", modelo: "" }) }} style={{ ...opcion(otraMarca === m), padding: "7px 11px", fontSize: 13 }}>{m === "Apple" ? "iPhone" : m}</button>)}</div>
+        {marca && <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8 }}>{comoVerModelo(marca).map(p => <li key={p}>{p}</li>)}</ol>}</>}
       </details>}
       {f.actual && <FieldGroup label="Otro contacto mientras lo reparamos (opcional)"><input aria-label="Otro contacto" value={f.contacto} maxLength={60} onChange={e => poner({ contacto: e.target.value })} style={{ ...inputStyle, fontSize: 16, padding: 13 }} placeholder="Si nos dejás el teléfono, ¿a quién escribimos?" /></FieldGroup>}
     </>}

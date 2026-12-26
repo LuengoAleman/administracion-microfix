@@ -5,15 +5,15 @@ export function precioLista(precios, tipo, marca, modelo) {
   const l = (precios || []).filter(p => p.visible && p.tipo === tipo && p.marca.toLowerCase() === String(marca || "").toLowerCase() && clave(p.modelo) === clave(modelo))
   return l.find(p => clave(p.modelo, true) === clave(modelo, true)) || l[0] || null
 }
-// Cómo se le cuenta cada servicio al cliente: primero su problema y después la solución
+// Cada falla con sus propias opciones. enUso: si el cliente puede estar usando ese mismo teléfono para pedir el turno
 const VENTA = {
-  "Cambio de pantalla": ["📱", "Pantalla rota o sin imagen", "Te ponemos una nueva y volvés a usarlo", "con pantalla nueva"],
-  "Batería": ["🔋", "La batería no dura", "Batería nueva para dejar de vivir enchufado", "con batería nueva"],
-  "Conector de carga": ["⚡", "No carga o hace falso contacto", "Lo limpiamos y probamos: a veces no hace falta cambiarlo", "cargando bien otra vez"],
-  "Cámara": ["📷", "La cámara no funciona o sale borroso", "Volvé a sacar fotos nítidas", "sacando fotos otra vez"],
-  "Limpieza química": ["💧", "Se mojó", "Cuanto antes lo traigas, mejor: no lo prendas ni lo cargues", "limpio y revisado por dentro"],
+  "Cambio de pantalla": { icono: "📱", problema: "Pantalla rota", solucion: "Te ponemos una nueva y volvés a usarlo", logro: "con pantalla nueva", pregunta: "¿Cómo está la pantalla?", opciones: ["Vidrio roto, pero se ve", "Manchas o rayas", "No da imagen", "No responde al tacto"], ejemplo: "Se cayó de la mesa" },
+  "Batería": { icono: "🔋", problema: "Reemplazo de batería", solucion: "Batería nueva para dejar de vivir enchufado", logro: "con batería nueva", enUso: true, pregunta: "¿Qué hace la batería?", opciones: ["Dura poco", "Se apaga sola", "Está hinchada"], ejemplo: "Se apaga cuando llega al 30%" },
+  "Conector de carga": { icono: "⚡", problema: "Carga deficiente", solucion: "Lo limpiamos y probamos: a veces no hace falta cambiarlo", logro: "cargando bien otra vez", pregunta: "¿Qué pasa al enchufarlo?", opciones: ["No carga nada", "Hay que mover el cable", "Carga muy lento"], ejemplo: "Probé con otro cable y sigue igual" },
+  "Limpieza química": { icono: "💧", problema: "Equipo mojado", solucion: "Cuanto antes lo traigas, mejor: no lo prendas ni lo cargues", logro: "limpio y revisado por dentro", pregunta: "¿Qué pasó?", opciones: ["Se mojó hoy", "Se mojó hace días", "Todavía enciende", "Ya no enciende"], ejemplo: "Se cayó al agua" },
+  "Placa / Componentes": { icono: "🔌", problema: "No enciende", solucion: "Lo revisamos y te decimos qué tiene", logro: "revisado a fondo", pregunta: "¿Cómo empezó?", opciones: ["Después de un golpe", "Se apagó de golpe", "Queda en el logo", "Ya lo abrieron antes"], ejemplo: "Lo dejé cargando y no prendió más" },
+  "Cámara": { icono: "📷", problema: "Cámara con falla", solucion: "Volvé a sacar fotos nítidas", logro: "sacando fotos otra vez", enUso: true, pregunta: "¿Qué cámara falla?", opciones: ["La de atrás", "La de adelante", "Sale borroso", "Vidrio de la cámara roto"], ejemplo: "La pantalla queda negra al abrir la cámara" },
 }
-export function ventaDe(s) {
-  const v = VENTA[s.tipo]
-  return v ? { icono: v[0], problema: v[1], solucion: v[2], logro: v[3] } : { icono: "🔧", problema: s.nombre, solucion: "", logro: "reparado" }
-}
+export const ventaDe = s => VENTA[s.tipo] || { icono: "🔧", problema: s.nombre, solucion: "", logro: "reparado", enUso: true, opciones: [], ejemplo: "Contanos qué le pasa" }
+// Placa y equipos mojados no tienen un tiempo fijo
+export const sinTiempoFijo = s => ["Placa / Componentes", "Limpieza química"].includes(s?.tipo)

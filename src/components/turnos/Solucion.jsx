@@ -1,5 +1,5 @@
 import { SIN_MODELO } from "../../logic/compras.js"
-import { ventaDe } from "../../logic/precios.js"
+import { sinTiempoFijo, ventaDe } from "../../logic/precios.js"
 import { C } from "../../styles/theme.js"
 import { fmtMoney } from "../../utils/formatters.js"
 
@@ -7,12 +7,13 @@ const suave = "#a3a9bf"
 const CALIDADES = [[true, "Calidad superior", "Colores y brillo más parecidos a la original"], [false, "Calidad compatible", "Buena opción para gastar menos"]]
 // Primero lo que se resuelve y la garantía; después el valor, claro y con todo lo que incluye
 export function Solucion({ s, f, valor, poner }) {
-  const sinModelo = f.modelo === SIN_MODELO, v = ventaDe(s), limpieza = s.tipo === "Limpieza química"
+  const sinModelo = f.modelo === SIN_MODELO, v = ventaDe(s), limpieza = s.tipo === "Limpieza química", revision = s.tipo === "Placa / Componentes"
   const monto = (f.mejor && valor?.mejor) || valor?.precio
   const incluye = [
-    limpieza ? "Apertura, limpieza y revisión completa" : "Repuesto y colocación incluidos",
-    !limpieza && (valor?.garantia_dias ? `Garantía escrita de ${valor.garantia_dias} días` : "Garantía por escrito"),
-    valor?.minutos && !sinModelo && `Listo en unos ${valor.minutos} minutos`,
+    limpieza ? "Apertura, limpieza y revisión completa" : revision ? "Revisión completa con diagnóstico" : "Repuesto y colocación incluidos",
+    !limpieza && !revision && (valor?.garantia_dias ? `Garantía escrita de ${valor.garantia_dias} días` : "Garantía por escrito"),
+    revision && "Lo que reparamos lleva garantía por escrito",
+    valor?.minutos && !sinModelo && !sinTiempoFijo(s) && `Listo en unos ${valor.minutos} minutos`,
     "Si aparece otra cosa, te avisamos antes. No avanzamos sin tu OK",
   ].filter(Boolean)
   return <section aria-label="Tu solución" style={{ border: `1px solid ${C.accent}`, borderRadius: 14, padding: 16, marginTop: 16 }}>

@@ -3,6 +3,7 @@ import { puede } from "../../logic/acceso.js"
 import { useTurnos } from "../../hooks/useTurnos.js"
 import { C, cardStyle, ghostButtonStyle } from "../../styles/theme.js"
 import { diaDe, today } from "../../utils/formatters.js"
+import { Recorrido } from "../turnos/Recorrido.jsx"
 import { Registros } from "../turnos/Registros.jsx"
 import { TarjetaTurno } from "../turnos/TarjetaTurno.jsx"
 
@@ -28,6 +29,7 @@ export function PorConfirmar(props) {
       <Registros {...props} />
       {!revisar.length && !registros.length && <p style={{ ...chico, marginTop: 0 }}>👍 No hay señas para revisar.</p>}
       {revisar.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}
+      <Recorrido {...props} />
       {proximos.length > 0 && <><h3 style={{ fontSize: 13, margin: "14px 0 8px" }}>Confirmados para hoy y mañana ({proximos.length})</h3>{proximos.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}</>}
       <button style={{ ...ghostButtonStyle, marginTop: 6 }} onClick={() => setTab("agenda")}>Ver todos los turnos{esperan > 0 && ` · ${esperan} sin mandar la seña`}</button>
     </section>}

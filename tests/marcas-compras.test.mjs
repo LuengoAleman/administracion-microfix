@@ -64,3 +64,13 @@ test("el envío a domicilio se guarda y se lee completo", () => {
   assert.equal(leerEnvio("Calle vieja 3").retiro, true)
   assert.equal(entregaDe({ notas: `algo\n${notaEntrega("Retirar y entregar: Calle 1")}` }), "Calle 1"); assert.equal(notaEntrega("Retirar: Calle 1"), "")
 })
+import { recorridos } from "../src/logic/envios.js"
+test("recorridos: junta retiros y entregas de la misma franja y marca atrasos", () => {
+  const h = x => new Date(Date.parse("2026-12-28T11:00:00Z") + x * 3600000).toISOString(), ahora = Date.parse("2026-12-28T13:30:00Z")
+  const t = (id, x) => ({ id, retiro: "Retirar y entregar: Calle 1", ...x })
+  const s = recorridos([t("a", { estado: "Confirmado", retira_desde: h(11), retira_hasta: h(14), entrega_desde: h(24), entrega_hasta: h(26) }), t("b", { estado: "Cumplido", reparacion_id: "r", entrega_desde: h(11), entrega_hasta: h(14) }), t("c", { estado: "Confirmado", retira_desde: h(0), retira_hasta: h(2) }), t("d", { estado: "Cancelado", retira_desde: h(11), retira_hasta: h(14) }), t("e", { estado: "Cumplido", reparacion_id: "f", entrega_desde: h(11), entrega_hasta: h(14) })], [{ id: "r", estado: "Listo" }, { id: "f", estado: "Entregado" }], ahora)
+  assert.deepEqual(s.map(x => [x.atrasado, x.paradas.map(p => p.t.id + p.que)]), [[true, ["cretiro"]], [false, ["aretiro", "bentrega"]], [false, ["aentrega"]]])
+})
+test("solo batería y cámara permiten «el que uso ahora»", () => {
+  assert.deepEqual(["Cambio de pantalla", "Batería", "Conector de carga", "Limpieza química", "Placa / Componentes", "Cámara"].map(tipo => !!ventaDe({ tipo }).enUso), [false, true, false, false, false, true])
+})
