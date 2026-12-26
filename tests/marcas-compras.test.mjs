@@ -49,3 +49,11 @@ test("reconoce el teléfono en uso cuando el navegador lo dice", async () => {
   assert.deepEqual(semejantes(l, "Samsung", "Galaxy A54 5G"), [])
   assert.match(comoVerModelo("Apple").join(), /General/)
 })
+import { precioLista, ventaDe } from "../src/logic/precios.js"
+test("precio por modelo: no confunde S24 con S24+ y usa A54 para A54 5G", () => {
+  const p = (modelo, precio, marca = "Samsung") => ({ tipo: "Batería", marca, modelo, precio, visible: true })
+  const l = [p("Galaxy S24", 1), p("Galaxy S24+", 2), p("Galaxy A54", 3), p("Galaxy A32", 4), p("Galaxy A32 5G", 5), p("Moto G60", 6, "Motorola"), { ...p("Galaxy A10", 7), visible: false }]
+  const de = (m, marca = "Samsung") => precioLista(l, "Batería", marca, m)?.precio
+  assert.deepEqual([de("Galaxy S24"), de("Galaxy S24+"), de("Galaxy A54 5G"), de("Galaxy A32"), de("Galaxy A32 5G"), de("moto g(60)", "Motorola"), de("Galaxy A10"), de("Galaxy Z")], [1, 2, 3, 4, 5, 6, undefined, undefined])
+  assert.ok(ventaDe({ tipo: "Otro", nombre: "Revisión" }).problema === "Revisión")
+})

@@ -18,6 +18,7 @@ import { subirFoto } from "../services/fotosService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { updateTurno } from "../services/turnosService.js"
 import { puede } from "../logic/acceso.js"
+import { precioLista } from "../logic/precios.js"
 import { MEDIOS } from "../logic/cierre.js"
 import { registrarCaja } from "../services/cajaService.js"
 import { textoError } from "../utils/errores.js"
@@ -29,7 +30,7 @@ const grande = { ...inputStyle, fontSize: 16, padding: 12 }
 const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }
 
 // Ingreso guiado para la asistente: cliente, equipo, falla y orden lista.
-export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab }) {
+export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab }) {
   const vacia = () => ({ ...EMPTY_REPARACION, fecha: today() })
   const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", turno_id: turno.id, marca: turno.marca || "", modelo: turno.modelo === SIN_MODELO ? "" : turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", sena: turno.comprobante ? turno.sena : 0, precio_total: turno.precio_inicial || 0, precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "" } }
   const [medio, setMedio] = useState("Efectivo")
@@ -58,8 +59,11 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, s
     const d = busca.replace(/\D/g, ""), esNumero = d.length >= 6
     poner({ cliente_id: "", cliente_nombre: esNumero ? "" : busca.trim(), cliente_dni: esNumero && d.length <= 8 ? d : "", cliente_tel: d.length > 8 ? d : "", cliente_email: "" }); setNuevo(true)
   }
+  const lista = precioLista(precios, form.tipo, form.marca, form.modelo)
+  const conPrecio = (tipo, m) => { const n = precioLista(precios, tipo, m.marca, m.modelo)?.precio || servicios.find(x => x.activo && x.tipo === tipo)?.precio_inicial || 0; return { precio_mo: n, precio_total: n } }
+  const elegirModelo = m => poner({ marca: m.marca, modelo: m.modelo, ...(form.tipo ? conPrecio(form.tipo, m) : {}) })
   function elegirTipo(tipo) { const a = areaPorTipo(tipo); const s = servicios.find(x => x.activo && x.tipo === tipo); setExplicado(false)
-    poner({ tipo, area: a, operario_id: elegirOperario(ops, reps, a) || "", condiciones: s?.condiciones || "", precio_mo: s?.precio_inicial || 0, precio_total: s?.precio_inicial || 0 }) }
+    poner({ tipo, area: a, operario_id: elegirOperario(ops, reps, a) || "", condiciones: s?.condiciones || "", ...conPrecio(tipo, form) }) }
   const alternar = x => { const l = (form.accesorios || "").split(", ").filter(Boolean); poner({ accesorios: (l.includes(x) ? l.filter(y => y !== x) : [...l, x]).join(", ") }) }
   const falta = [
     !form.cliente_nombre?.trim() ? "Falta el nombre" : !form.cliente_dni && !form.cliente_tel ? "Falta el DNI o el teléfono" : "",
@@ -128,13 +132,13 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, s
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 14 }}>
           {Object.keys(CARA).map(c => <FotoConMarcas key={c} cara={c} valor={fotos[c]} onCambio={v => setFotos(x => ({ ...x, [c]: v }))} toast={toast} />)}
         </div>
-        {foto && <Reconocer foto={foto} reps={reps} modelo={form.modelo} onElegir={m => poner(m)} />}
-        <div style={{ marginTop: 14 }}><BuscadorModelo marca={form.marca} modelo={form.modelo} onElegir={m => poner({ marca: m.marca, modelo: m.modelo })} /></div>
+        {foto && <Reconocer foto={foto} reps={reps} modelo={form.modelo} onElegir={elegirModelo} />}
+        <div style={{ marginTop: 14 }}><BuscadorModelo marca={form.marca} modelo={form.modelo} onElegir={elegirModelo} /></div>
         <div style={{ ...grilla, marginTop: 14 }}>
           <FieldGroup label="IMEI (opcional, *#06#)"><input {...campo("imei")} inputMode="numeric" maxLength={17} /></FieldGroup>
           <FieldGroup label="¿Qué deja?"><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{DEJA.map(x => { const si = (form.accesorios || "").split(", ").includes(x); return <button key={x} type="button" aria-pressed={si} onClick={() => alternar(x)} style={{ ...ghostButtonStyle, padding: "9px 12px", ...(si ? { borderColor: C.accent, color: C.accent } : {}) }}>{x}</button> })}<button type="button" aria-pressed={otro !== null} onClick={() => setOtro(o => o === null ? "" : null)} style={{ ...ghostButtonStyle, padding: "9px 12px", ...(otro !== null ? { borderColor: C.accent, color: C.accent } : {}) }}>Otro</button></div>{otro !== null && <input aria-label="Qué otra cosa deja" autoFocus value={otro} maxLength={150} onChange={e => setOtro(e.target.value)} placeholder="Escribí qué deja: auriculares, vidrio templado..." style={{ ...grande, marginTop: 8 }} />}</FieldGroup>
         </div>
-        {anteriores.length > 0 && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 12 }}>Ya trajo: {anteriores.slice(0, 4).map(r => <button key={r.id} onClick={() => poner({ marca: r.marca, modelo: r.modelo, imei: r.imei || "" })} style={{ ...ghostButtonStyle, padding: "4px 10px", fontSize: 12, marginLeft: 6, color: C.accent }}>{r.marca} {r.modelo}</button>)}</div>}
+        {anteriores.length > 0 && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 12 }}>Ya trajo: {anteriores.slice(0, 4).map(r => <button key={r.id} onClick={() => { elegirModelo(r); poner({ imei: r.imei || "" }) }} style={{ ...ghostButtonStyle, padding: "4px 10px", fontSize: 12, marginLeft: 6, color: C.accent }}>{r.marca} {r.modelo}</button>)}</div>}
       </>}
 
       {paso === 2 && <>
@@ -143,7 +147,7 @@ export function Ingreso({ clients, reps, ops, stock, guardarOrden, toast, uid, s
           {TIPO_REP.map(t => <button key={t} aria-pressed={form.tipo === t} onClick={() => elegirTipo(t)} style={{ ...ghostButtonStyle, padding: 12, color: C.text, ...(form.tipo === t ? { borderColor: AREA[areaPorTipo(t)].color, background: C.surface2, fontWeight: 800 } : {}) }}>{t}</button>)}
         </div>
         <FieldGroup label="Lo que cuenta el cliente"><textarea {...campo("descripcion")} style={{ ...grande, minHeight: 80 }} placeholder="Se cayó, no carga, está rajado..." /></FieldGroup>
-        {form.tipo && <div style={{ marginTop: 12 }}><AvisoRepuesto info={repuesto} form={form} onCambio={v => poner({ sin_repuesto: v })} />
+        {form.tipo && <div style={{ marginTop: 12 }}>{form.precio_total > 0 && <div style={{ marginBottom: 12 }}><div style={{ fontWeight: 700, marginBottom: 6 }}>Valor para el cliente: <span style={{ color: C.accent }}>{fmtMoney(form.precio_total)}</span></div>{lista?.precio_mejor && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[["Compatible", lista.precio], ["Calidad superior", lista.precio_mejor]].map(([n, v]) => <button key={n} type="button" aria-pressed={form.precio_total === Number(v)} onClick={() => poner({ precio_mo: Number(v), precio_total: Number(v) })} style={{ ...ghostButtonStyle, color: C.text, ...(form.precio_total === Number(v) ? { borderColor: C.accent, background: C.surface2 } : {}) }}>{n}: {fmtMoney(v)}</button>)}</div>}</div>}<AvisoRepuesto info={repuesto} form={form} onCambio={v => poner({ sin_repuesto: v })} />
           <div style={grilla}>
             <FieldGroup label={`Lo repara · ${AREA[area].label}`}><select aria-label="Operario" value={form.operario_id || ""} onChange={e => poner({ operario_id: e.target.value })} style={grande}><option value="">Sin asignar</option>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre} ({carga(o)} en curso)</option>)}</select></FieldGroup>
             {!turno && puede(perfil, "caja") && <FieldGroup label="Seña ($)"><div style={{ display: "flex", gap: 6 }}><NumInput aria-label="Seña" value={form.sena} onChange={v => poner({ sena: v })} style={grande} />{Number(form.sena) > 0 && <select aria-label="Medio de la seña" value={medio} onChange={e => setMedio(e.target.value)} style={grande}>{MEDIOS.map(m => <option key={m}>{m}</option>)}</select>}</div></FieldGroup>}

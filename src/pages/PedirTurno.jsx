@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { Solucion } from "../components/turnos/Solucion.jsx"
+import { ventaDe } from "../logic/precios.js"
 import { QueTelefono } from "../components/turnos/QueTelefono.jsx"
 import { WHATSAPP } from "../config/catalogs.js"
 import { SIN_MODELO } from "../logic/compras.js"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
-import { cancelarTurno, mandarComprobante, completarTurno, opcionesTurno, reservarTurno, turnosLibres, verTurno } from "../services/turnosService.js"
+import { cancelarTurno, mandarComprobante, completarTurno, opcionesTurno, precioTurno, reservarTurno, turnosLibres, verTurno } from "../services/turnosService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { diaDe, fmtMoney, fmtTurno, horaDe, waLink } from "../utils/formatters.js"
 import { achicar } from "../utils/imagen.js"
@@ -17,6 +19,8 @@ const Marco = ({ titulo, volver, children }) => <main style={{ minHeight: "100vh
   {volver && <button type="button" onClick={volver} style={{ ...ghostButtonStyle, color: C.text, padding: "9px 16px" }}>← Volver</button>}
   <div style={{ width: 52, height: 52, background: C.accent, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 20, color: C.bg, margin: "0 auto 12px" }}>MX</div>
   <h1 style={{ fontSize: 23, textAlign: "center", margin: "0 0 18px" }}>{titulo}</h1>{children}</div></main>
+
+const Paso = ({ n, children }) => <div style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 800, fontSize: 17 }}><span style={{ background: C.accent, color: C.bg, borderRadius: "50%", width: 26, height: 26, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 14, flexShrink: 0 }}>{n}</span>{children}</div>
 
 function Turno({ codigo, aviso }) {
   const [t, setT] = useState(undefined)
@@ -41,7 +45,7 @@ function Turno({ codigo, aviso }) {
   return <Marco titulo="Tu turno" volver={() => { window.location.href = "/?turno" }}><div style={{ ...cardStyle, borderColor: t.estado === "Confirmado" ? C.accent : C.border }}>
     <div style={{ fontSize: 21, fontWeight: 800 }}>{V[0]} {V[1]}</div><div style={{ color: suave, margin: "4px 0 14px" }}>{V[2]}</div>
     <div style={{ fontSize: 17, fontWeight: 700, color: C.accent }}>{fmtTurno(t.inicio)}</div>
-    <div>{t.servicio} · {t.equipo}</div><div style={{ color: suave, fontSize: 13 }}>Lleva unos {t.minutos} minutos{t.direccion && ` · ${t.direccion}`}</div>
+    <div>{t.servicio} · {t.equipo}</div>{t.precio_inicial > 0 && <div style={{ fontSize: 14 }}>Valor aproximado, todo incluido: <b>{fmtMoney(t.precio_inicial)}</b></div>}<div style={{ color: suave, fontSize: 13 }}>Lleva unos {t.minutos} minutos{t.direccion && ` · ${t.direccion}`}</div>
     {t.retiro && <div style={{ fontSize: 14, marginTop: 8 }}>🛵 Retiro por: <b>{t.retiro}</b><div style={{ color: suave, fontSize: 13 }}>Sin costo hasta {Number(t.retiro_km)} km. Si es más lejos, te avisamos el costo antes de ir.</div></div>}
     {t.estado === "Reservado" && <div style={{ marginTop: 16, background: C.surface2, borderRadius: 10, padding: 14 }}>
       <div>1. Transferí la seña: <b style={{ fontSize: 20 }}>{fmtMoney(t.sena)}</b></div>
@@ -63,9 +67,9 @@ function Turno({ codigo, aviso }) {
 
 const SIN_REGISTRO = /validar tus datos/
 // Quien todavía no es cliente pide el alta por WhatsApp, con todo ya escrito
-function PedirRegistro({ f, s, telefono }) {
+function PedirRegistro({ f, s, monto, telefono }) {
   const [nombre, setNombre] = useState("")
-  const texto = ["Hola! Quiero registrarme para pedir un turno.", `Nombre: ${nombre.trim()}`, `DNI: ${f.dni}`, `Celular: ${f.telefono}`, `Equipo: ${[f.marca, f.modelo].filter(Boolean).join(" ")}`, `Servicio: ${s.nombre}`, `Horario que me sirve: ${fmtTurno(f.inicio)}`, ...(f.retira && f.direccion.trim() ? [`Retiro por: ${f.direccion.trim()}`] : []), "", `¿Me pasan los datos para abonar la seña${s.sena > 0 ? ` de ${fmtMoney(s.sena)}` : ""} y que me asignen el turno?`].join("\n")
+  const texto = ["Hola! Quiero registrarme para pedir un turno.", `Nombre: ${nombre.trim()}`, `DNI: ${f.dni}`, `Celular: ${f.telefono}`, `Equipo: ${[f.marca, f.modelo].filter(Boolean).join(" ")}`, `Servicio: ${s.nombre}${f.mejor ? " (calidad superior)" : ""}`, ...(monto > 0 ? [`Valor aproximado que vi: ${fmtMoney(monto)}`] : []), `Horario que me sirve: ${fmtTurno(f.inicio)}`, ...(f.retira && f.direccion.trim() ? [`Retiro por: ${f.direccion.trim()}`] : []), "", `¿Me pasan los datos para abonar la seña${s.sena > 0 ? ` de ${fmtMoney(s.sena)}` : ""} y que me asignen el turno?`].join("\n")
   return <div role="alert" style={{ border: "1px solid #25d366", borderRadius: 12, padding: 14 }}>
     <b style={{ fontSize: 17 }}>¿Primera vez con nosotros?</b>
     <p style={{ margin: "6px 0 12px", lineHeight: 1.5 }}>No encontramos ese DNI con ese celular. Escribinos por WhatsApp: te registramos, abonás la seña y te asignamos el turno.</p>
@@ -80,10 +84,11 @@ export function PedirTurno({ codigo: inicial }) {
   const [codigo, setCodigo] = useState(inicial)
   const [op, setOp] = useState(undefined)
   const [paso, setPaso] = useState(0)
-  const [f, setF] = useState({ servicio: "", marca: "", modelo: "", detalle: "", actual: null, contacto: "", retira: false, direccion: "", inicio: "", nombre: "", dni: "", telefono: "", acepta: false })
+  const [f, setF] = useState({ servicio: "", marca: "", modelo: "", detalle: "", actual: null, contacto: "", retira: false, direccion: "", mejor: false, inicio: "", nombre: "", dni: "", telefono: "", acepta: false })
   const [fotos, setFotos] = useState({})
   const [aviso, setAviso] = useState("")
   const faltaFoto = f.modelo === SIN_MODELO && !fotos.dorso
+  const [valor, setValor] = useState(null)
   const [libres, setLibres] = useState(null)
   const [dia, setDia] = useState("")
   const [error, setError] = useState("")
@@ -97,6 +102,12 @@ export function PedirTurno({ codigo: inicial }) {
     window.addEventListener("popstate", atras); return () => window.removeEventListener("popstate", atras)
   }, [])
   const s = op?.servicios?.find(x => x.id === f.servicio)
+  useEffect(() => {
+    let vivo = true; setValor(null); setF(x => x.mejor ? { ...x, mejor: false } : x)
+    if (f.servicio && f.modelo) precioTurno(f.servicio, f.marca, f.modelo).then(({ data }) => vivo && setValor(data || {}))
+    return () => { vivo = false }
+  }, [f.servicio, f.marca, f.modelo])
+  const monto = (f.mejor && valor?.mejor) || valor?.precio
   const dias = useMemo(() => [...new Set((libres || []).map(l => diaDe(l.inicio)))], [libres])
   async function verHorarios() {
     if (paso === 0) avanzar(1); setLibres(null); setDia(""); poner({ inicio: "" })
@@ -106,7 +117,7 @@ export function PedirTurno({ codigo: inicial }) {
   }
   async function reservar(e) {
     e.preventDefault(); setOcupado(true); setError("")
-    const { data, error } = await reservarTurno({ ...f, detalle: [f.detalle.trim(), f.actual ? "Es el teléfono que usa" : "", f.actual && f.contacto.trim() && `Otro contacto: ${f.contacto.trim()}`].filter(Boolean).join(" · ") })
+    const { data, error } = await reservarTurno({ ...f, detalle: [f.detalle.trim(), f.mejor ? "Calidad superior" : "", f.actual ? "Es el teléfono que usa" : "", f.actual && f.contacto.trim() && `Otro contacto: ${f.contacto.trim()}`].filter(Boolean).join(" · ") })
     if (error || data?.error) { setOcupado(false); return setError(data?.error || "No pudimos reservar. Probá de nuevo.") }
     const retiro = f.retira ? f.direccion.trim() : ""
     if (fotos.frente || fotos.dorso || retiro) {
@@ -121,11 +132,12 @@ export function PedirTurno({ codigo: inicial }) {
   if (!op?.servicios.length) return <Marco titulo="Pedí tu turno"><p style={{ textAlign: "center" }}>Por ahora no estamos tomando turnos por acá. Escribinos.</p></Marco>
   return <Marco titulo="Pedí tu turno" volver={paso > 0 ? () => window.history.back() : null}>
     {paso === 0 && <div style={cardStyle}>
-      <b>¿Qué necesitás?</b>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "10px 0 18px" }}>{op.servicios.map(x => <button key={x.id} aria-pressed={f.servicio === x.id} onClick={() => poner({ servicio: x.id })} style={{ ...ghostButtonStyle, textAlign: "left", color: C.text, padding: 13, fontSize: 15, ...(f.servicio === x.id ? { borderColor: C.accent, background: C.surface2 } : {}) }}><b>{x.nombre}</b>{(x.precio_inicial > 0 || x.sena > 0) && <div style={{ fontSize: 13, color: suave }}>{[x.precio_inicial > 0 && `Valor inicial ${fmtMoney(x.precio_inicial)}`, x.sena > 0 && `Seña ${fmtMoney(x.sena)}`].filter(Boolean).join(" · ")}</div>}</button>)}</div>
-      <b>¿Qué teléfono vas a reparar?</b><QueTelefono f={f} poner={poner} fotos={fotos} setFotos={setFotos} /><div style={{ height: 12 }} />
+      <Paso n={1}>¿Qué le pasa a tu teléfono?</Paso>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "10px 0 18px" }}>{op.servicios.map(x => <button key={x.id} aria-pressed={f.servicio === x.id} onClick={() => poner({ servicio: x.id })} style={{ ...ghostButtonStyle, textAlign: "left", color: C.text, padding: 13, fontSize: 15, ...(f.servicio === x.id ? { borderColor: C.accent, background: C.surface2 } : {}) }}><div style={{ display: "flex", gap: 12, alignItems: "center" }}><span style={{ fontSize: 24 }}>{ventaDe(x).icono}</span><span><b>{ventaDe(x).problema}</b><span style={{ display: "block", fontSize: 13, color: suave }}>{ventaDe(x).solucion}</span></span></div></button>)}</div>
+      <Paso n={2}>¿Qué teléfono es?</Paso><QueTelefono f={f} poner={poner} fotos={fotos} setFotos={setFotos} /><div style={{ height: 12 }} />
       <FieldGroup label="¿Algo más? (opcional)"><input aria-label="Detalle" value={f.detalle} maxLength={300} onChange={e => poner({ detalle: e.target.value })} style={grande} placeholder="Se cayó y no enciende" /></FieldGroup>
-      <button style={{ ...boton, marginTop: 16, opacity: s && f.modelo && !faltaFoto ? 1 : .5 }} disabled={!s || !f.modelo || faltaFoto} onClick={verHorarios}>Ver horarios</button>
+      {s && f.modelo && <Solucion s={s} f={f} valor={valor} poner={poner} />}
+      <button style={{ ...boton, marginTop: 16, opacity: s && f.modelo && !faltaFoto ? 1 : .5 }} disabled={!s || !f.modelo || faltaFoto} onClick={verHorarios}>Elegir mi horario</button>
     </div>}
     {paso === 1 && <div style={cardStyle}>
       {!libres ? <p>Buscando horarios...</p> : !dias.length ? <p>{error || "No quedan horarios libres por ahora. Escribinos."}</p> : <>
@@ -136,7 +148,7 @@ export function PedirTurno({ codigo: inicial }) {
       <button style={{ ...ghostButtonStyle, width: "100%", marginTop: 8 }} onClick={() => window.history.back()}>Volver</button>
     </div>}
     {paso === 2 && <form onSubmit={reservar} style={{ ...cardStyle, display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ fontWeight: 700, color: C.accent }}>{fmtTurno(f.inicio)}</div>
+      <div style={{ background: C.surface2, borderRadius: 10, padding: 14 }}><div style={{ fontWeight: 800, fontSize: 17, color: C.accent }}>{fmtTurno(f.inicio)}</div><div style={{ marginTop: 4 }}>{s.nombre}{f.modelo !== SIN_MODELO && ` · ${f.marca} ${f.modelo}`}{f.mejor && " · calidad superior"}</div><div style={{ fontSize: 14, color: suave }}>Repuesto, colocación y garantía incluidos{monto > 0 && <>: <b style={{ color: C.text }}>{fmtMoney(monto)}</b></>}</div>{s.sena > 0 && <div style={{ fontSize: 14, marginTop: 4 }}>Reservás con {fmtMoney(s.sena)}, que se descuentan del total.</div>}</div>
       {op.solo_registrados ? <div style={{ fontSize: 13, color: suave }}>Usá el DNI y el celular con los que ya te atendimos.</div> : <FieldGroup label="Nombre y apellido"><input aria-label="Nombre y apellido" value={f.nombre} onChange={e => poner({ nombre: e.target.value })} style={grande} required /></FieldGroup>}
       <FieldGroup label="DNI"><input aria-label="DNI" inputMode="numeric" value={f.dni} onChange={e => poner({ dni: e.target.value })} style={grande} required /></FieldGroup>
       <FieldGroup label="Celular, con código de área"><input aria-label="Celular" type="tel" value={f.telefono} onChange={e => poner({ telefono: e.target.value })} style={grande} placeholder="11 2345 6789" required /></FieldGroup>
@@ -146,7 +158,7 @@ export function PedirTurno({ codigo: inicial }) {
         {f.retira && <input aria-label="Dirección de retiro" value={f.direccion} maxLength={250} minLength={8} required onChange={e => poner({ direccion: e.target.value })} style={{ ...grande, marginTop: 6 }} placeholder="Calle, número, localidad y timbre" autoComplete="street-address" />}</fieldset>}
       {s.condiciones && <div style={{ background: C.surface2, borderRadius: 10, padding: 14 }}><b>Antes de reservar, tené en cuenta:</b><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.7, marginTop: 6 }}>{s.condiciones}</div></div>}
       <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" checked={f.acepta} onChange={e => poner({ acepta: e.target.checked })} style={{ marginTop: 4 }} required /> Leí las condiciones y estoy de acuerdo</label>
-      {SIN_REGISTRO.test(error) ? <PedirRegistro f={f} s={s} telefono={op.telefono || WHATSAPP} /> : <Error>{error}</Error>}
+      {SIN_REGISTRO.test(error) ? <PedirRegistro f={f} s={s} monto={monto} telefono={op.telefono || WHATSAPP} /> : <Error>{error}</Error>}
       <button style={boton} disabled={ocupado}>{ocupado ? "Reservando..." : s.sena > 0 ? `Reservar con seña de ${fmtMoney(s.sena)}` : "Pedir turno"}</button>
       <button type="button" style={ghostButtonStyle} onClick={() => { window.history.back(); verHorarios() }}>Cambiar horario</button>
     </form>}

@@ -2,6 +2,7 @@ import { supabase } from "../supabase.js"
 // Cliente
 export const opcionesTurno = () => supabase.rpc("opciones_turno")
 export const turnosLibres = (servicio, marca, modelo) => supabase.rpc("turnos_libres", { p_servicio: servicio, p_marca: marca, p_modelo: modelo })
+export const precioTurno = (servicio, marca, modelo) => supabase.rpc("precio_turno", { p_servicio: servicio, p_marca: marca, p_modelo: modelo })
 export const reservarTurno = p => supabase.rpc("reservar_turno", { p })
 export const verTurno = codigo => supabase.rpc("ver_turno", { p_codigo: codigo })
 export const cancelarTurno = codigo => supabase.rpc("cancelar_turno", { p_codigo: codigo })

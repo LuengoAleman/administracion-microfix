@@ -1,6 +1,6 @@
 import { supabase } from "../supabase.js"
 export async function loadAdminData(uid) {
-  const [reparaciones, clientes, operarios, stock, gastos, compras, servicios, turnos, reservas, entregas, pagos] = await Promise.all([
+  const [reparaciones, clientes, operarios, stock, gastos, compras, servicios, turnos, reservas, entregas, pagos, precios] = await Promise.all([
     supabase.from("reparaciones").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
     supabase.from("clientes").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
     supabase.from("operarios").select("*").eq("user_id", uid),
@@ -12,8 +12,9 @@ export async function loadAdminData(uid) {
     supabase.rpc("reservas_stock"),
     supabase.from("entregas").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(300),
     supabase.rpc("pagos_ordenes"),
+    supabase.from("precios").select("*").eq("user_id", uid).order("marca").order("modelo").limit(5000),
   ])
   // Total reservado en el taller, aunque la persona no vea esas órdenes
   if (stock.data && reservas.data) stock.data.forEach(s => { s.reservado_total = Number(reservas.data.find(r => r.stock_id === s.id)?.cantidad || 0) })
-  return { reparaciones, clientes, operarios, stock, gastos, compras, servicios, turnos, reservas, entregas, pagos }
+  return { reparaciones, clientes, operarios, stock, gastos, compras, servicios, turnos, reservas, entregas, pagos, precios }
 }
