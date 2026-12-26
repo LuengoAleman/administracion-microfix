@@ -205,6 +205,9 @@ end $$;
 -- 6) Quien no inició sesión no toca ninguna tabla
 revoke all on all tables in schema public from anon;
 revoke all on public.consultas_publicas from authenticated;
+-- Permisos explícitos: los proyectos nuevos de Supabase pueden no darlos solos
+grant select, insert, update, delete on public.reparaciones, public.clientes, public.operarios, public.stock, public.gastos, public.compras to authenticated;
+grant select, insert, update, delete on public.equipo to service_role;
 
 commit;
 notify pgrst, 'reload schema';
