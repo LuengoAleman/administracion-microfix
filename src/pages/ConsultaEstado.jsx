@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { VerPrecio } from "../components/orden/VerPrecio.jsx"
 import { consultarEstado, responderPresupuesto, verOrden } from "../services/consultaService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { fmtDate, fmtMoney } from "../utils/formatters.js"
@@ -7,7 +8,7 @@ import "../styles/global.css"
 const TEXTO = {
   "Ingresado": ["📥", "Recibimos tu equipo", "Está en espera de revisión."],
   "Diagnosticando": ["🔎", "En diagnóstico", "Lo estamos revisando."],
-  "Presupuestado": ["🧾", "Tu presupuesto está listo", "Abrí el link de tu orden para verlo y responder."],
+  "Presupuestado": ["🧾", "Tu presupuesto está listo", "Poné tu celular acá abajo para verlo y responder."],
   "En reparación": ["🔧", "En reparación", "Estamos trabajando en tu equipo."],
   "Listo": ["🔎", "Reparado", "Le hacemos el control final y te avisamos para que lo retires."],
   "Listo para retirar": ["✅", "¡Listo para retirar!", "Ya podés pasar a buscarlo."],
@@ -84,6 +85,7 @@ export function ConsultaEstado({ codigo }) {
             {r.ingreso && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 8 }}>Ingresó el {fmtDate(r.ingreso)}</div>}
           </div>
         })}
+        {res?.length > 0 && <VerPrecio dni={dato.replace(/\D/g, "").length >= 7 ? dato : ""} />}
       </div></>}
     </div>
   </main>
