@@ -42,7 +42,7 @@ export function AdminApp({ session }) {
   const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion") })
   const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin }
   const repuestosAbiertos = sinCerrar(data.entregas).length
-  const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar").length
+  const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar").length + data.registros.length
   const comprasAbiertas = data.compras.filter(c => c.estado !== "Recibido").length
 
   if (loading) return <div style={{ minHeight: "100vh", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", color: C.muted, fontSize: 14 }}>Cargando datos...</div>

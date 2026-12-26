@@ -57,3 +57,10 @@ test("precio por modelo: no confunde S24 con S24+ y usa A54 para A54 5G", () => 
   assert.deepEqual([de("Galaxy S24"), de("Galaxy S24+"), de("Galaxy A54 5G"), de("Galaxy A32"), de("Galaxy A32 5G"), de("moto g(60)", "Motorola"), de("Galaxy A10"), de("Galaxy Z")], [1, 2, 3, 4, 5, 6, undefined, undefined])
   assert.ok(ventaDe({ tipo: "Otro", nombre: "Revisión" }).problema === "Revisión")
 })
+import { armarEnvio, entregaDe, leerEnvio, notaEntrega } from "../src/logic/envios.js"
+test("el envío a domicilio se guarda y se lee completo", () => {
+  assert.equal(armarEnvio("ambos", " Calle 1 "), "Retirar y entregar: Calle 1"); assert.equal(armarEnvio("", "Calle 1"), "")
+  assert.deepEqual(leerEnvio("Entregar: Calle 1"), { que: "Entregar", direccion: "Calle 1", entrega: true, retiro: false })
+  assert.equal(leerEnvio("Calle vieja 3").retiro, true)
+  assert.equal(entregaDe({ notas: `algo\n${notaEntrega("Retirar y entregar: Calle 1")}` }), "Calle 1"); assert.equal(notaEntrega("Retirar: Calle 1"), "")
+})

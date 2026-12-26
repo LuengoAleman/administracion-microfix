@@ -1,16 +1,18 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
-import { PedirTurno } from './pages/PedirTurno.jsx'
-import { ConsultaEstado } from './pages/ConsultaEstado.jsx'
-// microfix.../?estado abre la consulta pública del cliente, sin pedir usuario
-// y /?o=CODIGO abre directo la orden del cliente
-const parametros = new URLSearchParams(window.location.search)
-const codigo = parametros.get('o')
-const esConsulta = parametros.has('estado') || !!codigo
-// /?turno para reservar y /?t=CODIGO para ver el turno
-const turno = parametros.get('t')
-const esTurno = parametros.has('turno') || !!turno
-if (esTurno) document.title = 'Microfix - Turnos'
-if (esConsulta) document.title = 'Microfix - Estado de tu reparación'
-ReactDOM.createRoot(document.getElementById('root')).render(esTurno ? <PedirTurno codigo={turno}/> : esConsulta ? <ConsultaEstado codigo={codigo}/> : <App/>)
+// La página principal es pública. El panel del equipo está en /?panel
+//   /?turno pedir turno · /?t=CODIGO ver el turno · /?estado consultar · /?o=CODIGO ver la orden
+const Inicio = lazy(() => import('./pages/Inicio.jsx').then(m => ({ default: m.Inicio })))
+const PedirTurno = lazy(() => import('./pages/PedirTurno.jsx').then(m => ({ default: m.PedirTurno })))
+const ConsultaEstado = lazy(() => import('./pages/ConsultaEstado.jsx').then(m => ({ default: m.ConsultaEstado })))
+const App = lazy(() => import('./App.jsx'))
+const p = new URLSearchParams(window.location.search)
+const correo = new URLSearchParams(window.location.hash.slice(1))
+const conSesion = () => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)) } catch { return false } }
+const poner = (titulo, pagina) => { document.title = titulo; return pagina }
+const pagina = p.has('turno') || p.get('t') ? poner('Microfix - Turnos', <PedirTurno codigo={p.get('t')}/>)
+  : p.has('estado') || p.get('o') ? poner('Microfix - Estado de tu reparación', <ConsultaEstado codigo={p.get('o')}/>)
+  // Quien ya inició sesión, o llega desde un correo de acceso, va directo al panel
+  : !p.has('inicio') && (p.has('panel') || p.has('code') || correo.has('type') || correo.has('error') || conSesion()) ? poner('Microfix - Panel', <App/>)
+  : <Inicio/>
+ReactDOM.createRoot(document.getElementById('root')).render(<Suspense fallback={null}>{pagina}</Suspense>)

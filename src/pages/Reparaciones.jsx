@@ -1,3 +1,4 @@
+import { entregaDe, mapa } from "../logic/envios.js"
 import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useState } from "react"
 import { AutoInput } from "../components/common/AutoInput.jsx"
@@ -137,6 +138,7 @@ export function Reparaciones({cancelarOrden,pagos,perfil,guardarCambios,reload,r
                   <div style={{fontSize:11,color:C.muted,marginTop:2}}>{fmtDate(r.fecha)}{pagos[r.id]>0&&(saldoDe(r,pagos)>0?` · saldo ${fmtMoney(saldoDe(r,pagos))}`:" · pagado ✓")}</div>
                 </div>
               </div>
+              {entregaDe(r)&&r.estado!=="Entregado"&&<div style={{fontSize:13,marginTop:8}}>🛵 <b>Entregar a domicilio:</b> <a href={mapa(entregaDe(r))} target="_blank" rel="noreferrer" style={{color:C.accent}}>{entregaDe(r)} ↗</a></div>}
               <div style={{display:"flex",gap:8,marginTop:12,paddingTop:10,borderTop:`1px solid ${C.border}`,flexWrap:"wrap"}}>
                 <select value={r.estado} onChange={e=>cambiarEstado(r,e.target.value)} style={{...inputStyle,maxWidth:180,padding:"6px 10px",fontSize:12}}>
                   {estadosPara(r,perfil).map(e=><option key={e} value={e}>{estadoTexto(e)}</option>)}

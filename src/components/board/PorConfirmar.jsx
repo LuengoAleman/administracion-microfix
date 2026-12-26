@@ -3,6 +3,7 @@ import { puede } from "../../logic/acceso.js"
 import { useTurnos } from "../../hooks/useTurnos.js"
 import { C, cardStyle, ghostButtonStyle } from "../../styles/theme.js"
 import { diaDe, today } from "../../utils/formatters.js"
+import { Registros } from "../turnos/Registros.jsx"
 import { TarjetaTurno } from "../turnos/TarjetaTurno.jsx"
 
 const Titulo = ({ children, n, color = C.danger }) => <h2 style={{ fontSize: 15, margin: "0 0 10px" }}>{children} {n > 0 && <b style={{ background: color, color: color === C.danger ? "#fff" : C.bg, borderRadius: 20, padding: "2px 9px", fontSize: 13 }}>{n}</b>}</h2>
@@ -10,7 +11,7 @@ const chico = { fontSize: 13, color: "#a3a9bf" }
 
 // Lo primero del día: señas y turnos por confirmar, y qué salir a comprar
 export function PorConfirmar(props) {
-  const { turnos, compras, reps, pagos, setTab, perfil, toast } = props
+  const { registros, turnos, compras, reps, pagos, setTab, perfil, toast } = props
   const acciones = useTurnos(props)
   const hoy = today(), manana = today(new Date(Date.now() + 86400000))
   const revisar = turnos.filter(t => t.estado === "A confirmar")
@@ -22,9 +23,10 @@ export function PorConfirmar(props) {
   const esperar = filas.filter(f => f.c.estado === "Pendiente" && f.grupo === "esperar")
   const camino = filas.filter(f => f.c.estado === "Pedido").length, noHay = filas.filter(f => f.c.estado === "No se consigue").length
   return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,400px),1fr))", gap: 16, marginBottom: 20 }}>
-    {puede(perfil, "turnos") && <section style={{ ...cardStyle, borderColor: revisar.length ? C.warn : C.border }}>
-      <Titulo n={revisar.length}>📅 Señas y turnos por confirmar</Titulo>
-      {!revisar.length && <p style={{ ...chico, marginTop: 0 }}>👍 No hay señas para revisar.</p>}
+    {puede(perfil, "turnos") && <section style={{ ...cardStyle, borderColor: revisar.length + registros.length ? C.warn : C.border }}>
+      <Titulo n={revisar.length + registros.length}>📅 Señas y turnos por confirmar</Titulo>
+      <Registros {...props} />
+      {!revisar.length && !registros.length && <p style={{ ...chico, marginTop: 0 }}>👍 No hay señas para revisar.</p>}
       {revisar.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}
       {proximos.length > 0 && <><h3 style={{ fontSize: 13, margin: "14px 0 8px" }}>Confirmados para hoy y mañana ({proximos.length})</h3>{proximos.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}</>}
       <button style={{ ...ghostButtonStyle, marginTop: 6 }} onClick={() => setTab("agenda")}>Ver todos los turnos{esperan > 0 && ` · ${esperan} sin mandar la seña`}</button>

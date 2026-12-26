@@ -1,0 +1,85 @@
+.inicio { --turquesa: #00e5b4; --tinta: #06302a; --papel: #f1fcf8; --naranja: #ff6b35; background: var(--papel); color: var(--tinta); font-family: "Archivo Variable", "Segoe UI", sans-serif; font-size: 18px; line-height: 1.5; min-height: 100vh; padding-bottom: 72px; }
+.inicio h1, .inicio h2, .inicio .marca { font-stretch: 118%; font-weight: 800; letter-spacing: -.02em; line-height: 1.02; margin: 0; text-wrap: balance; }
+.inicio h2 { font-size: clamp(28px, 4.2vw, 46px); }
+.inicio p { margin: 0; max-width: 56ch; }
+.inicio a { color: inherit; }
+.inicio :focus-visible { outline: 3px solid var(--naranja); outline-offset: 3px; }
+.inicio .barra { background: var(--turquesa); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px clamp(18px, 5vw, 72px); }
+.inicio .marca { font-size: 26px; text-decoration: none; }
+.inicio .barra nav { display: flex; align-items: center; gap: 22px; font-size: 16px; font-weight: 600; }
+.inicio .barra nav a { text-decoration: none; }
+.inicio .barra nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.inicio .barra .fuerte { background: var(--tinta); color: #fff; padding: 11px 18px; }
+
+.inicio .portada { background: var(--turquesa); display: grid; grid-template-columns: 1.1fr auto 1fr; grid-template-areas: "texto tel lista"; align-items: center; gap: clamp(20px, 4vw, 64px); padding: 24px clamp(18px, 5vw, 72px) 56px; }
+.inicio .texto { grid-area: texto; }
+.inicio .portada h1 { font-size: clamp(38px, 5.6vw, 84px); }
+.inicio .texto p { font-size: clamp(18px, 1.6vw, 23px); margin-top: 20px; max-width: 26ch; }
+.inicio .telefono { grid-area: tel; height: min(66vh, 560px); min-height: 420px; width: auto; display: block; }
+.telefono .cuerpo { fill: var(--tinta); }
+.telefono .interior { fill: #0d4a40; }
+.telefono .placa { fill: #0a3c34; stroke: #1d6a5c; stroke-width: 2; }
+.telefono .pieza { cursor: pointer; }
+.telefono .relleno { fill: var(--papel); transition: fill .15s; }
+.telefono .linea { fill: none; stroke: var(--tinta); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.telefono .punto { fill: var(--tinta); }
+.telefono .activa .relleno { fill: var(--naranja); }
+.inicio .fallas { grid-area: lista; list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--tinta); }
+.inicio .fallas a { display: block; text-decoration: none; padding: 14px 12px; border-bottom: 2px solid var(--tinta); transition: background .15s; }
+.inicio .fallas b { display: block; font-size: 21px; line-height: 1.2; font-weight: 750; }
+.inicio .fallas span { font-size: 16px; }
+.inicio .fallas a:hover, .inicio .fallas a.activa { background: var(--papel); }
+
+.inicio .estado { background: var(--tinta); color: #fff; display: grid; grid-template-columns: 1fr 1.2fr; gap: 32px; align-items: center; padding: 48px clamp(18px, 5vw, 72px); }
+.inicio .estado p { margin-top: 10px; }
+.inicio .estado form { display: flex; }
+.inicio .estado input { flex: 1; min-width: 0; font: inherit; font-size: 20px; padding: 18px; border: 0; background: #fff; color: var(--tinta); border-radius: 0; }
+.inicio .estado input::placeholder { color: #4d746c; }
+.inicio .estado button { font: inherit; font-weight: 750; padding: 18px 26px; border: 0; background: var(--turquesa); color: var(--tinta); cursor: pointer; }
+.inicio .estado button:hover { background: #fff; }
+
+.inicio .pasos { padding: 88px clamp(18px, 5vw, 72px) 72px; }
+.inicio .pasos ol { list-style: none; counter-reset: paso; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+.inicio .pasos li { counter-increment: paso; }
+.inicio .pasos li::before { content: counter(paso); display: block; font-stretch: 118%; font-weight: 800; font-size: 64px; line-height: 1; margin-bottom: 14px; color: #00a884; }
+.inicio .pasos b { display: block; font-size: 21px; line-height: 1.25; margin-bottom: 6px; }
+
+.inicio .envio { background: #fff; display: grid; grid-template-columns: 1.2fr 1fr; gap: 48px; align-items: center; padding: 72px clamp(18px, 5vw, 72px); }
+.inicio .envio p { margin: 16px 0 26px; }
+.inicio .boton { display: inline-block; background: var(--tinta); color: #fff; font-weight: 750; text-decoration: none; padding: 17px 26px; }
+.inicio .boton:hover { background: #0d4a40; }
+.inicio .envio svg { width: 100%; height: auto; }
+.inicio .casa { fill: var(--turquesa); }
+.inicio .hueco { fill: none; stroke: var(--tinta); stroke-width: 5; }
+.inicio .ruta { fill: none; stroke: var(--naranja); stroke-width: 6; stroke-dasharray: 2 14; stroke-linecap: round; }
+.inicio .garantia { padding: 88px clamp(18px, 5vw, 72px); }
+.inicio .garantia p { margin-top: 18px; font-size: clamp(19px, 1.8vw, 24px); }
+
+.inicio footer { background: var(--tinta); color: #fff; display: flex; justify-content: space-between; gap: 28px; flex-wrap: wrap; padding: 44px clamp(18px, 5vw, 72px); margin-bottom: -72px; padding-bottom: 104px; }
+.inicio footer div { display: flex; gap: 8px 26px; flex-wrap: wrap; align-items: baseline; }
+.inicio footer .equipo { color: #a9d5cb; }
+.inicio .flotante { position: fixed; right: 18px; bottom: 18px; background: #25d366; color: #04220f; font-weight: 750; text-decoration: none; padding: 12px 18px; font-size: 16px; border-radius: 99px; box-shadow: 0 2px 0 #04220f; }
+
+@media (max-width: 1000px) {
+  .inicio .portada { grid-template-columns: minmax(118px, 36%) 1fr; grid-template-areas: "texto texto" "tel lista"; gap: 22px 18px; padding-top: 14px; padding-bottom: 40px; }
+  .inicio .texto p { margin-top: 12px; max-width: none; }
+  .inicio .telefono { width: 100%; height: auto; min-height: 0; max-height: 560px; }
+  .inicio .estado, .inicio .envio { grid-template-columns: 1fr; gap: 26px; }
+  .inicio .pasos ol { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .inicio { font-size: 17px; }
+  .inicio .barra nav a:not(.fuerte) { display: none; }
+  .inicio .portada h1 { font-size: clamp(36px, 11vw, 48px); }
+  .inicio .fallas a { padding: 10px 6px; }
+  .inicio .fallas b { font-size: 18px; }
+  .inicio .fallas span { font-size: 14px; line-height: 1.3; display: block; }
+  .inicio .estado form { flex-direction: column; gap: 10px; }
+  .inicio .pasos { padding-top: 60px; padding-bottom: 48px; }
+  .inicio .pasos ol { grid-template-columns: 1fr; gap: 24px; }
+  .inicio .pasos li { display: grid; grid-template-columns: 56px 1fr; column-gap: 8px; }
+  .inicio .pasos li::before { font-size: 48px; grid-row: 1 / 3; }
+  .inicio .pasos b { margin: 0; }
+  .inicio .garantia, .inicio .envio { padding-top: 56px; padding-bottom: 56px; }
+}
+@media (prefers-reduced-motion: reduce) { .inicio * { transition: none !important; } }

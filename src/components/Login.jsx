@@ -77,6 +77,7 @@ export function Login({ onRecuperar }) {
       <Aviso>{err}</Aviso>
       <button type="submit" style={boton} disabled={ocupado}>{ocupado ? "Ingresando..." : "Ingresar"}</button>
       <button type="button" style={enlaceStyle} onClick={() => ir("correo")}>Olvidé mi contraseña</button>
+      <a href="/?inicio" style={{ ...enlaceStyle, textAlign: "center" }}>← Volver a la página</a>
     </form>
   </Marco>
 }

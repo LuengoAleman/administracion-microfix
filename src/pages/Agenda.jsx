@@ -1,11 +1,12 @@
 import { Empty } from "../components/common/Empty.jsx"
+import { Registros } from "../components/turnos/Registros.jsx"
 import { TarjetaTurno } from "../components/turnos/TarjetaTurno.jsx"
 import { useTurnos } from "../hooks/useTurnos.js"
 import { C, ghostButtonStyle, primaryButtonStyle } from "../styles/theme.js"
 import { diaDe, today } from "../utils/formatters.js"
 
 export function Agenda(props) {
-  const { turnos, toast } = props
+  const { turnos, registros, toast } = props
   const acciones = useTurnos(props)
   const link = `${window.location.origin}/?turno`
   const hoy = today()
@@ -17,7 +18,8 @@ export function Agenda(props) {
       <button style={{ ...ghostButtonStyle, color: C.text }} onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copiado: pasáselo al cliente"))}>🔗 Copiar link para clientes</button>
       <a href={link} target="_blank" rel="noreferrer" style={{ ...primaryButtonStyle, textDecoration: "none" }}>+ Cargar turno</a>
     </div>
-    {grupos.every(([, l]) => !l.length) && <Empty icon="📅" text="No hay turnos" />}
+    <Registros {...props} />
+    {!registros.length && grupos.every(([, l]) => !l.length) && <Empty icon="📅" text="No hay turnos" />}
     {grupos.map(([titulo, lista]) => lista.length > 0 && <section key={titulo} style={{ marginBottom: 20 }}><h2 style={{ fontSize: 14, margin: "0 0 8px" }}>{titulo} ({lista.length})</h2>{lista.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} />)}</section>)}
   </div>
 }

@@ -19,6 +19,7 @@ import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "
 import { updateTurno } from "../services/turnosService.js"
 import { puede } from "../logic/acceso.js"
 import { precioLista } from "../logic/precios.js"
+import { notaEntrega } from "../logic/envios.js"
 import { MEDIOS } from "../logic/cierre.js"
 import { registrarCaja } from "../services/cajaService.js"
 import { textoError } from "../utils/errores.js"
@@ -32,7 +33,7 @@ const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(2
 // Ingreso guiado para la asistente: cliente, equipo, falla y orden lista.
 export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab }) {
   const vacia = () => ({ ...EMPTY_REPARACION, fecha: today() })
-  const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", turno_id: turno.id, marca: turno.marca || "", modelo: turno.modelo === SIN_MODELO ? "" : turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", sena: turno.comprobante ? turno.sena : 0, precio_total: turno.precio_inicial || 0, precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "" } }
+  const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", turno_id: turno.id, marca: turno.marca || "", modelo: turno.modelo === SIN_MODELO ? "" : turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", notas: notaEntrega(turno.retiro), sena: turno.comprobante ? turno.sena : 0, precio_total: turno.precio_inicial || 0, precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "" } }
   const [medio, setMedio] = useState("Efectivo")
   const [explicado, setExplicado] = useState(!!turno)
   const [paso, setPaso] = useState(turno ? 1 : 0)
@@ -103,7 +104,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   </div>
 
   return <div style={{ maxWidth: 760, margin: "0 auto" }}>
-    {turno && <div style={{ background: C.surface2, borderRadius: 10, padding: 12, marginBottom: 14 }}>📅 Viene con turno: <b>{turno.cliente_nombre}</b> · {turno.servicio}</div>}
+    {turno && <div style={{ background: C.surface2, borderRadius: 10, padding: 12, marginBottom: 14 }}>📅 Viene con turno: <b>{turno.cliente_nombre}</b> · {turno.servicio}{notaEntrega(turno.retiro) && <div style={{ fontSize: 13, marginTop: 4 }}>{notaEntrega(turno.retiro)}</div>}</div>}
     {sucio && <div style={{ textAlign: "right", marginBottom: 6 }}><button type="button" style={{ ...ghostButtonStyle, padding: "7px 12px" }} onClick={descartar}>✕ Cancelar ingreso</button></div>}
     <ol style={{ display: "flex", gap: 6, listStyle: "none", padding: 0, margin: "0 0 16px" }}>
       {PASOS.map((p, i) => <li key={p} style={{ flex: 1 }}><button disabled={i >= paso} onClick={() => setPaso(i)} aria-current={i === paso ? "step" : undefined} style={{ width: "100%", background: "none", border: "none", borderTop: `4px solid ${i <= paso ? C.accent : C.border}`, color: i === paso ? C.text : C.muted, fontWeight: i === paso ? 800 : 500, padding: "8px 0", fontSize: 13, cursor: i < paso ? "pointer" : "default", fontFamily: "inherit" }}>{i < paso ? "✓" : i + 1}. {p}</button></li>)}

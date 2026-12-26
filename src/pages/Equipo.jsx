@@ -9,7 +9,7 @@ import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryB
 import { textoError } from "../utils/errores.js"
 
 const NUEVO = { nombre: "", email: "", rol: "tecnico", operario_id: "" }
-const TABLAS = { reparaciones: "Reparación", clientes: "Cliente", operarios: "Operario", stock: "Stock", gastos: "Gasto", compras: "Compra", precios: "Precio", equipo: "Usuario", turnos: "Turno", servicios: "Servicio", entregas: "Repuesto", cobros: "Caja", cierres: "Cierre de caja" }
+const TABLAS = { reparaciones: "Reparación", clientes: "Cliente", operarios: "Operario", stock: "Stock", gastos: "Gasto", compras: "Compra", precios: "Precio", registros: "Registro web", equipo: "Usuario", turnos: "Turno", servicios: "Servicio", entregas: "Repuesto", cobros: "Caja", cierres: "Cierre de caja" }
 const OCULTOS = ["area_desde", "user_id", "creado_por", "cliente_id", "id"]
 function resumen(m, reps) {
   const d = m.detalle || {}

@@ -17,7 +17,9 @@ export async function completarTurno(codigo, fotos, retiro) {
   const { data, error } = await supabase.rpc("completar_turno", { p_codigo: codigo, p_retiro: retiro || null })
   return { sinRetiro: !!retiro && (!!error || !data), sinFotos: !!error || res.some(r => r.error) }
 }
+export const solicitarRegistro = p => supabase.rpc("solicitar_registro", { p })
 // Equipo
+export const resolverRegistro = (id, aprobar, motivo) => supabase.rpc("resolver_registro", { p_id: id, p_aprobar: aprobar, p_motivo: motivo })
 export async function fotosTurno(t) {
   const { data, error } = await supabase.storage.from("turnos").createSignedUrls(t.fotos.map(c => `${t.codigo}/${c}.jpg`), 3600)
   return error ? { error } : { data: t.fotos.map((cara, i) => ({ cara, url: data[i]?.signedUrl })).filter(f => f.url) }
