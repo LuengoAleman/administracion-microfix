@@ -3,7 +3,7 @@ import { Empty } from "../components/common/Empty.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { DIAS_ALERTA } from "../config/areas.js"
 import { diasDesde } from "../logic/areas.js"
-import { gestionaCompras } from "../logic/acceso.js"
+import { puede } from "../logic/acceso.js"
 import { paraEntregar } from "../logic/taller.js"
 import { deleteCompra, entregarRepuesto, recibirCompra, saveCompra } from "../services/comprasService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
@@ -14,7 +14,7 @@ const ETIQUETA = { "Pendiente": "🛒 Falta comprar", "Pedido": "🚚 En camino"
 
 export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, perfil }) {
   const [costos, setCostos] = useState({})
-  const gestiona = gestionaCompras(perfil.rol)
+  const gestiona = puede(perfil, "compras")
   const entregas = paraEntregar(reps)
   const [pedido, setPedido] = useState({})
   const [ocupada, setOcupada] = useState(null)

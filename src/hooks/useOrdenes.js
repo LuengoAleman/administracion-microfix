@@ -5,7 +5,7 @@ import { textoError } from "../utils/errores.js"
 import { fmtMoney, linkOrden, waLink } from "../utils/formatters.js"
 
 // Acciones sobre una orden, iguales en el tablero y en la lista de reparaciones.
-export function useOrdenes({ reps, setReps, ops, reload, toast }) {
+export function useOrdenes({ reps, setReps, ops, reload, toast, asigna }) {
   async function guardar(r, cambios, aviso) {
     const { data, error } = await updateReparacion(r.id, cambios)
     if (error) { toast(textoError(error), "err"); return null }
@@ -14,7 +14,8 @@ export function useOrdenes({ reps, setReps, ops, reload, toast }) {
     toast(aviso)
     return data
   }
-  const conArea = (r, area) => ({ area, operario_id: elegirOperario(ops, reps, area, r.operario_id) })
+  // Solo recepción reasigna; el técnico conserva sus órdenes
+  const conArea = (r, area) => asigna ? { area, operario_id: elegirOperario(ops, reps, area, r.operario_id) } : { area }
   const cambiarArea = (r, area) => guardar(r, conArea(r, area), `${r.nro_orden} pasó a ${AREA[area].label}`)
   const cambiarEstado = (r, estado) => guardar(r, { estado, ...conArea(r, areaAlCambiarEstado(r, estado)) }, `${r.nro_orden}: ${estado}`)
   const marcarAvisado = r => guardar(r, { ultima_novedad: new Date().toISOString() }, "Novedad registrada")

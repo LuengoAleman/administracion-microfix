@@ -17,7 +17,7 @@ import { Compras } from "../../pages/Compras.jsx"
 import { Clientes } from "../../pages/Clientes.jsx"
 import { Operarios } from "../../pages/Operarios.jsx"
 import { StockPage } from "../../pages/StockPage.jsx"
-import { esAdmin, esRecepcion, inicioDe, puedeVer } from "../../logic/acceso.js"
+import { inicioDe, puede, puedeVer } from "../../logic/acceso.js"
 import { usePerfil } from "../acceso/Acceso.jsx"
 import { Equipo } from "../../pages/Equipo.jsx"
 import { MiCuenta } from "../../pages/MiCuenta.jsx"
@@ -26,17 +26,17 @@ import { Finanzas } from "../../pages/Finanzas.jsx"
 export function AdminApp({ session }) {
     const { toasts, add: toast } = useToast()
   const perfil = usePerfil()
-  const [tab, abrirTab] = useState(inicioDe(perfil.rol))
+  const [tab, abrirTab] = useState(inicioDe(perfil))
   const [turnoIngreso, setTurnoIngreso] = useState(null)
-  const setTab = t => { if (puedeVer(t, perfil.rol)) { setTurnoIngreso(null); abrirTab(t) } }
+  const setTab = t => { if (puedeVer(t, perfil)) { setTurnoIngreso(null); abrirTab(t) } }
   const ingresarTurno = t => { abrirTab("ingreso"); setTurnoIngreso(t) }
   // Los datos son del negocio, no de cada persona
   const uid = perfil.dueno_id
-  const admin = esAdmin(perfil.rol)
+  const admin = puede(perfil, "administrar")
   const data = useAdminData(uid)
   const { loading, errorCarga, ...sharedData } = data
-  const acciones = useOrdenes({ ...sharedData, toast })
-  const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: esRecepcion(perfil.rol) })
+  const acciones = useOrdenes({ ...sharedData, toast, asigna: puede(perfil, "recepcion") })
+  const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion") })
   const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, toast, uid, perfil, admin }
   const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar").length
   const comprasAbiertas = data.compras.filter(c => c.estado !== "Recibido").length
@@ -49,7 +49,7 @@ export function AdminApp({ session }) {
         <div style={{ width: 32, height: 32, background: C.accent, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 13, color: C.bg }}>MX</div>
       </div>
       <nav style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, scrollbarWidth: "none" }}>
-        {TABS.filter(t => puedeVer(t.id, perfil.rol)).map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
+        {TABS.filter(t => puedeVer(t.id, perfil)).map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
       </nav>
       <button onClick={() => signOut()} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
     </header>
@@ -67,7 +67,7 @@ export function AdminApp({ session }) {
       {tab === "stock" && <StockPage {...shared} />}
       {tab === "equipo" && perfil.rol === "gerente" && <Equipo {...shared} />}
       {tab === "cuenta" && <MiCuenta {...shared} session={session} />}
-      {tab === "finanzas" && admin && <Finanzas {...shared} />}
+      {tab === "finanzas" && puedeVer("finanzas", perfil) && <Finanzas {...shared} />}
     </main>
     <ToastContainer toasts={toasts} />
   </div>

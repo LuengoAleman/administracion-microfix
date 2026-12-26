@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { puede } from "../logic/acceso.js"
 import { Tablero } from "../components/board/Tablero.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { diasSinNovedad, novedadesPendientes } from "../logic/areas.js"
@@ -6,7 +7,7 @@ import { getDashboardStats } from "../logic/dashboard.js"
 import { C, cardStyle, ghostButtonStyle } from "../styles/theme.js"
 import { fmtMoney, today } from "../utils/formatters.js"
 
-export function Dashboard({reps,ops,compras,clients,stock,gastos,setTab,cambiarArea,cambiarEstado,avisarCliente,marcarAvisado,perfil,admin}){
+export function Dashboard({reps,ops,compras,clients,stock,gastos,setTab,cambiarArea,cambiarEstado,avisarCliente,marcarAvisado,perfil}){
   const mes=today().slice(0,7)
   const {activas,listos,ingresos,ganancia,stockBajo}=getDashboardStats(reps,clients,stock,gastos,mes)
   const [mias,setMias]=useState(false)
@@ -35,8 +36,8 @@ export function Dashboard({reps,ops,compras,clients,stock,gastos,setTab,cambiarA
       <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:20}}>
         <Stat icon="🔧" val={activas.length} sub="En proceso" color={C.accent3} onClick={()=>setTab("reps")}/>
         <Stat icon="✅" val={listos.length} sub="Listas p/ entregar" color={C.accent} onClick={()=>setTab("reps")}/>
-        {admin&&<Stat icon="💰" val={fmtMoney(ingresos)} sub="Ingresos del mes" color="#00e5b4" onClick={()=>setTab("finanzas")}/>}
-        {admin&&<Stat icon="📈" val={fmtMoney(ganancia)} sub="Ganancia neta" color={ganancia>=0?"#00e5b4":C.danger} onClick={()=>setTab("finanzas")}/>}
+        {puede(perfil,"finanzas")&&<Stat icon="💰" val={fmtMoney(ingresos)} sub="Ingresos del mes" color="#00e5b4" onClick={()=>setTab("finanzas")}/>}
+        {puede(perfil,"finanzas")&&<Stat icon="📈" val={fmtMoney(ganancia)} sub="Ganancia neta" color={ganancia>=0?"#00e5b4":C.danger} onClick={()=>setTab("finanzas")}/>}
         <Stat icon="📦" val={stockBajo.length} sub="Stock bajo" color={stockBajo.length>0?C.warn:C.muted} onClick={()=>setTab("stock")}/>
         <Stat icon="👥" val={clients.length} sub="Clientes" color={C.accent2} onClick={()=>setTab("clients")}/>
       </div>

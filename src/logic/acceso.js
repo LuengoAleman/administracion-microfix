@@ -1,18 +1,29 @@
 export const ROLES = { tecnico: "Técnico", asistente: "Asistente", stock: "Encargado de stock", administrador: "Administrador", gerente: "Gerente" }
-export const esAdmin = rol => rol === "administrador" || rol === "gerente"
-export const manejaStock = rol => rol === "stock" || esAdmin(rol)
-export const gestionaCompras = rol => rol === "asistente" || manejaStock(rol)
-export const esRecepcion = rol => rol === "asistente" || esAdmin(rol)
-// Pantalla con la que empieza cada uno
-export const inicioDe = rol => ({ tecnico: "tareas", asistente: "ingreso", stock: "compras" })[rol] || "dashboard"
-// Cada rol ve solo su área. La base controla lo mismo.
-const PESTANAS = {
-  tecnico: ["tareas", "dashboard", "stock", "cuenta"],
-  asistente: ["ingreso", "agenda", "dashboard", "reps", "compras", "clients", "stock", "cuenta"],
-  stock: ["compras", "stock", "dashboard", "cuenta"],
+
+// Poderes que el gerente le da o le saca a cada persona. La base controla los mismos (supabase/permisos.sql).
+export const PERMISOS = {
+  recepcion: ["➕ Recepción", "Ingresar equipos, ver clientes y todas las órdenes"],
+  turnos: ["📅 Turnos", "Revisar señas y confirmar turnos"],
+  compras: ["🛒 Compras", "Pedir, recibir y entregar repuestos"],
+  stock: ["📦 Stock", "Cambiar cantidades y costos"],
+  general: ["⚡ Tablero general", "Ver el trabajo de todas las áreas"],
+  finanzas: ["💰 Finanzas", "Ver ingresos, ganancias y gastos"],
+  administrar: ["🗂️ Administrar", "Operarios y borrar registros"],
 }
-const SOLO_GERENTE = ["equipo", "config"]
-export const puedeVer = (tab, rol) => PESTANAS[rol] ? PESTANAS[rol].includes(tab) : rol === "gerente" || (rol === "administrador" && !SOLO_GERENTE.includes(tab))
+const TODOS = Object.keys(PERMISOS)
+export const PERMISOS_ROL = { gerente: TODOS, administrador: TODOS, asistente: ["recepcion", "turnos", "compras"], stock: ["compras", "stock"], tecnico: [] }
+export const permisosDe = p => p.rol === "gerente" ? TODOS : p.permisos || PERMISOS_ROL[p.rol] || []
+export const puede = (perfil, permiso) => permisosDe(perfil).includes(permiso)
+
+const PESTANA = { ingreso: "recepcion", clients: "recepcion", reps: "recepcion", agenda: "turnos", compras: "compras", dashboard: "general", finanzas: "finanzas", ops: "administrar" }
+export function puedeVer(tab, perfil) {
+  if (tab === "cuenta" || tab === "stock") return true // el stock se ve; cambiarlo necesita permiso
+  if (tab === "config" || tab === "equipo") return perfil.rol === "gerente"
+  if (tab === "tareas") return !!perfil.operario_id || perfil.rol === "tecnico" || puede(perfil, "general")
+  return puede(perfil, PESTANA[tab])
+}
+// Pantalla con la que empieza cada uno
+export const inicioDe = perfil => ({ tecnico: ["tareas"], asistente: ["ingreso"], stock: ["compras"] }[perfil.rol] || []).concat("dashboard", "tareas", "ingreso", "agenda", "compras", "stock").find(t => puedeVer(t, perfil))
 
 export function problemaClave(clave, repetida) {
   if (clave.length < 10) return "Usá al menos 10 caracteres."

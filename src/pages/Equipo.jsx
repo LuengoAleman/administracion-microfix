@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
-import { ROLES } from "../logic/acceso.js"
+import { PERMISOS, permisosDe, ROLES } from "../logic/acceso.js"
 import { invitar, listarEquipo, listarMovimientos, updateMiembro } from "../services/equipoService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { textoError } from "../utils/errores.js"
@@ -37,7 +37,9 @@ export function Equipo({ ops, reps, toast }) {
     toast(data.mensaje); setForm(null); cargar()
   }
   async function cambiar(p, cambios) {
+    setOcupado(true)
     const { data, error } = await updateMiembro(p.id, cambios)
+    setOcupado(false)
     if (error) return toast(textoError(error), "err")
     setGente(gs => gs.map(g => g.id === p.id ? data : g)); toast("Guardado")
   }
@@ -49,7 +51,7 @@ export function Equipo({ ops, reps, toast }) {
       <div style={{ flex: 1 }}><div style={{ fontSize: 20, fontWeight: 800 }}>🛡️ Usuarios</div><div style={{ fontSize: 12, color: C.muted }}>{gente.filter(g => g.activo).length} con acceso</div></div>
       <button style={primaryButtonStyle} onClick={() => setForm(NUEVO)}>+ Invitar persona</button>
     </div>
-    <p style={{ fontSize: 13, color: "#a3a9bf", margin: "0 0 16px", lineHeight: 1.6 }}><b>Técnico:</b> trabaja sus órdenes, ve el stock y pide lo que necesita. <b>Asistente:</b> ingresa equipos, confirma turnos, entrega repuestos y maneja las compras. <b>Encargado de stock:</b> stock y compras. <b>Administrador:</b> todo lo anterior más finanzas. <b>Gerente:</b> además cambia precios, condiciones, turnos y usuarios.</p>
+    <p style={{ fontSize: 13, color: "#a3a9bf", margin: "0 0 16px", lineHeight: 1.6 }}>El rol trae permisos de base y podés darle o sacarle poderes a cada persona. Usuarios, precios y configuración de turnos son siempre solo del gerente.</p>
     {form && <form onSubmit={sumar} style={{ ...cardStyle, borderColor: C.accent, marginBottom: 16 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginBottom: 12 }}>
         <FieldGroup label="Nombre"><input aria-label="Nombre" value={form.nombre} onChange={poner("nombre")} style={inputStyle} required /></FieldGroup>
@@ -64,10 +66,14 @@ export function Equipo({ ops, reps, toast }) {
         const principal = p.user_id === p.dueno_id
         return <div key={p.id} style={{ ...cardStyle, padding: 14, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", opacity: p.activo ? 1 : .55 }}>
           <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 700 }}>{p.nombre || p.email}{!p.activo && " · sin acceso"}</div><div style={{ fontSize: 12, color: C.muted }}>{p.email}</div></div>
-          <select aria-label={`Rol de ${p.email}`} disabled={principal} value={p.rol} onChange={e => cambiar(p, { rol: e.target.value })} style={{ ...inputStyle, width: 150 }}>{roles}</select>
+          <select aria-label={`Rol de ${p.email}`} disabled={principal} value={p.rol} onChange={e => cambiar(p, { rol: e.target.value, permisos: null })} style={{ ...inputStyle, width: 150 }}>{roles}</select>
           <select aria-label={`Operario de ${p.email}`} value={p.operario_id || ""} onChange={e => cambiar(p, { operario_id: e.target.value || null })} style={{ ...inputStyle, width: 170 }}>{opciones}</select>
           {principal ? <span style={{ fontSize: 12, color: C.accent, width: 110, textAlign: "center" }}>Principal</span>
             : <button style={{ ...(p.activo ? dangerButtonStyle : ghostButtonStyle), width: 110 }} onClick={() => (!p.activo || confirm(`¿Quitarle el acceso a ${p.nombre || p.email}? Se corta en el momento.`)) && cambiar(p, { activo: !p.activo })}>{p.activo ? "Dar de baja" : "Reactivar"}</button>}
+          {p.rol !== "gerente" && p.activo && <details style={{ width: "100%" }}><summary style={{ cursor: "pointer", fontSize: 13, color: C.accent }}>Permisos ({permisosDe(p).length} de {Object.keys(PERMISOS).length}){p.permisos && " · a medida"}</summary>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 8, marginTop: 10 }}>{Object.entries(PERMISOS).map(([k, [nombre, detalle]]) => { const tiene = permisosDe(p).includes(k); return <label key={k} style={{ display: "flex", gap: 8, border: `1px solid ${tiene ? C.accent : C.border}`, borderRadius: 8, padding: 10, cursor: "pointer" }}><input type="checkbox" aria-label={`${nombre} para ${p.email}`} checked={tiene} disabled={ocupado} onChange={() => cambiar(p, { permisos: tiene ? permisosDe(p).filter(x => x !== k) : [...permisosDe(p), k] })} /><span><b style={{ fontSize: 13 }}>{nombre}</b><span style={{ display: "block", fontSize: 11, color: "#a3a9bf" }}>{detalle}</span></span></label> })}</div>
+            {p.permisos && <button style={{ ...ghostButtonStyle, marginTop: 8, padding: "6px 12px", fontSize: 12 }} onClick={() => cambiar(p, { permisos: null })}>Volver a los permisos del rol</button>}
+          </details>}
         </div>
       })}
     </div>

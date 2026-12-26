@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react"
 import { problemaClave, textoAuth } from "../../logic/acceso.js"
-import { faltaSegundoPaso, guardarClave, listarFactores, miPerfil, signOut, verificarSegundoPaso } from "../../services/authService.js"
+import { faltaSegundoPaso, guardarClave, listarFactores, miPerfil, misPermisos, signOut, verificarSegundoPaso } from "../../services/authService.js"
 import { inputStyle, primaryButtonStyle } from "../../styles/theme.js"
 import { textoError } from "../../utils/errores.js"
 import { FieldGroup } from "../common/FieldGroup.jsx"
@@ -66,16 +66,17 @@ export function Acceso({ userId, recuperando, onRecuperado, children }) {
       if (e1) return setEstado({ paso: "error", texto: textoAuth(e1) })
       if (falta) return setEstado({ paso: "codigo" })
       if (recuperando) return setEstado({ paso: "clave" })
-      const { data, error } = await miPerfil()
+      const [{ data, error: e2 }, { data: permisos, error: e3 }] = await Promise.all([miPerfil(), misPermisos()])
+      const error = e2 || e3
       if (!vivo) return
-      if (error) setEstado({ paso: "error", texto: /mi_perfil|schema cache/i.test(error.message) ? "Falta correr usuarios_y_seguridad.sql en Supabase." : textoError(error) })
-      else setEstado(data ? { paso: "adentro", perfil: data } : { paso: "ajeno" })
+      if (error) setEstado({ paso: "error", texto: /mi_perfil|mis_permisos|schema cache/i.test(error.message) ? "Falta actualizar la base en Supabase (carpeta supabase)." : textoError(error) })
+      else setEstado(data ? { paso: "adentro", perfil: { ...data, permisos } } : { paso: "ajeno" })
     }
     revisarAcceso()
     return () => { vivo = false }
   }, [userId, recuperando, vuelta])
 
-  if (estado.paso === "cargando") return <Marco titulo="Microfix Admin" texto="Cargando..." />
+  if (estado.paso === "cargando") return <Marco titulo="Microfix" texto="Cargando..." />
   if (estado.paso === "codigo") return <SegundoPaso onListo={revisar} />
   if (estado.paso === "clave") return <NuevaClave onListo={onRecuperado} />
   if (estado.paso === "ajeno") return <Marco titulo="Cuenta sin permiso" texto="Tu cuenta no está habilitada en el equipo. Pedile al gerente que te sume."><div style={formStyle}><Salir /></div></Marco>

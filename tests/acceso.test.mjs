@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { celularInternacional, problemaClave, puedeVer } from "../src/logic/acceso.js"
+import { inicioDe, celularInternacional, problemaClave, puedeVer } from "../src/logic/acceso.js"
 test("contraseñas débiles se rechazan", () => {
   assert.ok(problemaClave("corta1", "corta1"))
   assert.ok(problemaClave("solamenteletras", "solamenteletras"))
@@ -12,12 +12,18 @@ test("celular argentino a formato internacional", () => {
   for (const t of ["11 2345-6789", "+54 9 11 2345 6789", "541123456789", "011 2345 6789"]) assert.equal(celularInternacional(t), "+5491123456789")
   assert.equal(celularInternacional("2345"), "")
 })
-test("pestañas por rol", () => {
-  assert.equal(puedeVer("finanzas", "tecnico"), false)
-  assert.equal(puedeVer("equipo", "administrador"), false)
-  assert.equal(puedeVer("equipo", "gerente"), true)
-  assert.equal(puedeVer("config", "administrador"), false)
-  assert.equal(puedeVer("compras", "tecnico"), false)
-  assert.equal(puedeVer("finanzas", "stock"), false)
-  assert.equal(puedeVer("agenda", "asistente"), true)
+test("cada rol ve solo su área", () => {
+  const ve = (rol, extra) => ["tareas", "ingreso", "agenda", "dashboard", "reps", "compras", "clients", "ops", "stock", "finanzas", "config", "equipo", "cuenta"].filter(t => puedeVer(t, { rol, ...extra }))
+  assert.deepEqual(ve("tecnico"), ["tareas", "stock", "cuenta"])
+  assert.deepEqual(ve("asistente"), ["ingreso", "agenda", "reps", "compras", "clients", "stock", "cuenta"])
+  assert.deepEqual(ve("stock"), ["compras", "stock", "cuenta"])
+  assert.equal(ve("administrador").includes("equipo"), false)
+  assert.equal(ve("gerente").length, 13)
+})
+test("el gerente da y quita poderes", () => {
+  assert.equal(puedeVer("dashboard", { rol: "asistente", permisos: ["general"] }), true)
+  assert.equal(puedeVer("ingreso", { rol: "asistente", permisos: ["general"] }), false)
+  assert.equal(puedeVer("finanzas", { rol: "administrador", permisos: [] }), false)
+  assert.equal(puedeVer("equipo", { rol: "administrador", permisos: ["administrar"] }), false)
+  assert.equal(inicioDe({ rol: "asistente", permisos: ["compras"] }), "compras")
 })

@@ -70,7 +70,7 @@ export function Login({ onRecuperar }) {
       <button style={boton} disabled={ocupado}>{ocupado ? "Verificando..." : "Verificar"}</button>{volver}
     </form>
   </Marco>
-  return <Marco titulo="Microfix Admin" texto="Plataforma de gestión">
+  return <Marco titulo="Microfix" texto="Plataforma de gestión">
     <form onSubmit={entrar} style={formStyle}>
       <FieldGroup label="Email"><input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} style={inputStyle} placeholder="tu@email.com" required autoFocus /></FieldGroup>
       <FieldGroup label="Contraseña"><input type="password" autoComplete="current-password" value={pass} onChange={e => setPass(e.target.value)} style={inputStyle} placeholder="••••••••" required /></FieldGroup>

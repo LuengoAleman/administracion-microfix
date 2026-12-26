@@ -15,7 +15,7 @@ export function useGuardarOrden({ reps, setReps, clients, setClients, stock, com
     const repuesto = consultarRepuesto({ ...form, id }, stock, reps)
     const datos = { nombre: form.cliente_nombre?.trim(), telefono: form.cliente_tel || "", email: form.cliente_email || "", dni: form.cliente_dni || null }
     // El técnico no toca los datos del cliente
-    let cliente = (!recepcion && clients.find(c => c.id === form.cliente_id)) || buscarCliente(form, clients)
+    let cliente = recepcion ? buscarCliente(form, clients) : { id: form.cliente_id || null, dni: form.cliente_dni }
     if (!cliente) {
       const { data, error } = await createCliente({ user_id: uid, ...datos })
       if (error) return { error }

@@ -9,6 +9,7 @@ export const signIn = (email, password) => supabase.auth.signInWithPassword({ em
 export const signOut = () => supabase.auth.signOut({ scope: "local" })
 export const cerrarTodas = () => supabase.auth.signOut({ scope: "global" })
 export const miPerfil = () => supabase.rpc("mi_perfil").maybeSingle()
+export const misPermisos = () => supabase.rpc("mis_permisos")
 
 // Recuperación
 export const pedirCorreo = email => supabase.auth.resetPasswordForEmail(email, { redirectTo: inicio() })

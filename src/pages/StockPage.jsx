@@ -5,7 +5,7 @@ import { NumInput } from "../components/common/NumInput.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { CATS_STOCK } from "../config/catalogs.js"
 import { filterStock, isLowStock, stockValue } from "../logic/stock.js"
-import { manejaStock } from "../logic/acceso.js"
+import { puede } from "../logic/acceso.js"
 import { reservados } from "../logic/repuestos.js"
 import { deleteStockItem, saveStockItem, updateStockQuantity } from "../services/stockService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
@@ -14,7 +14,7 @@ import { textoError } from "../utils/errores.js"
 
 export function StockPage({stock,setStock,reps,toast,uid,perfil}){
   const [show,setShow]=useState(false)
-  const admin=manejaStock(perfil.rol)
+  const admin=puede(perfil,"stock")
   const [form,setForm]=useState({id:"",nombre:"",categoria:"",modelos:"",cantidad:0,minimo:2,costo_unitario:0,proveedor:""})
   const [search,setSearch]=useState("")
   const [saving,setSaving]=useState(false)
@@ -86,7 +86,7 @@ export function StockPage({stock,setStock,reps,toast,uid,perfil}){
               </div>
               <div style={{fontSize:12,color:C.muted,marginBottom:10}}>
                 {s.modelos&&<div>Para: {s.modelos}</div>}
-                {reservados(reps,s.id)>0&&<div style={{color:C.warn}}>Reservados: {reservados(reps,s.id)}</div>}
+                {reservados(reps,s.id,null,s.reservado_total)>0&&<div style={{color:C.warn}}>Reservados: {reservados(reps,s.id,null,s.reservado_total)}</div>}
                 {s.proveedor&&<div>Prov: {s.proveedor}</div>}
                 <div>Unit: {fmtMoney(s.costo_unitario)} · Total: {fmtMoney((s.cantidad||0)*(s.costo_unitario||0))}</div>
               </div>
