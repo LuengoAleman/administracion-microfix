@@ -1,3 +1,4 @@
+import { enlace } from "../config/taller.js"
 import { useState } from "react"
 import { areaPorTipo, elegirOperario } from "../logic/areas.js"
 import { compraDe, repuestoTurno } from "../logic/compras.js"
@@ -21,7 +22,7 @@ export function useTurnos({ turnos, setTurnos, ops, reps, stock, compras, setCom
     if (["Rechazado", "Cancelado", "No vino"].includes(data.estado)) setCompras(cs => cs.filter(c => !(c.turno_id === t.id && c.estado === "Pendiente")))
     return data
   }
-  const avisar = (t, texto) => t.cliente_tel && window.open(waLink(t.cliente_tel, `Hola ${t.cliente_nombre}! ${texto}\n${window.location.origin}/?${t.guardia ? "g" : "t"}=${t.codigo}`), "_blank")
+  const avisar = (t, texto) => t.cliente_tel && window.open(waLink(t.cliente_tel, `Hola ${t.cliente_nombre}! ${texto}\n${enlace(`${t.guardia ? "g" : "t"}=${t.codigo}`)}`), "_blank")
   async function pedir(t) {
     const rep = repuestoTurno(t, stock, reps)
     if (rep.estado !== "comprar" || compraDe(t, compras)) return false

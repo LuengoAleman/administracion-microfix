@@ -1,3 +1,4 @@
+import { MODULO_DE, usa } from "./versiones.js"
 export const ROLES = { tecnico: "Técnico", asistente: "Asistente", stock: "Encargado de stock", administrador: "Administrador", gerente: "Gerente" }
 
 // Poderes que el gerente le da o le saca a cada persona. La base controla los mismos (supabase/permisos.sql).
@@ -18,6 +19,9 @@ export const puede = (perfil, permiso) => permisosDe(perfil).includes(permiso)
 
 const PESTANA = { ingreso: "recepcion", clients: "recepcion", reps: "recepcion", agenda: "turnos", compras: "compras", dashboard: "general", finanzas: "finanzas", ops: "administrar" }
 export function puedeVer(tab, perfil) {
+  // El taller eligió no usar esa función
+  if (MODULO_DE[tab] && !usa(perfil, MODULO_DE[tab])) return false
+  if (tab === "versiones") return perfil.rol === "gerente"
   if (tab === "cuenta" || tab === "stock" || tab === "guia") return true // el stock se ve; cambiarlo necesita permiso
   if (tab === "config" || tab === "equipo") return perfil.rol === "gerente"
   if (tab === "tareas") return !!perfil.operario_id || perfil.rol === "tecnico" || puede(perfil, "general")

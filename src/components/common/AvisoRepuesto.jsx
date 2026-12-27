@@ -6,8 +6,8 @@ const VISTA = {
   faltan_datos: () => ["⚪", C.muted, "Completá el modelo para ver si hay repuesto."],
   no_lleva: () => ["⚪", C.muted, "Esta reparación no pide repuesto."],
 }
-export function AvisoRepuesto({ info, form, onCambio }) {
-  if (!form.tipo) return null
+export function AvisoRepuesto({ info, form, onCambio, oculto }) {
+  if (oculto || !form.tipo) return null
   const [icono, color, texto] = form.stock_descontado ? ["✔️", C.muted, "El repuesto ya se descontó del stock."] : VISTA[info.estado](info)
   return <div role="status" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", border: `1px solid ${color}`, borderRadius: 8, padding: "10px 14px", marginBottom: 12, fontSize: 13 }}>
     <span style={{ flex: 1, minWidth: 220, color, fontWeight: 700 }}>{icono} {texto}</span>

@@ -1,4 +1,5 @@
-import { puede } from "./acceso.js"
+import { SIN_MODELO } from "./compras.js"
+import { puede, puedeVer } from "./acceso.js"
 
 export const NIVELES = { 1: ["Inicial", "Paso a paso en cada pantalla"], 2: ["En marcha", "La ayuda queda a un toque"], 3: ["Avanzado", "Sin explicaciones"] }
 export const VECES = { 2: 3, 3: 15 } // cuántas veces hay que hacer cada tarea para proponer el nivel siguiente
@@ -8,7 +9,7 @@ export const LADO = { tecnico: "Técnico", admin: "Administrativo" }
 export const TAREAS = [
   { id: "ingreso", lado: "admin", tab: "ingreso", permiso: "recepcion", titulo: "Ingresar un equipo", pregunta: "Recibir un equipo y anotar todo en la orden",
     porque: "La orden es la prueba de cómo entró el equipo y evita que falten datos.",
-    pasos: ["Buscá al cliente por nombre o DNI. Si no está, tocá «Cliente nuevo».", "Sacale una foto de cada lado, sin funda, y marcá los golpes delante del cliente.", "Elegí la falla y escribí lo que cuenta el cliente. El técnico se asigna solo.", "Leele las condiciones, tocá «Crear orden» y dale el comprobante."],
+    pasos: ["Buscá al cliente por nombre o DNI. Si no está, tocá «Cliente nuevo».", "Sacale una foto de cada lado, sin funda, y marcá los golpes delante del cliente.", "Elegí la falla y escribí lo que cuenta el cliente. El técnico se asigna solo.", "Leele las condiciones, tocá «Crear orden» y dale el comprobante.", "Imprimí la etiqueta y pegásela al equipo en el momento."],
     error: "Recibir el equipo sin foto. Si después aparece un golpe, no hay cómo demostrarlo." },
   { id: "aviso", lado: "admin", tab: "reps", permiso: "recepcion", titulo: "Avisarle al cliente", pregunta: "Contarle al cliente cómo va su reparación",
     porque: "Si le avisás antes, no llama para preguntar. El mensaje lleva un link donde mira el estado solo.",
@@ -43,7 +44,7 @@ export const TAREAS = [
     pasos: ["Probá carga, pantalla, audio, cámara y señal.", "Sacá la foto final.", "Tocá «Reparado». Si no se pudo, escribí por qué y tocá «Irreparable»."],
     error: "Dejarlo listo en la mesa sin marcarlo: a los 3 días salta como demorado." },
 ]
-export const tareasDe = perfil => TAREAS.filter(t => t.operario ? !!perfil.operario_id : puede(perfil, t.permiso))
+export const tareasDe = perfil => TAREAS.filter(t => puedeVer(t.tab, perfil) && (t.operario ? !!perfil.operario_id : puede(perfil, t.permiso)))
 export const ladosDe = perfil => ["admin", "tecnico"].filter(l => tareasDe(perfil).some(t => t.lado === l))
 // Promedio para abajo: ante la duda, más ayuda
 export function nivelInicial(perfil, respuestas) {
@@ -56,5 +57,5 @@ export function avance(perfil, guia, lado) {
 }
 // Órdenes abiertas con datos que en papel se solían olvidar
 export function incompletas(reps) {
-  return reps.filter(r => !["Entregado", "Cliente notificado"].includes(r.estado)).map(r => ({ r, falta: [!String(r.cliente_tel || "").trim() && "celular", !String(r.modelo || "").trim() && "modelo", !String(r.descripcion || "").trim() && "qué contó el cliente", !r.operario_id && "quién lo repara"].filter(Boolean) })).filter(x => x.falta.length)
+  return reps.filter(r => !["Entregado", "Cliente notificado"].includes(r.estado)).map(r => ({ r, falta: [!String(r.cliente_tel || "").trim() && "celular", (!String(r.modelo || "").trim() || r.modelo === SIN_MODELO) && "modelo", !String(r.descripcion || "").trim() && "qué contó el cliente", !r.operario_id && "quién lo repara"].filter(Boolean) })).filter(x => x.falta.length)
 }

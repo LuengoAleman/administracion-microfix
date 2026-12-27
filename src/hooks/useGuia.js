@@ -11,5 +11,5 @@ export function useGuia(tab, toast) {
     if (error) return toast(textoError(error), "err")
     setGuia(g => ({ ...g, ...n })); toast("Listo, ajustamos la ayuda")
   }
-  return { guia, cambiarNivel }
+  return { guia, cambiarNivel, recargarGuia: cargar }
 }

@@ -30,6 +30,14 @@ Deno.serve(async (req) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return responder(400, { error: "Revisá el correo." })
     if (!["tecnico", "asistente", "stock", "administrador", "gerente"].includes(rol)) return responder(400, { error: "Elegí un rol." })
 
+    // Taller nuevo: solo lo puede sumar el dueño de la herramienta
+    const taller = String(cuerpo.taller ?? "").trim().slice(0, 80), slug = String(cuerpo.slug ?? "").trim()
+    if (taller) {
+      const { data: guia } = await persona.rpc("mi_guia")
+      if (!guia?.plataforma) return responder(403, { error: "Solo el dueño de la herramienta puede sumar talleres." })
+      if (nombre.length < 2 || !/^[a-z0-9][a-z0-9-]{2,39}$/.test(slug)) return responder(400, { error: "Revisá el nombre del dueño y el del enlace." })
+    }
+
     const admin = createClient(url, clave("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS"), sinSesion)
     const { data: ya } = await admin.from("equipo").select("id, user_id, activo").eq("email", email).maybeSingle()
 
@@ -49,6 +57,12 @@ Deno.serve(async (req) => {
       }
       if (!userId) return responder(500, { error: "No se encontró la cuenta existente." })
       mensaje = "Esa persona ya tenía cuenta: quedó habilitada con su contraseña de siempre."
+    }
+    if (taller) {
+      if (ya) return responder(409, { error: "Esa persona ya pertenece a un taller." })
+      const { error: e } = await admin.rpc("alta_taller", { p_user: userId, p_email: email, p_nombre: nombre, p_taller: taller, p_slug: slug, p_version: Number(cuerpo.version) || 1, p_modulos: Array.isArray(cuerpo.modulos) ? cuerpo.modulos.filter((m: unknown) => typeof m === "string" && m !== "guardia") : [] })
+      if (e) return responder(500, { error: /slug/.test(e.message) ? "Ese nombre de enlace ya está usado." : `No se pudo crear el taller: ${e.message}` })
+      return responder(200, { mensaje: `Taller creado. ${mensaje}` })
     }
     if (ya) return responder(200, { mensaje: "Invitación reenviada." })
     const { error: errorAlta } = await admin.from("equipo").insert({

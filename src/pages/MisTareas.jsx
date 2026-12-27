@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { usa } from "../logic/versiones.js"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
@@ -20,7 +21,7 @@ import { fmtMoney, fmtTurno } from "../utils/formatters.js"
 
 const area = { ...inputStyle, minHeight: 80, fontSize: 14 }
 
-function Ficha({ r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEstado, avisarCliente, toast, onCerrar, entregas, reload }) {
+function Ficha({ perfil, r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEstado, avisarCliente, toast, onCerrar, entregas, reload }) {
   const [f, setF] = useState({ ...r })
   // Si cambió el repuesto por fuera del formulario (scrap, devolución), se actualiza acá
   useEffect(() => setF(x => ({ ...x, stock_id: r.stock_id, stock_descontado: r.stock_descontado, sin_repuesto: r.sin_repuesto, costo_pieza: r.costo_pieza })), [r.stock_id, r.stock_descontado, r.sin_repuesto])
@@ -80,7 +81,7 @@ function Ficha({ r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEs
     </div>}
     {diag && <>
       <FieldGroup label="Trabajo a realizar"><select aria-label="Trabajo a realizar" value={f.tipo} onChange={e => poner({ tipo: e.target.value, area: areaPorTipo(e.target.value) })} style={inputStyle}>{[...new Set([r.tipo, ...TIPO_REP])].map(t => <option key={t}>{t}</option>)}</select></FieldGroup>
-      <div style={{ marginTop: 12 }}><AvisoRepuesto info={repuesto} form={f} onCambio={v => poner({ sin_repuesto: v })} /></div>
+      <div style={{ marginTop: 12 }}><AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={f} onCambio={v => poner({ sin_repuesto: v })} /></div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: 14 }}>
         <FieldGroup label="Repuesto ($)"><NumInput aria-label="Costo del repuesto" value={f.costo_pieza} onChange={v => poner({ costo_pieza: v })} />{costoStock > 0 && !Number(f.costo_pieza) && <button type="button" onClick={() => poner({ costo_pieza: costoStock })} style={{ ...ghostButtonStyle, padding: "4px 8px", fontSize: 11, marginTop: 4, color: C.accent }}>Usar {fmtMoney(costoStock)} del stock</button>}</FieldGroup>
         <FieldGroup label="Mano de obra ($)"><NumInput aria-label="Mano de obra" value={f.precio_mo} onChange={v => poner({ precio_mo: v })} /></FieldGroup>
@@ -122,7 +123,7 @@ export function MisTareas(props) {
   return <div style={{ maxWidth: 900, margin: "0 auto" }}>
     <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 16, flexWrap: "wrap" }}>
       <div style={{ flex: 1, fontSize: 20, fontWeight: 800 }}>🛠️ {perfil.operario_id === quien ? "Mis tareas" : "Tareas"} <span style={{ color: C.accent }}>{tareas.filter(t => t.grupo === "hacer").length}</span></div>
-      <button style={{ ...ghostButtonStyle, color: C.text }} onClick={necesito}>🙋 Necesito un repuesto</button>
+      {usa(perfil, "repuestos") && <button style={{ ...ghostButtonStyle, color: C.text }} onClick={necesito}>🙋 Necesito un repuesto</button>}
       {puede(perfil, "general") && <select aria-label="Técnico" value={quien} onChange={e => { setQuien(e.target.value); setAbierta(null) }} style={{ ...inputStyle, width: 200 }}>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre}</option>)}</select>}
     </div>
     {!quien && <Empty icon="🔗" text="Tu usuario no está vinculado a un operario. Pedíselo al gerente." />}

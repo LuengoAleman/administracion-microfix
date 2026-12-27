@@ -1,3 +1,4 @@
+import { enlace } from "../../config/taller.js"
 import { useState } from "react"
 import { resolverRegistro } from "../../services/turnosService.js"
 import { C, cardStyle, dangerButtonStyle, primaryButtonStyle } from "../../styles/theme.js"
@@ -16,9 +17,8 @@ export function Registros({ registros, reload, toast }) {
     const { data, error } = await resolverRegistro(r.id, aprobar, motivo)
     setOcupado(null)
     if (error) return toast(textoError(error), "err")
-    const web = window.location.origin
     if (aprobar) {
-      const texto = data?.codigo ? `Ya estás registrado ✅ Te guardamos el turno: *${fmtTurno(r.pedido.inicio)}*. Entrá acá para abonar la seña y confirmarlo:\n${web}/?t=${data.codigo}` : `Ya estás registrado ✅ ${data?.error ? "Ese horario se ocupó. " : ""}Elegí tu turno acá:\n${web}/?turno`
+      const texto = data?.codigo ? `Ya estás registrado ✅ Te guardamos el turno: *${fmtTurno(r.pedido.inicio)}*. Entrá acá para abonar la seña y confirmarlo:\n${enlace(`t=${data.codigo}`)}` : `Ya estás registrado ✅ ${data?.error ? "Ese horario se ocupó. " : ""}Elegí tu turno acá:\n${enlace("turno")}`
       window.open(waLink(r.telefono, `Hola ${r.nombre}! ${texto}`), "_blank")
       toast(data?.codigo ? "Registrado y con turno guardado" : "Registrado: tiene que elegir otro horario")
     } else toast("Registro rechazado")

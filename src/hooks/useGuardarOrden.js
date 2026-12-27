@@ -10,10 +10,11 @@ const TEXTOS = ["nro_orden", "cliente_nombre", "cliente_tel", "cliente_email", "
 const OPCIONALES = ["imei", "condiciones", "accesorios", "diagnostico", "info_cliente", "presupuesto_estado", "presupuesto_fecha", "ultima_novedad"]
 
 // Guarda cliente, orden y pedido de compra. La usan el ingreso, la edición y el técnico.
-export function useGuardarOrden({ reps, setReps, clients, setClients, stock, compras, setCompras, reload, uid, recepcion }) {
+export function useGuardarOrden({ reps, setReps, clients, setClients, stock, compras, setCompras, reload, uid, recepcion, repuestos = true }) {
   async function guardarOrden(form, id) {
     const repuesto = consultarRepuesto({ ...form, id }, stock, reps)
     const datos = { nombre: form.cliente_nombre?.trim(), telefono: form.cliente_tel || "", email: form.cliente_email || "", dni: form.cliente_dni || null }
+    if (form.cliente_tipo) datos.tipo = form.cliente_tipo
     // El técnico no toca los datos del cliente
     let cliente = recepcion ? buscarCliente(form, clients) : { id: form.cliente_id || null, dni: form.cliente_dni }
     if (!cliente) {
@@ -27,7 +28,7 @@ export function useGuardarOrden({ reps, setReps, clients, setClients, stock, com
     }
     const activa = enTrabajo(form)
     const rechazada = form.presupuesto_estado === "Rechazado"
-    const pideRepuesto = activa && !form.stock_descontado && !rechazada
+    const pideRepuesto = repuestos && activa && !form.stock_descontado && !rechazada
     const payload = {
       user_id: uid, cliente_id: cliente.id, area: areaDe(form), operario_id: form.operario_id || null, fecha: form.fecha || today(),
       stock_id: !pideRepuesto ? form.stock_id || null : ["hay", "ultima"].includes(repuesto.estado) ? repuesto.item.id : null,

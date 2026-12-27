@@ -1,3 +1,4 @@
+import { enlace } from "../config/taller.js"
 import { Empty } from "../components/common/Empty.jsx"
 import { Recorrido } from "../components/turnos/Recorrido.jsx"
 import { DeGuardia } from "../components/turnos/DeGuardia.jsx"
@@ -11,7 +12,7 @@ import { diaDe, today } from "../utils/formatters.js"
 export function Agenda(props) {
   const { turnos, registros, toast } = props
   const acciones = useTurnos(props)
-  const link = `${window.location.origin}/?turno`
+  const link = enlace("turno")
   const hoy = today()
   const abiertos = turnos.filter(t => t.estado === "Confirmado" && !t.guardia)
   const guardias = turnos.filter(t => t.guardia && ["A confirmar", "Confirmado"].includes(t.estado))

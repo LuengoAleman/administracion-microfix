@@ -3,6 +3,7 @@ import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useState } from "react"
 import { AutoInput } from "../components/common/AutoInput.jsx"
 import { Empty } from "../components/common/Empty.jsx"
+import { usa } from "../logic/versiones.js"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { Cobrar } from "../components/caja/Cobrar.jsx"
@@ -21,7 +22,7 @@ import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryB
 import { fmtDate, fmtMoney, mailLink, today } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
-export function Reparaciones({cancelarOrden,pagos,perfil,guardarCambios,reload,reps,setReps,clients,ops,stock,guardarOrden,setTab,cambiarEstado,cambiarArea,avisarCliente,clientNames,clientPhones,deviceModels,deviceBrands,repTypes,toast,uid,admin}){
+export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,reload,reps,setReps,clients,ops,stock,guardarOrden,setTab,cambiarEstado,cambiarArea,avisarCliente,clientNames,clientPhones,deviceModels,deviceBrands,repTypes,toast,uid,admin}){
   const empty={...EMPTY_REPARACION,fecha:today()}
   const [form,setForm]=useState(empty)
   const [editId,setEditId]=useState(null)
@@ -102,7 +103,7 @@ export function Reparaciones({cancelarOrden,pagos,perfil,guardarCambios,reload,r
             <FieldGroup label="Área"><select value={AREA[form.area]?form.area:areaDe(form)} onChange={e=>f("area",e.target.value)} style={{...inputStyle,color:AREA[areaDe(form)].color,fontWeight:700}}>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></FieldGroup>
             <FieldGroup label="Operario"><select value={form.operario_id||""} onChange={e=>f("operario_id",e.target.value)} style={inputStyle}><option value="">Sin asignar</option>{ops.map(o=><option key={o.id} value={o.id}>{o.nombre}</option>)}</select></FieldGroup>
           </div>
-          <AvisoRepuesto info={repuesto} form={form} onCambio={v=>f("sin_repuesto",v)}/>
+          <AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v=>f("sin_repuesto",v)}/>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
             <FieldGroup label="Descripción del problema"><textarea value={form.descripcion||""} onChange={e=>f("descripcion",e.target.value)} style={{...inputStyle,minHeight:70,resize:"vertical"}} placeholder="Qué reporta el cliente..."/></FieldGroup>
             <FieldGroup label="Notas internas"><textarea value={form.notas||""} onChange={e=>f("notas",e.target.value)} style={{...inputStyle,minHeight:70,resize:"vertical"}} placeholder="Observaciones del técnico..."/></FieldGroup>
@@ -150,7 +151,7 @@ export function Reparaciones({cancelarOrden,pagos,perfil,guardarCambios,reload,r
                 {["Listo","Sin solución"].includes(r.estado)&&<button style={{...primaryButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>cambiarEstado(r,"Listo para retirar")}>Listo para retirar</button>}
                 {r.estado==="Presupuestado"&&r.presupuesto_estado==="Enviado"&&<><button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent}} onClick={()=>guardarCambios(r,{presupuesto_estado:"Aceptado",estado:"En reparación"},"Aceptado: a reparar")}>Aceptó</button><button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>confirm("¿El cliente no acepta el presupuesto?")&&guardarCambios(r,{presupuesto_estado:"Rechazado",area:"retiro",...(r.stock_descontado?{}:{stock_id:null})},"No aceptó: devolver")}>No aceptó</button></>}
                 {r.cliente_tel&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:"#25d366",borderColor:"#25d366"}} onClick={()=>avisarCliente(r)}>{r.estado==="Listo para retirar"?"📲 Avisar que está listo":"📲 Pasar novedad"}</button>}
-                {r.cliente_email&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>window.open(mailLink(r.cliente_email,`Microfix - ${r.nro_orden}`,`Hola ${r.cliente_nombre},\n\nOrden: ${r.nro_orden}\nDispositivo: ${r.marca} ${r.modelo}\nEstado actual: ${estadoTexto(r.estado)}\n\nEquipo Microfix`))}>📧 Mail</button>}
+                {r.cliente_email&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>window.open(mailLink(r.cliente_email,`${guia?.taller||"Microfix"} - ${r.nro_orden}`,`Hola ${r.cliente_nombre},\n\nOrden: ${r.nro_orden}\nDispositivo: ${r.marca} ${r.modelo}\nEstado actual: ${estadoTexto(r.estado)}\n\nEquipo ${guia?.taller||"Microfix"}`))}>📧 Mail</button>}
                 {enTrabajo(r)&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>cancelarOrden(r)}>🚪 Se lo lleva sin reparar</button>}
                 {admin&&<button style={{...dangerButtonStyle,marginLeft:"auto"}} onClick={()=>del(r.id)}>Eliminar</button>}
               </div>

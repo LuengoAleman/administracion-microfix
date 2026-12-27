@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 import { WHATSAPP } from "../config/catalogs.js"
 import { opcionesGuardia } from "../services/guardiaService.js"
+import { TALLER } from "../config/taller.js"
+import { tallerPublico } from "../services/versionesService.js"
 import { opcionesTurno } from "../services/turnosService.js"
 import { waLink } from "../utils/formatters.js"
 import "@fontsource-variable/archivo/wdth.css"
@@ -25,32 +27,34 @@ function Telefono({ activa, setActiva, ir }) {
 
 export function Inicio() {
   const [op, setOp] = useState(null)
+  const [t, setT] = useState(null)
+  const turnos = !t?.modulos || t.modulos.includes("turnos"), nombre = t?.nombre || (TALLER ? "" : "Microfix"), instagram = TALLER ? t?.instagram : "microfix_ar"
   const [guardia, setGuardia] = useState(null)
   const [activa, setActiva] = useState("")
   const [dato, setDato] = useState("")
-  useEffect(() => { opcionesTurno().then(({ data }) => setOp(data)); opcionesGuardia().then(({ data }) => setGuardia(data)) }, [])
+  useEffect(() => { tallerPublico().then(({ data }) => setT(data)); opcionesTurno().then(({ data }) => setOp(data)); opcionesGuardia().then(({ data }) => setGuardia(data)) }, [])
   const ir = tipo => { window.location.href = `/?turno&s=${encodeURIComponent(tipo)}` }
-  const wa = waLink(op?.telefono || WHATSAPP, "Hola! Quiero hacer una consulta.")
+  const tel = op?.telefono || t?.telefono || WHATSAPP, wa = waLink(tel, "Hola! Quiero hacer una consulta.")
   const fallas = op?.servicios?.length ? FALLAS.filter(([t]) => op.servicios.some(s => s.tipo === t)) : FALLAS
   function consultar(e) { e.preventDefault(); try { sessionStorage.setItem("microfix-consulta", dato.trim()) } catch { /* sin almacenamiento: lo escribe de nuevo */ } window.location.href = "/?estado" }
   return <div className="inicio">
-    <header className="barra"><a href="/?inicio" className="marca">Microfix</a><nav aria-label="Principal"><a href="#estado">Estado de mi reparación</a><a href="/?turno" className="fuerte">Sacar turno</a></nav></header>
+    <header className="barra"><a href="/?inicio" className="marca">{nombre}</a><nav aria-label="Principal"><a href="#estado">Estado de mi reparación</a>{turnos && <a href="/?turno" className="fuerte">Sacar turno</a>}</nav></header>
     <main>
       {guardia?.activa && <a href="/?guardia" className="guardia"><b>¿Se te mojó el teléfono?</b><span>Guardia 24 horas con retiro en zona sur y parte de CABA</span><strong>Pedir la guardia</strong></a>}
-      <section className="portada">
+      {turnos && <section className="portada">
         <div className="texto"><h1>Tocá dónde falla tu teléfono</h1><p>Te mostramos el valor aproximado y elegís tu horario.</p></div>
         <Telefono {...{ activa, setActiva, ir }} />
         <ul className="fallas">{fallas.map(([tipo, id, nombre, detalle]) => <li key={id}><a href={`/?turno&s=${encodeURIComponent(tipo)}`} className={activa === id ? "activa" : ""} onMouseEnter={() => setActiva(id)} onMouseLeave={() => setActiva("")} onFocus={() => setActiva(id)} onBlur={() => setActiva("")}><b>{nombre}</b><span>{detalle}</span></a></li>)}</ul>
-      </section>
+      </section>}
       <section className="estado" id="estado"><div><h2>¿Ya nos dejaste tu equipo?</h2><p>Mirá cómo va y cuánto sale.</p></div>
         <form onSubmit={consultar}><input aria-label="DNI o número de orden" value={dato} onChange={e => setDato(e.target.value)} required maxLength={20} placeholder="DNI o número de orden" /><button>Ver mi reparación</button></form></section>
-      <section className="pasos"><h2>Así de simple</h2><ol>{PASOS.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ol></section>
-      {(!op || op.retiro_km > 0) && <section className="envio"><div><h2>Lo pasamos a buscar y te lo llevamos arreglado</h2><p>{op ? `Sin costo hasta ${Number(op.retiro_km)} km del local. ` : ""}Si estás más lejos, te confirmamos el costo antes de ir.</p><a href="/?turno" className="boton">Pedir retiro a domicilio</a></div>
+      {turnos && <section className="pasos"><h2>Así de simple</h2><ol>{PASOS.map(([t, d]) => <li key={t}><b>{t}</b><span>{d}</span></li>)}</ol></section>}
+      {turnos && (!op || op.retiro_km > 0) && <section className="envio"><div><h2>Lo pasamos a buscar y te lo llevamos arreglado</h2><p>{op ? `Sin costo hasta ${Number(op.retiro_km)} km del local. ` : ""}Si estás más lejos, te confirmamos el costo antes de ir.</p><a href="/?turno" className="boton">Pedir retiro a domicilio</a></div>
         <svg viewBox="0 0 420 150" aria-hidden="true"><path d="M58 112C120 20 180 140 232 70S330 30 362 74" className="ruta" /><path d="M20 132V92l38-30 38 30v40z" className="casa" /><path d="M50 132v-24h18v24" className="hueco" /><path d="M322 132V74h80v58z" className="casa" /><path d="M322 92h80M346 132v-24h32v24" className="hueco" /></svg></section>}
-      <section className="garantia"><h2>Con garantía por escrito</h2><p>Antes de empezar te decimos qué le vamos a cambiar, cuánto sale y qué cubre la garantía. Si aparece otra falla, te avisamos: no avanzamos sin tu OK.</p></section>
+      {!TALLER && <section className="garantia"><h2>Con garantía por escrito</h2><p>Antes de empezar te decimos qué le vamos a cambiar, cuánto sale y qué cubre la garantía. Si aparece otra falla, te avisamos: no avanzamos sin tu OK.</p></section>}
     </main>
-    <footer><div><b>Microfix</b>{op?.direccion && <span>{op.direccion}</span>}{op?.horario && <span>{op.horario}</span>}{guardia?.cuit && <span>{[guardia.titular_legal, `CUIT ${guardia.cuit}`].filter(Boolean).join(", ")}</span>}</div>
-      <div><a href={wa} target="_blank" rel="noreferrer">WhatsApp</a><a href="https://www.google.com/maps?cid=8560965956431165949" target="_blank" rel="noreferrer">Cómo llegar</a><a href="https://www.instagram.com/microfix_ar" target="_blank" rel="noreferrer">Instagram</a><a href="/celular-mojado/">Celular mojado: qué hacer</a><a href="/?arrepentimiento">BOTÓN DE ARREPENTIMIENTO</a><a href="/?panel" className="equipo">Ingreso del equipo</a></div></footer>
-    <a href={wa} target="_blank" rel="noreferrer" className="flotante" aria-label="Escribinos por WhatsApp">💬 WhatsApp</a>
+    <footer><div><b>{nombre}</b>{op?.direccion && <span>{op.direccion}</span>}{op?.horario && <span>{op.horario}</span>}{guardia?.cuit && <span>{[guardia.titular_legal, `CUIT ${guardia.cuit}`].filter(Boolean).join(", ")}</span>}</div>
+      <div>{tel && <a href={wa} target="_blank" rel="noreferrer">WhatsApp</a>}{!TALLER && <a href="https://www.google.com/maps?cid=8560965956431165949" target="_blank" rel="noreferrer">Cómo llegar</a>}{instagram && <a href={`https://www.instagram.com/${instagram}`} target="_blank" rel="noreferrer">Instagram</a>}{!TALLER && <a href="/celular-mojado/">Celular mojado: qué hacer</a>}<a href="/?arrepentimiento">BOTÓN DE ARREPENTIMIENTO</a><a href="/?panel" className="equipo">Ingreso del equipo</a></div></footer>
+    {tel && <a href={wa} target="_blank" rel="noreferrer" className="flotante" aria-label="Escribinos por WhatsApp">💬 WhatsApp</a>}
   </div>
 }

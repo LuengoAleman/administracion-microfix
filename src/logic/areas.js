@@ -42,7 +42,8 @@ export function areaAlCambiarEstado(r, estado) {
 
 // Elige a la persona del área con menos trabajo. Los asistentes solo si no hay nadie más.
 export function elegirOperario(ops, reps, area, actualId = null) {
-  const delArea = ops.filter(o => o.area === area)
+  if (ops.length === 1) return ops[0].id
+  const delArea = ops.filter(o => o.area === area && !o.externo)
   if (!delArea.length || delArea.some(o => o.id === actualId)) return actualId || null
   const titulares = delArea.filter(o => o.rol !== "Asistente")
   const carga = o => reps.filter(r => r.operario_id === o.id && enTrabajo(r)).length

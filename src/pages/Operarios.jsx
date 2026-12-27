@@ -3,20 +3,21 @@ import { useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { AREA, AREAS } from "../config/areas.js"
-import { enTrabajo } from "../logic/areas.js"
+import { usa } from "../logic/versiones.js"
+import { diasEnArea, enTrabajo } from "../logic/areas.js"
 import { deleteOperario, saveOperario } from "../services/operariosService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { waLink } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
-export function Operarios({ops,setOps,reps,toast,uid,admin}){
+export function Operarios({ops,setOps,reps,toast,uid,admin,perfil,guia}){
   const [show,setShow]=useState(false)
   const [form,setForm]=useState({id:"",nombre:"",telefono:"",email:"",rol:"Técnico",area:""})
   const [saving,setSaving]=useState(false)
   async function save(){
     if(!form.nombre||!form.telefono){toast("Nombre y teléfono requeridos","err");return}
     setSaving(true)
-    const payload={user_id:uid,nombre:form.nombre,telefono:form.telefono,email:form.email,rol:form.rol,area:form.area||null}
+    const payload={user_id:uid,nombre:form.nombre,telefono:form.telefono,email:form.email,rol:form.rol,externo:!!form.externo,area:form.area||null}
     const{data,error}=await saveOperario(payload,form.id||undefined)
     if(error){setSaving(false);toast(textoError(error),"err");return}
     setOps(xs=>form.id?xs.map(x=>x.id===form.id?data:x):[data,...xs])
@@ -45,13 +46,14 @@ export function Operarios({ops,setOps,reps,toast,uid,admin}){
             <FieldGroup label="Área"><select value={form.area||""} onChange={e=>setForm(p=>({...p,area:e.target.value}))} style={inputStyle}><option value="">Sin área</option>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></FieldGroup>
             <FieldGroup label="Rol"><select value={form.rol} onChange={e=>setForm(p=>({...p,rol:e.target.value}))} style={inputStyle}>{["Técnico","Técnico Jefe","Recepción","Asistente"].map(r=><option key={r}>{r}</option>)}</select></FieldGroup>
           </div>
+          {usa(perfil,"externos")&&<label style={{display:"block",margin:"0 0 12px"}}><input type="checkbox" checked={!!form.externo} onChange={e=>setForm(p=>({...p,externo:e.target.checked}))}/> Trabaja afuera del local (externo)</label>}
           <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
             <button style={ghostButtonStyle} onClick={()=>setShow(false)}>Cancelar</button>
             <button style={primaryButtonStyle} onClick={save} disabled={saving}>{saving?"Guardando...":"Guardar"}</button>
           </div>
         </div>
       )}
-      {ops.length===0&&<Empty icon="🧑‍🔧" text="Sin operarios. Agregá el equipo Microfix."/>}
+      {ops.length===0&&<Empty icon="🧑‍🔧" text="Sin operarios. Agregá a tu equipo."/>}
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(270px,1fr))",gap:12}}>
         {ops.map(o=>{
           const asig=reps.filter(r=>r.operario_id===o.id&&enTrabajo(r))
@@ -63,8 +65,9 @@ export function Operarios({ops,setOps,reps,toast,uid,admin}){
               </div>
               <div style={{fontSize:12,color:C.muted,marginBottom:10}}>📱 {o.telefono||"—"}{o.email&&<><br/>📧 {o.email}</>}</div>
               <div style={{fontSize:12,padding:"8px 12px",background:"rgba(123,97,255,.07)",borderRadius:7,border:"1px solid rgba(123,97,255,.2)",marginBottom:12}}>{asig.length} tarea(s) activa(s)</div>
+              {usa(perfil,"externos")&&o.externo&&<div style={{fontSize:13,marginBottom:12}}><b style={{color:C.warn}}>🚚 Externo</b>{asig.map(r=><div key={r.id}>{r.nro_orden} · {r.modelo}: <b>{diasEnArea(r)} días afuera</b></div>)}</div>}
               <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-                {o.telefono&&<button style={{...ghostButtonStyle,fontSize:11,padding:"6px 11px",color:"#25d366",borderColor:"#25d366"}} onClick={()=>window.open(waLink(o.telefono,`Hola ${o.nombre}! Recordatorio Microfix: tenes ${asig.length} tarea(s) activa(s) asignada(s).`),"_blank")}>📲 Notificar</button>}
+                {o.telefono&&<button style={{...ghostButtonStyle,fontSize:11,padding:"6px 11px",color:"#25d366",borderColor:"#25d366"}} onClick={()=>window.open(waLink(o.telefono,`Hola ${o.nombre}! Recordatorio ${guia?.taller||"Microfix"}: tenes ${asig.length} tarea(s) activa(s) asignada(s).`),"_blank")}>📲 Notificar</button>}
                 {admin&&<button style={{...ghostButtonStyle,fontSize:11,padding:"6px 11px"}} onClick={()=>{setForm({...o});setShow(true)}}>✏️ Editar</button>}
                 {admin&&<button style={{...dangerButtonStyle,fontSize:11,padding:"6px 11px"}} onClick={()=>del(o.id)}>🗑</button>}
               </div>

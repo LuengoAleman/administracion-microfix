@@ -1,5 +1,6 @@
 // WhatsApp del local, si todavía no se cargó otro en Precios y turnos
-export const WHATSAPP = "1131090866"
+import { TALLER } from "./taller.js"
+export const WHATSAPP = TALLER ? "" : "1131090866"
 export const ESTADOS = ["Ingresado", "Diagnosticando", "Presupuestado", "En reparación", "Listo", "Sin solución", "Listo para retirar", "Cliente notificado", "Entregado"]
 // Cómo se lee cada estado en pantalla
 export const estadoTexto = e => ({ Ingresado: "Recibido", Listo: "Reparado", "Sin solución": "Irreparable", Entregado: "Retirado" })[e] || e
@@ -34,6 +35,7 @@ export const TABS = [
   { id: "ops", icon: "🧑‍🔧", label: "Operarios" },
   { id: "stock", icon: "📦", label: "Stock" },
   { id: "finanzas", icon: "💰", label: "Finanzas" },
+  { id: "versiones", icon: "🧩", label: "Versión" },
   { id: "config", icon: "⚙️", label: "Precios y turnos" },
   { id: "equipo", icon: "🛡️", label: "Usuarios" },
   { id: "cuenta", icon: "🔐", label: "Mi cuenta" },

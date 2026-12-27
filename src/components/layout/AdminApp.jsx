@@ -12,6 +12,10 @@ import { MisTareas } from "../../pages/MisTareas.jsx"
 import { useNavegacion } from "../../hooks/useNavegacion.js"
 import { useGuia } from "../../hooks/useGuia.js"
 import { ladosDe, nivelDe, tareasDe } from "../../logic/guia.js"
+import { usarTaller } from "../../config/taller.js"
+import { usa } from "../../logic/versiones.js"
+import { PorAvisar } from "../orden/PorAvisar.jsx"
+import { Versiones } from "../../pages/Versiones.jsx"
 import { MiGuia } from "../../pages/MiGuia.jsx"
 import { Analisis } from "../guia/Analisis.jsx"
 import { Ayuda } from "../guia/Ayuda.jsx"
@@ -33,10 +37,14 @@ import { Finanzas } from "../../pages/Finanzas.jsx"
 
 export function AdminApp({ session }) {
     const { toasts, add: toast } = useToast()
-  const perfil = usePerfil()
+  const persona = usePerfil()
   const [turnoIngreso, setTurnoIngreso] = useState(null)
-  const { tab, abrir, volver, avisarAlSalir } = useNavegacion(inicioDe(perfil), () => setTurnoIngreso(null))
-  const { guia, cambiarNivel } = useGuia(tab, toast)
+  const { tab: abierta, abrir, volver, avisarAlSalir } = useNavegacion(inicioDe(persona), () => setTurnoIngreso(null))
+  const { guia, cambiarNivel, recargarGuia } = useGuia(abierta, toast)
+  // La versión elegida por el gerente define qué pantallas existen para todo el equipo
+  const perfil = { ...persona, modulos: guia?.modulos || undefined }
+  const tab = puedeVer(abierta, perfil) ? abierta : inicioDe(perfil) || "guia"
+  usarTaller(guia && !guia.principal ? guia.slug : "")
   const [despues, setDespues] = useState(false)
   const [verTodo, setVerTodo] = useState(false)
   const lados = ladosDe(perfil)
@@ -53,18 +61,18 @@ export function AdminApp({ session }) {
   const data = useAdminData(uid)
   const { loading, errorCarga, ...sharedData } = data
   const acciones = useOrdenes({ ...sharedData, toast, asigna: puede(perfil, "recepcion") })
-  const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion") })
-  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel }
+  const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion"), repuestos: usa(perfil, "repuestos") })
+  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel, recargarGuia }
   const repuestosAbiertos = sinCerrar(data.entregas).length
   const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar").length + data.registros.length
-  const comprasAbiertas = data.compras.filter(c => c.estado !== "Recibido").length
+  const comprasAbiertas = !usa(perfil, "repuestos") ? 0 : data.compras.filter(c => c.estado !== "Recibido").length
 
-  if (loading) return <div style={{ minHeight: "100vh", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", color: C.muted, fontSize: 14 }}>Cargando datos...</div>
+  if (loading || guia === undefined) return <div style={{ minHeight: "100vh", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", color: C.muted, fontSize: 14 }}>Cargando datos...</div>
 
   return <div style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "system-ui,'Segoe UI',sans-serif", fontSize: 14 }}>
     <header style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "0 16px", display: "flex", alignItems: "center", gap: 10, position: "sticky", top: 0, zIndex: 100, height: 52 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-        <div style={{ width: 32, height: 32, background: C.accent, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 13, color: C.bg }}>MX</div>
+        <div style={{ width: 32, height: 32, background: C.accent, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 13, color: C.bg }}>MX</div>{guia?.taller && !guia.principal && <b style={{ fontSize: 13 }}>{guia.taller}</b>}
       </div>
       <nav style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, scrollbarWidth: "none" }}>
         {visibles.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
@@ -78,6 +86,8 @@ export function AdminApp({ session }) {
       {analizar && <Analisis perfil={perfil} onListo={async n => { await cambiarNivel(n); setTab("guia") }} onDespues={() => setDespues(true)} />}
       {!analizar && <>
       <Ayuda key={tab} tab={tab} perfil={perfil} guia={guia} />
+      {puede(perfil, "recepcion") && ["guia", "ingreso", "reps", "dashboard"].includes(tab) && <PorAvisar {...shared} />}
+      {tab === "versiones" && <Versiones {...shared} />}
       {tab === "guia" && <MiGuia {...shared} />}
       {tab === "dashboard" && <Dashboard {...shared} />}
       {tab === "ingreso" && <Ingreso key={turnoIngreso?.id || "nuevo"} {...shared} turno={turnoIngreso} />}
