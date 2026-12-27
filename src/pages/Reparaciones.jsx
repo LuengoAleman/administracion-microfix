@@ -128,7 +128,7 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
                     <span style={badgeStyle(st)}>{estadoTexto(r.estado)}</span>{r.irreparable&&r.estado!=="Sin solución"&&<span style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Irreparable</span>}{r.sin_reparacion&&<span title={r.motivo_cancelacion} style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Sin reparación</span>}
                     {op&&<span style={{fontSize:11,color:C.accent3,background:"rgba(123,97,255,.1)",padding:"2px 8px",borderRadius:20}}>👤 {op.nombre}</span>}
                   </div>
-                  <div style={{fontWeight:700,fontSize:15}}>{r.cliente_nombre||"—"}</div>
+                  <div style={{fontWeight:700,fontSize:15}}>{r.cliente_nombre||"—"}{r.gremio&&<span style={{color:C.warn,fontSize:12}}> · Gremio</span>}</div>
                   <div style={{fontSize:12,color:C.muted,marginTop:2}}>{r.marca} {r.modelo} · {r.tipo}</div>
                   {r.sin_reparacion&&<div style={{fontSize:12,color:"#ff8fa3",marginTop:4}}>Se lo llevó sin reparar: {r.motivo_cancelacion}</div>}
                   {r.descripcion&&<div style={{fontSize:12,color:C.muted,marginTop:4,fontStyle:"italic"}}>"{r.descripcion.slice(0,80)}{r.descripcion.length>80?"...":""}"</div>}

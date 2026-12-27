@@ -1,3 +1,4 @@
+import { Impresoras } from "../components/orden/Impresoras.jsx"
 import { useEffect, useState } from "react"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { celularInternacional, ROLES, textoAuth } from "../logic/acceso.js"
@@ -34,6 +35,7 @@ export function MiCuenta({ session, perfil, toast }) {
   return <div>
     <div style={{ marginBottom: 18 }}><div style={{ fontSize: 20, fontWeight: 800 }}>🔐 Mi cuenta</div><div style={{ fontSize: 12, color: C.muted }}>{user.email} · {ROLES[perfil.rol]}</div></div>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 16 }}>
+      <Caja titulo="Impresoras de este puesto"><Impresoras /></Caja>
       <Caja titulo="Verificación en dos pasos">
         <p style={texto}>Además de la contraseña, pide un código que cambia cada 30 segundos en tu celular. Aunque te roben la contraseña, no pueden entrar.</p>
         {factor && <><div style={{ color: C.accent, fontWeight: 700, marginBottom: 12 }}>✅ Activada</div><button style={dangerButtonStyle} onClick={quitar}>Quitar</button></>}

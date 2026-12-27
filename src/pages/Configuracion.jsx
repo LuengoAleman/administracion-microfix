@@ -1,3 +1,4 @@
+import { usa } from "../logic/versiones.js"
 import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useEffect, useState } from "react"
 import { ListaPrecios } from "../components/equipo/ListaPrecios.jsx"
@@ -40,7 +41,7 @@ function Servicio({ s, uid, setServicios, toast, onListo }) {
 }
 
 // Solo el gerente. La base también lo controla.
-export function Configuracion({ precios, setPrecios, reload, servicios, setServicios, uid, toast }) {
+export function Configuracion({ perfil, precios, setPrecios, reload, servicios, setServicios, uid, toast }) {
   const [abierto, setAbierto] = useState(null)
   const [a, setA] = useState(null)
   useEffect(() => { leerAgenda().then(({ data, error }) => { if (error) toast(textoError(error), "err"); setA(data || { puestos: 1, horario: {}, anticipacion_horas: 3, dias: 14, dias_cerrados: [], solo_registrados: true, minutos_espera: 60 }) }) }, [])
@@ -51,7 +52,7 @@ export function Configuracion({ precios, setPrecios, reload, servicios, setServi
     if ([...Object.values(a.horario).flat(), ...(a.franjas_envio || [])].some(([x, y]) => !x || !y || x >= y)) return toast("Revisá los horarios: la hora de cierre va después de la de apertura", "err")
     if ((a.guardias || []).some(g => !g.nombre.trim() || g.telefono.replace(/\D/g, "").length < 10)) return toast("Completá nombre y teléfono de cada guardia", "err")
     if (a.guardia_activa && !(a.guardias || []).some(g => g.telefono === a.guardia_telefono)) return toast("Marcá quién está de turno", "err")
-    const { data, error } = await guardarAgenda({ ...a, user_id: uid, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios", "guardia_precio", "guardia_salida"].map(k => [k, Number(a[k]) || 0])) })
+    const { data, error } = await guardarAgenda({ ...a, user_id: uid, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios", "guardia_precio", "guardia_salida", "gremio_descuento"].map(k => [k, Number(a[k]) || 0])) })
     if (error) return toast(textoError(error), "err"); setA(data); toast("Turnos guardados")
   }
   return <div style={{ maxWidth: 1000, margin: "0 auto" }}>
@@ -98,6 +99,7 @@ export function Configuracion({ precios, setPrecios, reload, servicios, setServi
       <label style={{ display: "block", margin: "14px 0" }}><input type="checkbox" checked={!!a.mp_activo} onChange={poner("mp_activo")} /> Cobrar con tarjeta de débito o crédito, por Mercado Pago (primero hay que conectar la cuenta)</label>
       <button style={primaryButtonStyle} onClick={guardar}>Guardar guardia</button>
     </div>}
+    {a && usa(perfil, "gremio") && <div style={{ ...cardStyle, marginBottom: 20 }}><b>🤝 Precio para el gremio</b><div style={{ display: "flex", gap: 12, alignItems: "end", flexWrap: "wrap", marginTop: 10 }}><FieldGroup label="Descuento sobre la lista (%)"><NumInput aria-label="Descuento gremio" value={a.gremio_descuento ?? 0} onChange={poner("gremio_descuento")} /></FieldGroup><button style={primaryButtonStyle} onClick={guardar}>Guardar</button></div><p style={{ fontSize: 13, color: C.muted, marginBottom: 0 }}>Se aplica solo al ingresar un equipo o confirmar un turno de un cliente marcado como gremio. Las órdenes ya cargadas no cambian.</p></div>}
     <DatosNegocio uid={uid} toast={toast} />
   </div>
 }

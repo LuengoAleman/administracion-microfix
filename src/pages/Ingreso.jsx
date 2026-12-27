@@ -19,7 +19,7 @@ import { subirFoto } from "../services/fotosService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { updateTurno } from "../services/turnosService.js"
 import { puede } from "../logic/acceso.js"
-import { precioLista } from "../logic/precios.js"
+import { conDescuento, precioLista } from "../logic/precios.js"
 import { notaEntrega } from "../logic/envios.js"
 import { MEDIOS } from "../logic/cierre.js"
 import { registrarCaja } from "../services/cajaService.js"
@@ -32,7 +32,7 @@ const grande = { ...inputStyle, fontSize: 16, padding: 12 }
 const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }
 
 // Ingreso guiado para la asistente: cliente, equipo, falla y orden lista.
-export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab }) {
+export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab, guia }) {
   const vacia = () => ({ ...EMPTY_REPARACION, fecha: today() })
   const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", turno_id: turno.id, marca: turno.marca || "", modelo: turno.modelo === SIN_MODELO ? "" : turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", notas: notaEntrega(turno.retiro), sena: turno.comprobante || turno.mp_pagado ? turno.sena : 0, precio_total: turno.precio_inicial || 0, precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "" } }
   const [medio, setMedio] = useState("Efectivo")
@@ -64,8 +64,11 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
     const d = busca.replace(/\D/g, ""), esNumero = d.length >= 6
     poner({ cliente_id: "", cliente_nombre: esNumero ? "" : busca.trim(), cliente_dni: esNumero && d.length <= 8 ? d : "", cliente_tel: d.length > 8 ? d : "", cliente_email: "" }); setNuevo(true)
   }
+  const pct = gremio && usa(perfil, "gremio") ? Number(guia?.gremio_descuento) || 0 : 0
   const lista = precioLista(precios, form.tipo, form.marca, form.modelo)
-  const conPrecio = (tipo, m) => { const n = precioLista(precios, tipo, m.marca, m.modelo)?.precio || servicios.find(x => x.activo && x.tipo === tipo)?.precio_inicial || 0; return { precio_mo: n, precio_total: n } }
+  const conPrecio = (tipo, m) => { const n = precioLista(precios, tipo, m.marca, m.modelo)?.precio || servicios.find(x => x.activo && x.tipo === tipo)?.precio_inicial || 0, x = conDescuento(n, pct); return { precio_mo: x, precio_total: x } }
+  // Si cambia el tipo de cliente con la falla ya elegida, se recalcula el precio
+  useEffect(() => { if (form.tipo && !hecha) poner(conPrecio(form.tipo, form)) }, [pct])
   const elegirModelo = m => poner({ marca: m.marca, modelo: m.modelo, ...(form.tipo ? conPrecio(form.tipo, m) : {}) })
   function elegirTipo(tipo) { const a = areaPorTipo(tipo); const s = servicios.find(x => x.activo && x.tipo === tipo); setExplicado(false)
     poner({ tipo, area: a, operario_id: elegirOperario(ops, reps, a) || "", condiciones: s?.condiciones || "", ...conPrecio(tipo, form) }) }
@@ -106,7 +109,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   if (hecha) return <div style={{ maxWidth: 760, margin: "0 auto" }}>
     <OrdenServicio r={hecha} toast={toast}><div style={{ fontSize: 13, color: "#a3a9bf", marginTop: 6 }}>Asignada a <b style={{ color: C.text }}>{ops.find(o => o.id === hecha.operario_id)?.nombre || "nadie todavía"}</b>{hecha.comprar && " · repuesto enviado a Compras"}</div></OrdenServicio>
     <button style={{ ...ghostButtonStyle, width: "100%", padding: 12, marginTop: 14 }} onClick={async () => { if (await cancelarOrden(hecha)) otra() }}>🚪 El cliente decidió no dejarlo</button>
-    <label style={{ display: "flex", gap: 10, border: `1px solid ${etiqueta ? C.accent : C.warn}`, borderRadius: 10, padding: 14, marginTop: 12, fontWeight: 700, cursor: "pointer" }}><input type="checkbox" checked={etiqueta} onChange={e => setEtiqueta(e.target.checked)} /> El equipo ya tiene pegada la etiqueta {hecha.nro_orden}</label>
+    <label style={{ display: "flex", gap: 10, border: `1px solid ${etiqueta ? C.accent : C.warn}`, borderRadius: 10, padding: 14, marginTop: 12, fontWeight: 700, cursor: "pointer" }}><input type="checkbox" checked={etiqueta} onChange={e => setEtiqueta(e.target.checked)} /> El equipo ya tiene su etiqueta {hecha.nro_orden}</label>
     <button style={{ ...primaryButtonStyle, width: "100%", padding: 14, fontSize: 16, marginTop: 8, opacity: etiqueta ? 1 : .5 }} disabled={!etiqueta} onClick={otraIgual}>➕ Otro equipo de {hecha.cliente_nombre}</button>
     <button style={{ ...ghostButtonStyle, color: C.text, width: "100%", padding: 14, fontSize: 16, marginTop: 8, opacity: etiqueta ? 1 : .5 }} disabled={!etiqueta} onClick={otra}>➕ Ingresar equipo de otro cliente</button>
   </div>
@@ -138,11 +141,11 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
 
       {paso === 1 && <>
         <div style={{ fontSize: 18, fontWeight: 800 }}>¿Qué equipo es?</div>
-        <p style={{ fontSize: 13, color: "#a3a9bf", margin: "4px 0 12px" }}>Sacale una foto de cada lado, sin funda, y marcá los daños delante del cliente.</p>
+        <p style={{ fontSize: 13, color: "#a3a9bf", margin: "4px 0 12px" }}>Sacale una foto de cada lado, sin funda, y marcá los daños delante del cliente. Con la del dorso buscamos el modelo.</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 14 }}>
           {Object.keys(CARA).map(c => <FotoConMarcas key={c} cara={c} valor={fotos[c]} onCambio={v => setFotos(x => ({ ...x, [c]: v }))} toast={toast} />)}
         </div>
-        {foto && <Reconocer foto={foto} reps={reps} modelo={form.modelo} onElegir={elegirModelo} />}
+        {foto && <Reconocer key={foto.size} foto={foto} reps={reps} modelo={form.modelo} onElegir={elegirModelo} />}
         {!(fotos.frente && fotos.dorso) && <div style={{ marginTop: 12 }}><FieldGroup label="¿No podés sacar las dos fotos?"><select aria-label="Motivo sin foto" value={sinFoto} onChange={e => setSinFoto(e.target.value)} style={grande}><option value="">Elegí el motivo para seguir</option><option>La cámara no funciona</option><option>El equipo vino desarmado</option><option>El cliente no quiso</option></select></FieldGroup></div>}
         <div style={{ marginTop: 14 }}><BuscadorModelo marca={form.marca} modelo={form.modelo === SIN_MODELO ? "" : form.modelo} onElegir={elegirModelo} /></div>
         <details style={{ marginTop: 10 }}><summary style={{ cursor: "pointer", color: C.accent }}>No sé qué modelo es</summary><ol style={{ lineHeight: 1.75, paddingLeft: 22 }}><li><b>Si enciende:</b> iPhone, en Configuración, General, Información. Android, en Ajustes, Acerca del teléfono.</li><li><b>Si no enciende:</b> mirá atrás, en letra chica, o en la bandeja del chip.</li><li><b>Con la foto del dorso:</b> usá el botón para buscar parecidos.</li><li>Preguntale al cliente si tiene la caja o la factura.</li></ol>
@@ -161,7 +164,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
           {TIPO_REP.map(t => <button key={t} aria-pressed={form.tipo === t} onClick={() => elegirTipo(t)} style={{ ...ghostButtonStyle, padding: 12, color: C.text, ...(form.tipo === t ? { borderColor: AREA[areaPorTipo(t)].color, background: C.surface2, fontWeight: 800 } : {}) }}>{t}</button>)}
         </div>
         <FieldGroup label="Lo que cuenta el cliente"><textarea {...campo("descripcion")} style={{ ...grande, minHeight: 80 }} placeholder="Se cayó, no carga, está rajado..." /></FieldGroup>
-        {form.tipo && <div style={{ marginTop: 12 }}>{form.precio_total > 0 && <div style={{ marginBottom: 12 }}><div style={{ fontWeight: 700, marginBottom: 6 }}>Valor para el cliente: <span style={{ color: C.accent }}>{fmtMoney(form.precio_total)}</span></div>{lista?.precio_mejor && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[["Compatible", lista.precio], ["Calidad superior", lista.precio_mejor]].map(([n, v]) => <button key={n} type="button" aria-pressed={form.precio_total === Number(v)} onClick={() => poner({ precio_mo: Number(v), precio_total: Number(v) })} style={{ ...ghostButtonStyle, color: C.text, ...(form.precio_total === Number(v) ? { borderColor: C.accent, background: C.surface2 } : {}) }}>{n}: {fmtMoney(v)}</button>)}</div>}</div>}<AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v => poner({ sin_repuesto: v })} />
+        {form.tipo && <div style={{ marginTop: 12 }}>{form.precio_total > 0 && <div style={{ marginBottom: 12 }}><div style={{ fontWeight: 700, marginBottom: 6 }}>Valor para el cliente: <span style={{ color: C.accent }}>{fmtMoney(form.precio_total)}</span>{pct > 0 && <span style={{ color: C.warn, fontSize: 13 }}> · Gremio, {pct}% menos</span>}</div>{lista?.precio_mejor && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[["Compatible", conDescuento(lista.precio, pct)], ["Calidad superior", conDescuento(lista.precio_mejor, pct)]].map(([n, v]) => <button key={n} type="button" aria-pressed={form.precio_total === Number(v)} onClick={() => poner({ precio_mo: Number(v), precio_total: Number(v) })} style={{ ...ghostButtonStyle, color: C.text, ...(form.precio_total === Number(v) ? { borderColor: C.accent, background: C.surface2 } : {}) }}>{n}: {fmtMoney(v)}</button>)}</div>}</div>}<AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v => poner({ sin_repuesto: v })} />
           <div style={grilla}>
             <FieldGroup label={`Lo repara · ${AREA[area].label}`}><select aria-label="Operario" value={form.operario_id || ""} onChange={e => poner({ operario_id: e.target.value })} style={grande}><option value="">Sin asignar</option>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre} ({carga(o)} en curso)</option>)}</select></FieldGroup>
             {!turno && puede(perfil, "caja") && <FieldGroup label="Seña ($)"><div style={{ display: "flex", gap: 6 }}><NumInput aria-label="Seña" value={form.sena} onChange={v => poner({ sena: v })} style={grande} />{Number(form.sena) > 0 && <select aria-label="Medio de la seña" value={medio} onChange={e => setMedio(e.target.value)} style={grande}>{MEDIOS.map(m => <option key={m}>{m}</option>)}</select>}</div></FieldGroup>}

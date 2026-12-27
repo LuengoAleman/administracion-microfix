@@ -17,3 +17,6 @@ const VENTA = {
 export const ventaDe = s => VENTA[s.tipo] || { icono: "🔧", problema: s.nombre, solucion: "", logro: "reparado", enUso: true, opciones: [], ejemplo: "Contanos qué le pasa" }
 // Placa y equipos mojados no tienen un tiempo fijo
 export const sinTiempoFijo = s => ["Placa / Componentes", "Limpieza química"].includes(s?.tipo)
+
+// Precio del gremio: el mismo redondeo que usa la base (gremio.sql)
+export const conDescuento = (precio, pct) => pct > 0 ? Math.round(Number(precio || 0) * (1 - pct / 100) / 100) * 100 : Number(precio) || 0

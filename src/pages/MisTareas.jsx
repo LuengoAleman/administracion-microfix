@@ -21,7 +21,7 @@ import { fmtMoney, fmtTurno } from "../utils/formatters.js"
 
 const area = { ...inputStyle, minHeight: 80, fontSize: 14 }
 
-function Ficha({ perfil, r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEstado, avisarCliente, toast, onCerrar, entregas, reload }) {
+function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEstado, avisarCliente, toast, onCerrar, entregas, reload }) {
   const [f, setF] = useState({ ...r })
   // Si cambió el repuesto por fuera del formulario (scrap, devolución), se actualiza acá
   useEffect(() => setF(x => ({ ...x, stock_id: r.stock_id, stock_descontado: r.stock_descontado, sin_repuesto: r.sin_repuesto, costo_pieza: r.costo_pieza })), [r.stock_id, r.stock_descontado, r.sin_repuesto])
@@ -88,6 +88,7 @@ function Ficha({ perfil, r, compra, reps, stock, guardarOrden, guardarCambios, c
         <FieldGroup label="Total al cliente ($)"><NumInput aria-label="Total al cliente" value={f.precio_total} onChange={v => poner({ precio_total: v })} style={{ borderColor: C.accent, color: C.accent, fontWeight: 800 }} /></FieldGroup>
       </div>
     </>}
+    {diag && r.gremio && Number(guia?.gremio_descuento) > 0 && <p style={{ color: C.warn, fontSize: 14 }}>Cliente del gremio: cargá el precio con {guia.gremio_descuento}% menos.{Number(f.precio_total) > 0 && ` Este total equivale a ${fmtMoney(Math.round(f.precio_total / (1 - guia.gremio_descuento / 100)))} de cliente final.`}</p>}
     {r.estado === "Presupuestado" && <p>Presupuesto: <b>{fmtMoney(r.precio_total)}</b> · {paso(r, compra).nota}</p>}
     {rep && compra && <p style={{ color: C.warn, fontWeight: 700 }}>{paso(r, compra).nota}</p>}
 
