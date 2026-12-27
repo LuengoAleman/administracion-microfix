@@ -4,6 +4,8 @@ import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { estadoTexto } from "../config/catalogs.js"
 import { PERMISOS, permisosDe, ROLES } from "../logic/acceso.js"
+import { avance, ladosDe, LADO, NIVELES } from "../logic/guia.js"
+import { guiaEquipo } from "../services/guiaService.js"
 import { invitar, listarEquipo, listarMovimientos, updateMiembro } from "../services/equipoService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { textoError } from "../utils/errores.js"
@@ -23,6 +25,7 @@ function resumen(m, reps) {
 export function Equipo({ ops, reps, toast }) {
   const [gente, setGente] = useState([])
   const [movs, setMovs] = useState([])
+  const [hechos, setHechos] = useState({})
   const [form, setForm] = useState(null)
   const [ocupado, setOcupado] = useState(false)
   async function cargar() {
@@ -30,7 +33,7 @@ export function Equipo({ ops, reps, toast }) {
     if (e.error || m.error) toast(textoError(e.error || m.error), "err")
     setGente(e.data || []); setMovs(m.data || [])
   }
-  useEffect(() => { cargar() }, [])
+  useEffect(() => { cargar(); guiaEquipo().then(({ data }) => setHechos(Object.fromEntries((data || []).map(x => [x.id, x.hechos])))) }, [])
   async function sumar(e) {
     e.preventDefault(); setOcupado(true)
     const { data, error } = await invitar(form)
@@ -73,6 +76,7 @@ export function Equipo({ ops, reps, toast }) {
           <select aria-label={`Operario de ${p.email}`} value={p.operario_id || ""} onChange={e => cambiar(p, { operario_id: e.target.value || null })} style={{ ...inputStyle, width: 170 }}>{opciones}</select>
           {principal ? <span style={{ fontSize: 12, color: C.accent, width: 110, textAlign: "center" }}>Principal</span>
             : <button style={{ ...(p.activo ? dangerButtonStyle : ghostButtonStyle), width: 110 }} onClick={() => (!p.activo || confirm(`¿Quitarle el acceso a ${p.nombre || p.email}? Se corta en el momento.`)) && cambiar(p, { activo: !p.activo })}>{p.activo ? "Dar de baja" : "Reactivar"}</button>}
+          {p.activo && hechos[p.id] && ladosDe(p).length > 0 && <div style={{ width: "100%", fontSize: 13, color: "#a3a9bf" }}>🎓 {!p.nivel_admin && !p.nivel_tecnico ? "Todavía no respondió las preguntas de inicio" : ladosDe(p).map(l => { const a = avance(p, { tecnico: p.nivel_tecnico, admin: p.nivel_admin, hechos: hechos[p.id] }, l); return `${LADO[l]}: ${NIVELES[a.nivel][0]}${a.siguiente ? ` (para acompañar: ${a.siguiente.titulo.toLowerCase()})` : ""}` }).join(" · ")}</div>}
           {p.rol !== "gerente" && p.activo && <details style={{ width: "100%" }}><summary style={{ cursor: "pointer", fontSize: 13, color: C.accent }}>Permisos ({permisosDe(p).length} de {Object.keys(PERMISOS).length}){p.permisos && " · a medida"}</summary>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(230px,1fr))", gap: 8, marginTop: 10 }}>{Object.entries(PERMISOS).map(([k, [nombre, detalle]]) => { const tiene = permisosDe(p).includes(k); return <label key={k} style={{ display: "flex", gap: 8, border: `1px solid ${tiene ? C.accent : C.border}`, borderRadius: 8, padding: 10, cursor: "pointer" }}><input type="checkbox" aria-label={`${nombre} para ${p.email}`} checked={tiene} disabled={ocupado} onChange={() => cambiar(p, { permisos: tiene ? permisosDe(p).filter(x => x !== k) : [...permisosDe(p), k] })} /><span><b style={{ fontSize: 13 }}>{nombre}</b><span style={{ display: "block", fontSize: 11, color: "#a3a9bf" }}>{detalle}</span></span></label> })}</div>
             {p.permisos && <button style={{ ...ghostButtonStyle, marginTop: 8, padding: "6px 12px", fontSize: 12 }} onClick={() => cambiar(p, { permisos: null })}>Volver a los permisos del rol</button>}

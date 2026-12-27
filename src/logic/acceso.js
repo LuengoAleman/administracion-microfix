@@ -18,7 +18,7 @@ export const puede = (perfil, permiso) => permisosDe(perfil).includes(permiso)
 
 const PESTANA = { ingreso: "recepcion", clients: "recepcion", reps: "recepcion", agenda: "turnos", compras: "compras", dashboard: "general", finanzas: "finanzas", ops: "administrar" }
 export function puedeVer(tab, perfil) {
-  if (tab === "cuenta" || tab === "stock") return true // el stock se ve; cambiarlo necesita permiso
+  if (tab === "cuenta" || tab === "stock" || tab === "guia") return true // el stock se ve; cambiarlo necesita permiso
   if (tab === "config" || tab === "equipo") return perfil.rol === "gerente"
   if (tab === "tareas") return !!perfil.operario_id || perfil.rol === "tecnico" || puede(perfil, "general")
   if (tab === "caja") return puede(perfil, "caja") || puede(perfil, "finanzas")

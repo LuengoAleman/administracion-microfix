@@ -22,6 +22,7 @@ export const CATS_STOCK = ["Pantallas", "Vidrios", "Baterías", "Conectores", "C
 export const CATS_GASTO = ["Repuesto", "Herramienta", "Insumo", "Alquiler", "Servicios", "Publicidad", "Repuesto dañado", "Otro"]
 
 export const TABS = [
+  { id: "guia", icon: "🎓", label: "Mi guía" },
   { id: "tareas", icon: "🛠️", label: "Mis tareas" },
   { id: "ingreso", icon: "➕", label: "Ingresar equipo" },
   { id: "agenda", icon: "📅", label: "Turnos" },

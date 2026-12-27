@@ -10,6 +10,11 @@ import { Configuracion } from "../../pages/Configuracion.jsx"
 import { Ingreso } from "../../pages/Ingreso.jsx"
 import { MisTareas } from "../../pages/MisTareas.jsx"
 import { useNavegacion } from "../../hooks/useNavegacion.js"
+import { useGuia } from "../../hooks/useGuia.js"
+import { ladosDe, nivelDe, tareasDe } from "../../logic/guia.js"
+import { MiGuia } from "../../pages/MiGuia.jsx"
+import { Analisis } from "../guia/Analisis.jsx"
+import { Ayuda } from "../guia/Ayuda.jsx"
 import { useToast } from "../../hooks/useToast.js"
 import { signOut } from "../../services/authService.js"
 import { C, dangerButtonStyle, ghostButtonStyle } from "../../styles/theme.js"
@@ -31,6 +36,15 @@ export function AdminApp({ session }) {
   const perfil = usePerfil()
   const [turnoIngreso, setTurnoIngreso] = useState(null)
   const { tab, abrir, volver, avisarAlSalir } = useNavegacion(inicioDe(perfil), () => setTurnoIngreso(null))
+  const { guia, cambiarNivel } = useGuia(tab, toast)
+  const [despues, setDespues] = useState(false)
+  const [verTodo, setVerTodo] = useState(false)
+  const lados = ladosDe(perfil)
+  const analizar = guia && !despues && lados.length > 0 && lados.every(l => !guia[l])
+  // En nivel inicial el menú muestra solo las pantallas de sus tareas; el resto queda a un toque
+  const simple = !!guia && lados.length > 0 && lados.every(l => nivelDe(guia, l) === 1) && perfil.rol !== "gerente"
+  const basicas = ["guia", "cuenta", tab, ...tareasDe(perfil).map(t => t.tab)]
+  const pestanas = TABS.filter(t => puedeVer(t.id, perfil)), visibles = simple && !verTodo ? pestanas.filter(t => basicas.includes(t.id)) : pestanas
   const setTab = t => { if (puedeVer(t, perfil)) abrir(t) }
   const ingresarTurno = t => { if (abrir("ingreso")) setTurnoIngreso(t) }
   // Los datos son del negocio, no de cada persona
@@ -40,7 +54,7 @@ export function AdminApp({ session }) {
   const { loading, errorCarga, ...sharedData } = data
   const acciones = useOrdenes({ ...sharedData, toast, asigna: puede(perfil, "recepcion") })
   const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion") })
-  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin }
+  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel }
   const repuestosAbiertos = sinCerrar(data.entregas).length
   const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar").length + data.registros.length
   const comprasAbiertas = data.compras.filter(c => c.estado !== "Recibido").length
@@ -53,13 +67,18 @@ export function AdminApp({ session }) {
         <div style={{ width: 32, height: 32, background: C.accent, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 13, color: C.bg }}>MX</div>
       </div>
       <nav style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, scrollbarWidth: "none" }}>
-        {TABS.filter(t => puedeVer(t.id, perfil)).map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
+        {visibles.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
+        {simple && pestanas.some(t => !basicas.includes(t.id)) && <button onClick={() => setVerTodo(!verTodo)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12 }}>{verTodo ? "Ver menos" : "Ver todo"}</button>}
       </nav>
       <button onClick={() => signOut()} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
     </header>
     <main style={{ padding: 20, maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
       {volver && <button onClick={volver} style={{ ...ghostButtonStyle, color: C.text, marginBottom: 14, padding: "9px 16px" }}>← Volver</button>}
       {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
+      {analizar && <Analisis perfil={perfil} onListo={async n => { await cambiarNivel(n); setTab("guia") }} onDespues={() => setDespues(true)} />}
+      {!analizar && <>
+      <Ayuda key={tab} tab={tab} perfil={perfil} guia={guia} />
+      {tab === "guia" && <MiGuia {...shared} />}
       {tab === "dashboard" && <Dashboard {...shared} />}
       {tab === "ingreso" && <Ingreso key={turnoIngreso?.id || "nuevo"} {...shared} turno={turnoIngreso} />}
       {tab === "caja" && <Caja {...shared} session={session} />}
@@ -74,6 +93,7 @@ export function AdminApp({ session }) {
       {tab === "equipo" && perfil.rol === "gerente" && <Equipo {...shared} />}
       {tab === "cuenta" && <MiCuenta {...shared} session={session} />}
       {tab === "finanzas" && puedeVer("finanzas", perfil) && <Finanzas {...shared} />}
+      </>}
     </main>
     <ToastContainer toasts={toasts} />
   </div>
