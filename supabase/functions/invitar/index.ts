@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
     const nombre = String(cuerpo.nombre ?? "").trim().slice(0, 80)
     const rol = String(cuerpo.rol ?? "")
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return responder(400, { error: "Revisá el correo." })
-    if (!["tecnico", "asistente", "stock", "administrador", "gerente"].includes(rol)) return responder(400, { error: "Elegí un rol." })
+    if (!["tecnico", "asistente", "stock", "mensajero", "administrador", "gerente"].includes(rol)) return responder(400, { error: "Elegí un rol." })
 
     // Taller nuevo: solo lo puede sumar el dueño de la herramienta
     const taller = String(cuerpo.taller ?? "").trim().slice(0, 80), slug = String(cuerpo.slug ?? "").trim()

@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { Logo } from "../common/Logo.jsx"
+import { Ayudante } from "../ayuda/Ayudante.jsx"
+import { Asistencia } from "../../pages/Asistencia.jsx"
+import { Envios } from "../../pages/Envios.jsx"
+import { porHacer, vieneAlLocal } from "../../logic/viajes.js"
 import { Campana, PedirPermiso } from "../avisos/Campana.jsx"
 import { BarraTrabajo } from "../tecnico/BarraTrabajo.jsx"
 import { useTrabajo } from "../../hooks/useTrabajo.js"
@@ -55,7 +59,7 @@ export function AdminApp({ session }) {
   const { tab: abierta, abrir, volver, avisarAlSalir } = useNavegacion(inicioDe(persona), () => setTurnoIngreso(null))
   const { guia, cambiarNivel, cambiarAyuda, recargarGuia } = useGuia(abierta, toast)
   // La versión elegida por el gerente define qué pantallas existen para todo el equipo
-  const perfil = { ...persona, modulos: guia?.modulos || undefined }
+  const perfil = { ...persona, user_id: session.user.id, modulos: guia?.modulos || undefined }
   const tab = puedeVer(abierta, perfil) ? abierta : inicioDe(perfil) || "guia"
   usarTaller(guia && !guia.principal ? guia.slug : "")
   const [despues, setDespues] = useState(false)
@@ -66,9 +70,12 @@ export function AdminApp({ session }) {
   const analizar = guia && !despues && lados.length > 0 && lados.every(l => !guia[l])
   // En nivel inicial el menú muestra solo las pantallas de sus tareas; el resto queda a un toque
   const simple = !!guia && lados.length > 0 && lados.every(l => nivelDe(guia, l) === 1) && perfil.rol !== "gerente"
-  const basicas = ["guia", "cuenta", tab, ...tareasDe(perfil).map(t => t.tab)]
+  const basicas = ["guia", "ayuda", "cuenta", ...(perfil.rol === "mensajero" ? ["envios"] : []), tab, ...tareasDe(perfil).map(t => t.tab)]
   const pestanas = TABS.filter(t => puedeVer(t.id, perfil)), visibles = simple && !verTodo ? pestanas.filter(t => basicas.includes(t.id)) : pestanas
-  const setTab = t => { if (puedeVer(t, perfil)) abrir(t) }
+  // Quien hace un viaje sin tener el permiso (técnico de guardia) lo ve en Mis tareas
+  const setTab = t => { const x = t === "envios" && !puedeVer(t, perfil) ? "tareas" : t; if (puedeVer(x, perfil)) abrir(x) }
+  const [pedidoAyuda, setPedidoAyuda] = useState("")
+  const abrirAyuda = t => { setPedidoAyuda(t); abrir("ayuda") }
   const ingresarTurno = t => { if (abrir("ingreso")) setTurnoIngreso(t) }
   // Los datos son del negocio, no de cada persona
   const uid = perfil.dueno_id
@@ -82,6 +89,7 @@ export function AdminApp({ session }) {
   const catalogos = useCatalogosTaller({ ...sharedData, toast })
   const repuestosAbiertos = sinCerrar(data.entregas).length
   const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar" && !t.guardia).length + data.registros.length
+  const viajes = data.viajes.filter(v => porHacer(v) || v.estado === "Objetado" || vieneAlLocal(v)).length
   const guardias = data.turnos.filter(t => t.guardia && ["A confirmar", "Confirmado"].includes(t.estado)).length
   const avisos = useAvisos({ toast, ir: setTab, reload: data.reload })
   // Quien toca un aviso con la app cerrada entra directo a esa pantalla
@@ -99,13 +107,13 @@ export function AdminApp({ session }) {
         <Logo empresa={negocio} alto={34} />{guia?.taller && !guia.principal && <b style={{ fontSize: 13 }}>{guia.taller}</b>}
       </div>
       <nav style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, scrollbarWidth: "none" }}>
-        {visibles.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "guardia" && guardias > 0 && <b style={{ marginLeft: 6, background: "#ff6b35", color: "#1d0a02", borderRadius: 20, padding: "1px 7px" }}>{guardias}</b>}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
+        {visibles.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "envios" && viajes > 0 && <b style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{viajes}</b>}{t.id === "guardia" && guardias > 0 && <b style={{ marginLeft: 6, background: "#ff6b35", color: "#1d0a02", borderRadius: 20, padding: "1px 7px" }}>{guardias}</b>}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
         {simple && pestanas.some(t => !basicas.includes(t.id)) && <button onClick={() => setVerTodo(!verTodo)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12 }}>{verTodo ? "Ver menos" : "Ver todo"}</button>}
       </nav>
       <Campana a={avisos} ir={setTab} toast={toast} />
       <button onClick={async () => { await soltarPush(); signOut() }} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
     </header>
-    <Catalogos.Provider value={catalogos}><main onKeyDown={alTeclear} style={{ padding: 20, maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
+    <Catalogos.Provider value={catalogos}><main onKeyDown={alTeclear} style={{ padding: "20px 20px 100px", maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
       {volver && <button onClick={volver} style={{ ...ghostButtonStyle, color: C.text, marginBottom: 14, padding: "9px 16px" }}>← Volver</button>}
       {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
       {analizar && <Analisis perfil={perfil} onListo={async n => { await cambiarNivel(n); setTab("guia") }} onDespues={() => setDespues(true)} />}
@@ -121,6 +129,8 @@ export function AdminApp({ session }) {
       {tab === "caja" && <Caja {...shared} session={session} />}
       {tab === "agenda" && <Agenda {...shared} />}
       {tab === "empresa" && perfil.rol === "gerente" && <MiEmpresa {...shared} />}
+      {tab === "envios" && <Envios {...shared} />}
+      {tab === "ayuda" && <Asistencia key={pedidoAyuda} {...shared} pedido={pedidoAyuda} />}
       {tab === "guardia" && <GuardiaPanel {...shared} />}
       {tab === "config" && perfil.rol === "gerente" && <Configuracion {...shared} />}
       {tab === "tareas" && <MisTareas {...shared} />}
@@ -134,6 +144,7 @@ export function AdminApp({ session }) {
       {tab === "finanzas" && puedeVer("finanzas", perfil) && <Finanzas {...shared} />}
       </>}
     </main></Catalogos.Provider>
+    {!analizar && <Ayudante {...{ consultas: data.consultas, perfil, reload: data.reload, toast }} ir={setTab} abrirAyuda={abrirAyuda} />}
     <ToastContainer toasts={toasts} />
   </div>
 }

@@ -1,5 +1,5 @@
 import { MODULO_DE, usa } from "./versiones.js"
-export const ROLES = { tecnico: "Técnico", asistente: "Asistente", stock: "Encargado de stock", administrador: "Administrador", gerente: "Gerente" }
+export const ROLES = { tecnico: "Técnico", asistente: "Asistente", stock: "Encargado de stock", mensajero: "Mensajero", administrador: "Administrador", gerente: "Gerente" }
 
 // Poderes que el gerente le da o le saca a cada persona. La base controla los mismos (supabase/permisos.sql).
 export const PERMISOS = {
@@ -10,10 +10,11 @@ export const PERMISOS = {
   caja: ["💵 Caja", "Cobrar y cerrar su propia caja"],
   general: ["⚡ Tablero general", "Ver el trabajo de todas las áreas"],
   finanzas: ["💰 Finanzas", "Ver ingresos, ganancias y gastos"],
+  envios: ["🛵 Envíos", "Retirar y entregar equipos, y buscar repuestos"],
   administrar: ["🗂️ Administrar", "Operarios y borrar registros"],
 }
 const TODOS = Object.keys(PERMISOS)
-export const PERMISOS_ROL = { gerente: TODOS, administrador: TODOS, asistente: ["recepcion", "turnos", "compras", "caja"], stock: ["compras", "stock"], tecnico: [] }
+export const PERMISOS_ROL = { gerente: TODOS, administrador: TODOS, asistente: ["recepcion", "turnos", "compras", "caja", "envios"], stock: ["compras", "stock"], mensajero: ["envios"], tecnico: [] }
 export const permisosDe = p => p.rol === "gerente" ? TODOS : p.permisos || PERMISOS_ROL[p.rol] || []
 export const puede = (perfil, permiso) => permisosDe(perfil).includes(permiso)
 
@@ -22,14 +23,15 @@ export function puedeVer(tab, perfil) {
   // El taller eligió no usar esa función
   if (MODULO_DE[tab] && !usa(perfil, MODULO_DE[tab])) return false
   if (tab === "versiones") return perfil.rol === "gerente"
-  if (tab === "cuenta" || tab === "stock" || tab === "guia") return true // el stock se ve; cambiarlo necesita permiso
+  if (tab === "cuenta" || tab === "stock" || tab === "guia" || tab === "ayuda") return true // el stock se ve; cambiarlo necesita permiso
   if (tab === "config" || tab === "equipo" || tab === "empresa") return perfil.rol === "gerente"
   if (tab === "tareas") return !!perfil.operario_id || perfil.rol === "tecnico" || puede(perfil, "general")
   if (tab === "caja") return puede(perfil, "caja") || puede(perfil, "finanzas")
+  if (tab === "envios") return puede(perfil, "envios") || puede(perfil, "turnos") || puede(perfil, "recepcion")
   return puede(perfil, PESTANA[tab])
 }
 // Pantalla con la que empieza cada uno
-export const inicioDe = perfil => ({ tecnico: ["tareas"], asistente: ["ingreso"], stock: ["compras"] }[perfil.rol] || []).concat("dashboard", "tareas", "ingreso", "agenda", "compras", "stock").find(t => puedeVer(t, perfil))
+export const inicioDe = perfil => ({ tecnico: ["tareas"], asistente: ["ingreso"], stock: ["compras"], mensajero: ["envios"] }[perfil.rol] || []).concat("dashboard", "tareas", "ingreso", "agenda", "compras", "stock").find(t => puedeVer(t, perfil))
 
 export function problemaClave(clave, repetida) {
   if (clave.length < 10) return "Usá al menos 10 caracteres."

@@ -9,7 +9,7 @@ import { FotosTurno } from "./FotosTurno.jsx"
 const STOCK = { hay: ["🟢 Hay repuesto", "#35d07f"], ultima: ["🟡 Última unidad", C.warn], comprar: ["🔴 Falta el repuesto", "#ff8fa3"], faltan_datos: ["❓ Confirmá el modelo con las fotos", C.warn] }
 const COMPRA = { Pendiente: "en la lista de Compras", Pedido: "ya pedido, en camino", "No se consigue": "no se consigue por ahora", Cancelada: "compra cancelada: no se consigue" }
 
-export function TarjetaTurno({ t, acciones: a, ops, reps, stock, compras, ingresarTurno, toast, breve, turnos = [], trabajos = [], tiempos = [] }) {
+export function TarjetaTurno({ t, acciones: a, ops, reps, stock, compras, ingresarTurno, setTab, toast, breve, turnos = [], trabajos = [], tiempos = [] }) {
   const [fotos, setFotos] = useState(false)
   const rep = repuestoTurno(t, stock, reps), st = STOCK[rep.estado], compra = compraDe(t, compras)
   const revisar = t.estado === "A confirmar", hoy = today()
@@ -24,7 +24,7 @@ export function TarjetaTurno({ t, acciones: a, ops, reps, stock, compras, ingres
     {t.comprobante && (revisar || !breve) && <button style={{ ...ghostButtonStyle, color: C.text }} onClick={() => a.comprobante(t)}>🧾 Ver comprobante</button>}
     {t.estado !== "Reservado" && (revisar || !breve) && <select aria-label="Técnico del turno" value={a.operarioDe(t)} onChange={e => { const v = e.target.value; a.elegirTecnico(t, v); if (!revisar) a.cambiar(t, { operario_id: v || null }, "Técnico cambiado") }} style={{ ...inputStyle, width: 230 }}><option value="">Sin asignar</option>{ops.map(o => cargaDe(o, { reps, turnos, trabajos, tiempos })).map(c => <option key={c.op.id} value={c.op.id}>{c.op.nombre} · {textoCarga(c)}</option>)}</select>}
     {revisar && <><button style={primaryButtonStyle} disabled={a.ocupado === t.id} onClick={() => a.confirmar(t)}>{t.guardia ? "El pago está bien" : t.sena > 0 && !t.mp_pagado ? "Confirmar seña y turno" : "Confirmar turno"}</button><button style={dangerButtonStyle} disabled={a.ocupado === t.id} onClick={() => a.rechazar(t)}>Rechazar</button></>}
-    {t.estado === "Confirmado" && <><button style={primaryButtonStyle} onClick={() => ingresarTurno(t)}>{t.retira_desde || t.guardia ? "Ya lo retiramos" : "Llegó"}</button>{!breve && !t.guardia && <button style={ghostButtonStyle} onClick={() => a.avisar(t, `Te recordamos tu turno: *${fmtTurno(t.inicio)}*`)}>📲 Recordar</button>}{!breve && diaDe(t.inicio) <= hoy && <button style={ghostButtonStyle} onClick={() => a.cambiar(t, { estado: "No vino" }, "Marcado como ausente")}>No vino</button>}</>}
+    {t.estado === "Confirmado" && <>{t.retira_desde || t.guardia ? <><button style={primaryButtonStyle} onClick={() => setTab("envios")}>📷 Retirar con fotos</button><button style={ghostButtonStyle} onClick={() => ingresarTurno(t)}>Cargar a mano</button></> : <button style={primaryButtonStyle} onClick={() => ingresarTurno(t)}>Llegó</button>}{!breve && !t.guardia && <button style={ghostButtonStyle} onClick={() => a.avisar(t, `Te recordamos tu turno: *${fmtTurno(t.inicio)}*`)}>📲 Recordar</button>}{!breve && diaDe(t.inicio) <= hoy && <button style={ghostButtonStyle} onClick={() => a.cambiar(t, { estado: "No vino" }, "Marcado como ausente")}>No vino</button>}</>}
     {(fotos || t.modelo === SIN_MODELO) && t.estado !== "Reservado" && <FotosTurno t={t} reps={reps} onModelo={m => a.ponerModelo(t, m)} toast={toast} />}
   </div>
 }

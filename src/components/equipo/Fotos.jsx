@@ -6,7 +6,7 @@ import { textoError } from "../../utils/errores.js"
 import { FotoConMarcas } from "./FotoConMarcas.jsx"
 import { MarcarFoto } from "./MarcarFoto.jsx"
 import { SacarFoto } from "./SacarFoto.jsx"
-const NOMBRE = { ingreso: "Ingreso", diagnostico: "Diagnóstico", final: "Final" }
+const NOMBRE = { ingreso: "Ingreso", diagnostico: "Diagnóstico", final: "Final", traslado: "Lugar de retiro", entrega: "Entrega" }
 const titulo = f => [NOMBRE[f.momento], CARA[f.cara]].filter(Boolean).join(" · ")
 export function Fotos({ rep, momento, toast }) {
   const [fotos, setFotos] = useState([])

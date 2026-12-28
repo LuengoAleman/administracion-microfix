@@ -19,7 +19,7 @@ import { diaDe, fmtDate, fmtTurno } from "../utils/formatters.js"
 const FILTROS = [["abiertas", "Abiertas", c => !["Recibido", "Cancelada"].includes(c.estado)], ["comprar", "Falta comprar", c => c.estado === "Pendiente"], ["camino", "En camino", c => c.estado === "Pedido"], ["no", "Sin conseguir", c => c.estado === "No se consigue"], ["historial", "Terminadas", c => ["Recibido", "Cancelada"].includes(c.estado)]]
 const th = { textAlign: "left", fontSize: 12, color: "#a3a9bf", fontWeight: 700, padding: "10px 12px", whiteSpace: "nowrap" }, td = { padding: "12px", verticalAlign: "top", borderTop: `1px solid ${C.border}`, fontSize: 14 }
 
-export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, perfil, turnos, pagos, entregas: repuestos, guia }) {
+export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, perfil, turnos, pagos, entregas: repuestos, guia, viajes = [] }) {
   const gestiona = puede(perfil, "compras"), gerente = perfil.rol === "gerente"
   const entregas = paraEntregar(reps)
   const [filtro, setFiltro] = useState("abiertas")
@@ -69,7 +69,7 @@ export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, 
           <td style={td}>{c.proveedor || "—"}</td><td style={{ ...td, whiteSpace: "nowrap" }}>{c.pedido_el ? fmtDate(diaDe(c.pedido_el)) : "—"}</td>
           <td style={{ ...td, whiteSpace: "nowrap" }}>{cerradas ? c.recibido_el ? fmtDate(diaDe(c.recibido_el)) : "—" : <span style={{ color: llega.color, fontWeight: llega.color ? 700 : 400 }}>{llega.texto}</span>}</td>
           {gestiona && !cerradas && <td style={{ ...td, textAlign: "right" }}><button aria-expanded={ver} aria-label={`Acciones de ${c.descripcion}`} style={{ ...(ver ? ghostButtonStyle : primaryButtonStyle), whiteSpace: "nowrap", padding: "8px 14px" }} onClick={() => setAbierta(ver ? null : c.id)}>{ver ? "Cerrar" : c.estado === "Pedido" ? "Recibir" : "Comprar"}</button></td>}
-        </tr>{ver && <tr style={{ background: C.surface2 }}><td colSpan={7} style={{ padding: "0 12px 12px" }}><AccionesCompra {...{ c, proveedores, gerente, cambiar, recibir, consultado }} reps={reps} taller={guia?.taller || "Microfix"} ocupada={ocupada === c.id} verProveedores={() => { setVerProv(true); window.scrollTo(0, 0) }} /></td></tr>}</Fragment>
+        </tr>{ver && <tr style={{ background: C.surface2 }}><td colSpan={7} style={{ padding: "0 12px 12px" }}><AccionesCompra {...{ c, reload, toast, viaje: viajes.find(v => v.compra_id === c.id && ["Pendiente", "En camino"].includes(v.estado)), proveedores, gerente, cambiar, recibir, consultado }} reps={reps} taller={guia?.taller || "Microfix"} ocupada={ocupada === c.id} verProveedores={() => { setVerProv(true); window.scrollTo(0, 0) }} /></td></tr>}</Fragment>
       })}</tbody></table></div>}
   </div>
 }

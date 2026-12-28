@@ -22,6 +22,8 @@ export function useAdminData(uid) {
   const [trabajos, setTrabajos] = useState([])
   const [avances, setAvances] = useState([])
   const [tiempos, setTiempos] = useState([])
+  const [viajes, setViajes] = useState([])
+  const [consultas, setConsultas] = useState([])
   const [modelosPropios, setModelos] = useState([])
   const [pagos, setPagos] = useState({})
   const [errorCarga, setErrorCarga] = useState("")
@@ -34,7 +36,7 @@ export function useAdminData(uid) {
     poner(res.reparaciones, setReps); poner(res.clientes, setClients); poner(res.operarios, setOps)
     poner(res.stock, setStock); poner(res.gastos, setGastos); poner(res.compras, setCompras)
     poner(res.servicios, setServicios); poner(res.turnos, setTurnos)
-    poner(res.precios, setPrecios); poner(res.tiposPropios, l => { usarTiposPropios(l); setTipos(l) }); poner(res.modelosPropios, setModelos); poner(res.trabajos, setTrabajos); poner(res.avances, setAvances); poner(res.tiempos, setTiempos); poner(res.registros, setRegistros); poner(res.arrepentimientos, setArrepentimientos); poner(res.entregas, setEntregas); poner(res.pagos, l => setPagos(Object.fromEntries(l.map(p => [p.reparacion_id, Number(p.pagado)]))))
+    poner(res.precios, setPrecios); poner(res.tiposPropios, l => { usarTiposPropios(l); setTipos(l) }); poner(res.modelosPropios, setModelos); poner(res.trabajos, setTrabajos); poner(res.avances, setAvances); poner(res.tiempos, setTiempos); poner(res.viajes, setViajes); poner(res.consultas, setConsultas); poner(res.registros, setRegistros); poner(res.arrepentimientos, setArrepentimientos); poner(res.entregas, setEntregas); poner(res.pagos, l => setPagos(Object.fromEntries(l.map(p => [p.reparacion_id, Number(p.pagado)]))))
     const error = Object.values(res).find(r => r.error)?.error
     setErrorCarga(error ? textoError(error) : "")
   }, [uid])
@@ -57,5 +59,5 @@ export function useAdminData(uid) {
 
   const stockLibre = useMemo(() => apartarParaTurnos(stock, turnos, compras), [stock, turnos, compras])
 
-  return { loading, reload, errorCarga, compras, setCompras, servicios, setServicios, turnos, setTurnos, entregas, pagos, tiposPropios, setTipos, modelosPropios, setModelos, trabajos, avances, tiempos, registros, arrepentimientos, precios, setPrecios, reps, setReps, clients, setClients, ops, setOps, stock: stockLibre, setStock, gastos, setGastos, ...suggestions }
+  return { loading, reload, errorCarga, compras, setCompras, servicios, setServicios, turnos, setTurnos, entregas, pagos, tiposPropios, setTipos, modelosPropios, setModelos, trabajos, avances, tiempos, viajes, consultas, registros, arrepentimientos, precios, setPrecios, reps, setReps, clients, setClients, ops, setOps, stock: stockLibre, setStock, gastos, setGastos, ...suggestions }
 }

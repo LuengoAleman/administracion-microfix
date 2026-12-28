@@ -31,7 +31,7 @@ export function recomendar({ personas = 1, equipos = 1, extras = [] }) {
   return { version, modulos: V4.filter(m => VERSIONES[version].modulos.includes(m) || extras.includes(m)) }
 }
 export const usa = (perfil, modulo) => !perfil?.modulos || perfil.modulos.includes(modulo)
-export const MODULO_DE = { tareas: "tareas", agenda: "turnos", guardia: "guardia", caja: "caja", equipo: "equipo", ops: "equipo", compras: "repuestos", stock: "repuestos", dashboard: "areas", finanzas: "finanzas" }
+export const MODULO_DE = { tareas: "tareas", agenda: "turnos", envios: "turnos", guardia: "guardia", caja: "caja", equipo: "equipo", ops: "equipo", compras: "repuestos", stock: "repuestos", dashboard: "areas", finanzas: "finanzas" }
 // Trabajo abierto que quedaría escondido al sacar un módulo. No se borra nada
 export function quedaPendiente(modulos, { compras = [], turnos = [], entregas = [] }) {
   const n = (l, t) => l.length ? `${t} (${l.length})` : ""

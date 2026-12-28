@@ -8,8 +8,13 @@ export async function subirFoto({ blob, negocio, reparacion_id, momento, cara = 
 }
 async function conLinks(filas) {
   if (!filas.length) return []
-  const { data } = await supabase.storage.from("equipos").createSignedUrls(filas.map(f => f.ruta), VENCE)
-  return filas.map((f, i) => ({ ...f, url: data?.[i]?.signedUrl })).filter(f => f.url)
+  // Las del mensajero están guardadas aparte
+  const links = {}
+  for (const d of ["equipos", "viajes"]) {
+    const rutas = filas.filter(f => (f.deposito || "equipos") === d).map(f => f.ruta)
+    if (rutas.length) (await supabase.storage.from(d).createSignedUrls(rutas, VENCE)).data?.forEach((x, i) => { links[rutas[i]] = x.signedUrl })
+  }
+  return filas.map(f => ({ ...f, url: links[f.ruta] })).filter(f => f.url)
 }
 export async function fotosDe(reparacion_id) {
   const { data, error } = await supabase.from("fotos").select("*").eq("reparacion_id", reparacion_id).order("created_at")

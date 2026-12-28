@@ -7,7 +7,7 @@ import { textoError } from "../../utils/errores.js"
 import { fmtFranja, waLink } from "../../utils/formatters.js"
 
 // Retiros y entregas juntos por franja, para salir una sola vez
-export function Recorrido({ turnos, setTurnos, reps, ingresarTurno, cambiarEstado, toast }) {
+export function Recorrido({ turnos, setTurnos, reps, ingresarTurno, cambiarEstado, toast, viajes = [], setTab }) {
   const [ocupado, setOcupado] = useState(null)
   const salidas = recorridos(turnos, reps)
   if (!salidas.length) return null
@@ -26,7 +26,7 @@ export function Recorrido({ turnos, setTurnos, reps, ingresarTurno, cambiarEstad
       {s.paradas.map(({ t, que, rep, lista }) => <div key={t.id + que} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderTop: `1px solid ${C.border}`, padding: "9px 0", marginTop: 8 }}>
         <div style={{ flex: 1, minWidth: 210 }}><b>{que === "retiro" ? "📤 Retirar" : "📥 Entregar"}</b> {t.marca} {t.modelo} · {t.cliente_nombre}<div style={{ fontSize: 13 }}><a href={mapa(leerEnvio(t.retiro).direccion)} target="_blank" rel="noreferrer" style={{ color: C.accent }}>{leerEnvio(t.retiro).direccion} ↗</a></div>
           {que === "entrega" && <div style={{ fontSize: 13, fontWeight: 700, color: lista ? "#35d07f" : C.warn }}>{lista ? "✓ Listo para llevar" : `Todavía no: ${rep ? estadoTexto(rep.estado) : "no ingresó"}`}</div>}</div>
-        {que === "retiro" ? <button style={primaryButtonStyle} onClick={() => ingresarTurno(t)}>Ya lo retiramos</button> : <>{lista && <button style={primaryButtonStyle} onClick={() => cambiarEstado(rep, "Entregado")}>Entregado</button>}<button style={ghostButtonStyle} disabled={ocupado === t.id} onClick={() => posponer(t)}>Pasar a la próxima</button></>}
+        {que === "retiro" ? <><button style={primaryButtonStyle} onClick={() => setTab("envios")}>📷 Retirar con fotos</button><button style={ghostButtonStyle} onClick={() => ingresarTurno(t)}>Cargar a mano</button></> : <>{viajes.some(v => v.turno_id === t.id && v.tipo === "entrega") ? <button style={primaryButtonStyle} onClick={() => setTab("envios")}>📷 Entregar con fotos</button> : lista && <button style={primaryButtonStyle} onClick={() => cambiarEstado(rep, "Listo para retirar")}>Pasárselo al mensajero</button>}<button style={ghostButtonStyle} disabled={ocupado === t.id} onClick={() => posponer(t)}>Pasar a la próxima</button></>}
       </div>)}
     </div>)}</section>
 }

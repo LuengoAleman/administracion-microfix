@@ -1,6 +1,7 @@
 import { compraAbierta } from "../logic/compras.js"
 import { useEffect, useState } from "react"
 import { usa } from "../logic/versiones.js"
+import { Envios } from "./Envios.jsx"
 import { Avance } from "../components/tecnico/Avance.jsx"
 import { DatoUrgente, ROJO, Urgente } from "../components/urgente/Urgente.jsx"
 import { ordenUrgente } from "../logic/urgencia.js"
@@ -140,6 +141,7 @@ export function MisTareas(props) {
       {puede(perfil, "general") && <select aria-label="Técnico" value={quien} onChange={e => { setQuien(e.target.value); setAbierta(null) }} style={{ ...inputStyle, width: 200 }}>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre}</option>)}</select>}
     </div>
     {quien && <section aria-label="Mi día" style={{ ...cardStyle, padding: 14, marginBottom: 16, display: "flex", gap: 22, flexWrap: "wrap" }}>{[["Trabajado hoy", duracion(dia.minutos)], ["Equipos", dia.equipos], ["Terminados", dia.terminados], ["Pedidos de ayuda", dia.trabas]].map(([t, v]) => <div key={t}><div style={{ fontSize: 13, color: "#a3a9bf" }}>{t}</div><b style={{ fontSize: 19 }}>{v}</b></div>)}</section>}
+    {!actual && <Envios {...props} soloMios />}
     {!quien && <Empty icon="🔗" text="Tu usuario no está vinculado a un operario. Pedíselo al gerente." />}
     {actual && <Ficha key={actual.id + actual.estado} {...props} r={actual} compra={compras.find(c => c.reparacion_id === actual.id && compraAbierta(c))} onCerrar={() => setAbierta(null)} />}
     {!actual && quien && <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.operario_id === quien)} reps={reps} reload={reload} toast={toast} />}

@@ -1,3 +1,4 @@
+import { TrasladoCliente } from "../components/viajes/TrasladoCliente.jsx"
 import { Logo, useEmpresa } from "../components/common/Logo.jsx"
 import { Condiciones } from "../components/common/Condiciones.jsx"
 import { useEffect, useState } from "react"
@@ -40,6 +41,7 @@ function OrdenCliente({ codigo }) {
     <div style={{ fontSize: 13, color: "#a3a9bf" }}>{o.nro_orden} · {o.equipo}</div>
     <div style={{ fontSize: 22, fontWeight: 800, margin: "8px 0 4px" }}>{icono} {titulo}</div>
     <div style={{ fontSize: 14 }}>{detalle}</div>
+    <TrasladoCliente codigo={codigo} onCambio={cargar} />
     {o.informe && <div style={{ marginTop: 14, padding: 12, background: C.surface2, borderRadius: 8, fontSize: 14, whiteSpace: "pre-wrap" }}><b>Informe del técnico</b><br />{o.informe}</div>}
     {o.total != null && !rechazado && <div style={{ marginTop: 14, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><span>Total{o.sena > 0 && ` (seña ${fmtMoney(o.sena)})`}</span><b style={{ fontSize: 26, color: C.accent }}>{fmtMoney(o.total)}</b></div>}
     {o.condiciones && <details style={{ marginTop: 14, fontSize: 13 }}><summary style={{ cursor: "pointer", fontWeight: 700 }}>Lo que tenés que saber</summary><Condiciones texto={o.condiciones} style={{ marginTop: 8 }} /></details>}

@@ -27,6 +27,7 @@ export const TABS = [
   { id: "tareas", icon: "🛠️", label: "Mis tareas" },
   { id: "ingreso", icon: "➕", label: "Ingresar equipo" },
   { id: "agenda", icon: "📅", label: "Turnos" },
+  { id: "envios", icon: "🛵", label: "Envíos" },
   { id: "guardia", icon: "🚨", label: "Guardia 24 h" },
   { id: "dashboard", icon: "⚡", label: "General" },
   { id: "reps", icon: "🔧", label: "Reparaciones" },
@@ -40,5 +41,6 @@ export const TABS = [
   { id: "empresa", icon: "🏢", label: "Mi empresa" },
   { id: "config", icon: "⚙️", label: "Precios y turnos" },
   { id: "equipo", icon: "🛡️", label: "Usuarios" },
+  { id: "ayuda", icon: "🙋", label: "Ayuda" },
   { id: "cuenta", icon: "🔐", label: "Mi cuenta" },
 ]

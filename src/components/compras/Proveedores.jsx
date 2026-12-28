@@ -7,7 +7,7 @@ import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryB
 import { textoError } from "../../utils/errores.js"
 import { BotonCerrar } from "../common/BotonCerrar.jsx"
 import { FieldGroup } from "../common/FieldGroup.jsx"
-const VACIO = { nombre: "", telefono: "", web: "", buscar: "", categorias: [], notas: "", activo: true }
+const VACIO = { nombre: "", telefono: "", web: "", buscar: "", direccion: "", categorias: [], notas: "", activo: true }
 // Los carga el gerente; quien compra los usa desde cada repuesto
 export function Proveedores({ proveedores, setProveedores, toast, onCerrar }) {
   const [f, setF] = useState(null)
@@ -22,7 +22,7 @@ export function Proveedores({ proveedores, setProveedores, toast, onCerrar }) {
     if (plantilla.error) return toast(plantilla.error, "err")
     if (!tel && !f.web?.trim() && !plantilla.buscar) return toast("Cargá al menos el WhatsApp o la página", "err")
     setOcupado(true)
-    const { data, error } = await guardarProveedor({ ...(f.id ? { id: f.id } : {}), nombre: f.nombre.trim(), telefono: tel || null, web: linkSeguro(f.web) || null, buscar: plantilla.buscar || null, categorias: f.categorias, notas: f.notas?.trim() || null, activo: f.activo })
+    const { data, error } = await guardarProveedor({ ...(f.id ? { id: f.id } : {}), nombre: f.nombre.trim(), telefono: tel || null, web: linkSeguro(f.web) || null, buscar: plantilla.buscar || null, categorias: f.categorias, direccion: f.direccion?.trim() || null, notas: f.notas?.trim() || null, activo: f.activo })
     setOcupado(false)
     if (error) return toast(error.code === "23505" ? "Ya hay un proveedor con ese nombre" : textoError(error), "err")
     setProveedores(l => [...l.filter(p => p.id !== data.id), data].sort((a, b) => a.nombre.localeCompare(b.nombre))); setF(null); toast("Proveedor guardado")
@@ -41,6 +41,7 @@ export function Proveedores({ proveedores, setProveedores, toast, onCerrar }) {
       <div style={{ marginTop: 12 }}><FieldGroup label="Que abra con el repuesto ya buscado (opcional)"><input aria-label="Búsqueda del proveedor" value={f.buscar || ""} onChange={e => poner({ buscar: e.target.value })} placeholder="Buscá «iphone 12» en su página y pegá acá la dirección que queda arriba" style={inputStyle} /></FieldGroup>
         {f.buscar && <div style={{ fontSize: 13, marginTop: 5, color: plantilla.error ? C.warn : C.accent }}>{plantilla.error || <>✓ Lista. <a href={linkRepuesto(plantilla, "modulo samsung a54")} target="_blank" rel="noreferrer" style={{ color: C.accent }}>Probala con «modulo samsung a54»</a></>}</div>}</div>
       <div style={{ margin: "12px 0" }}><div style={{ fontSize: 13, marginBottom: 6 }}>¿Qué le comprás? Si no marcás nada, aparece en todos.</div><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{CATS_STOCK.map(c => { const si = f.categorias.includes(c); return <button key={c} type="button" aria-pressed={si} onClick={() => poner({ categorias: si ? f.categorias.filter(x => x !== c) : [...f.categorias, c] })} style={{ ...ghostButtonStyle, padding: "8px 12px", color: si ? C.accent : C.text, borderColor: si ? C.accent : C.border }}>{si && "✓ "}{c}</button> })}</div></div>
+      <FieldGroup label="Dirección, para mandar al mensajero (opcional)"><input aria-label="Dirección del local" maxLength={200} value={f.direccion || ""} onChange={e => poner({ direccion: e.target.value })} style={{ ...inputStyle, marginBottom: 10 }} /></FieldGroup>
       <FieldGroup label="Notas"><input aria-label="Notas del proveedor" maxLength={300} value={f.notas || ""} onChange={e => poner({ notas: e.target.value })} placeholder="Envía en el día, pedir por Marcos..." style={inputStyle} /></FieldGroup>
       <label style={{ display: "flex", gap: 8, alignItems: "center", margin: "12px 0" }}><input type="checkbox" checked={f.activo} onChange={e => poner({ activo: e.target.checked })} /> Mostrarlo al comprar</label>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><button data-principal style={primaryButtonStyle} disabled={ocupado} onClick={guardar}>Guardar</button><button style={ghostButtonStyle} onClick={() => setF(null)}>Volver a la lista</button>{f.id && <button style={dangerButtonStyle} onClick={borrar}>Quitar</button>}</div></div>}

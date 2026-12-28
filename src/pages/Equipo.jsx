@@ -11,12 +11,12 @@ import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryB
 import { textoError } from "../utils/errores.js"
 
 const NUEVO = { nombre: "", email: "", rol: "tecnico", operario_id: "" }
-const TABLAS = { reparaciones: "Reparación", clientes: "Cliente", operarios: "Operario", stock: "Stock", gastos: "Gasto", compras: "Compra", precios: "Precio", registros: "Registro web", arrepentimientos: "Arrepentimiento", equipo: "Usuario", turnos: "Turno", servicios: "Servicio", entregas: "Repuesto", cobros: "Caja", cierres: "Cierre de caja" }
+const TABLAS = { reparaciones: "Reparación", clientes: "Cliente", operarios: "Operario", stock: "Stock", gastos: "Gasto", compras: "Compra", precios: "Precio", registros: "Registro web", arrepentimientos: "Arrepentimiento", equipo: "Usuario", turnos: "Turno", servicios: "Servicio", entregas: "Repuesto", cobros: "Caja", viajes: "Traslado", cierres: "Cierre de caja" }
 const OCULTOS = ["area_desde", "user_id", "creado_por", "cliente_id", "id"]
 function resumen(m, reps) {
   const d = m.detalle || {}
   const val = k => Array.isArray(d[k]) ? d[k][1] : d[k]
-  const nombre = (m.tabla === "reparaciones" && reps.find(r => r.id === m.registro_id)?.nro_orden) || val("nro_orden") || val("nombre") || val("concepto") || val("repuesto") || val("quien") || val("descripcion") || ""
+  const nombre = (m.tabla === "reparaciones" && reps.find(r => r.id === m.registro_id)?.nro_orden) || val("nro_orden") || val("nombre") || val("concepto") || val("repuesto") || val("quien") || val("equipo") || val("descripcion") || ""
   if (m.accion !== "Cambio") return nombre
   const cambios = Object.entries(d).filter(([k]) => !OCULTOS.includes(k)).slice(0, 4).map(([k, [a, b]]) => `${k.replace(/_/g, " ")}: ${(k === "estado" && m.tabla === "reparaciones" ? estadoTexto(a) : a) ?? "vacío"} → ${(k === "estado" && m.tabla === "reparaciones" ? estadoTexto(b) : b) ?? "vacío"}`)
   return [nombre, cambios.join(" · ")].filter(Boolean).join(" — ")
