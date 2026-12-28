@@ -10,7 +10,7 @@ import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "
 import { fmtMoney, waLink } from "../utils/formatters.js"
 import "../styles/global.css"
 
-const grande = { ...inputStyle, fontSize: 16, padding: 13 }, suave = "#a3a9bf", urgente = "#ff6b35"
+const grande = { ...inputStyle, fontSize: 16, padding: 13 }, suave = "var(--c-sub,#a3a9bf)", urgente = "var(--c-accent2,#ff6b35)"
 const boton = { ...primaryButtonStyle, width: "100%", padding: 16, fontSize: 17, background: urgente, color: "#1d0a02" }
 const YA = ["Apagalo y no lo prendas para probar", "No lo pongas a cargar", "Sacale la funda y la bandeja del chip", "Secalo por fuera con un trapo", "Nada de arroz ni secador de pelo"]
 const LIQUIDO = ["Agua de pileta", "Agua de mar", "Agua común", "Otra bebida"], CUANDO = ["Recién", "Hoy", "Hace más de un día"]

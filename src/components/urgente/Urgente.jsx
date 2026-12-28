@@ -5,7 +5,7 @@ import { leerAgenda } from "../../services/turnosService.js"
 import { C, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
 import { fmtMoney, fmtTurno } from "../../utils/formatters.js"
 import { FieldGroup } from "../common/FieldGroup.jsx"
-export const ROJO = "#ff5a36"
+export const ROJO = "var(--c-accent2,#ff5a36)"
 export const Urgente = ({ x }) => <span style={{ display: "inline-block", background: ROJO, color: "#1d0a02", borderRadius: 20, padding: "2px 10px", fontSize: 12, fontWeight: 800 }}>🔥 Urgente{x.urgente_hasta && ` · ${restante(x.urgente_hasta)}`}</span>
 const enHoras = h => new Date(Date.now() + h * 3600000)
 const aCampo = f => { const d = new Date(f); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }

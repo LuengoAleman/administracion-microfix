@@ -16,7 +16,7 @@ export function MarcarFoto({ src, alt, marcas = [], onCambio }) {
   const cambiar = (i, n) => onCambio(marcas.map((m, j) => j === i ? { ...m, nota: n } : m))
   const visibles = trazo ? [...marcas, armarMarca(trazo.a, trazo.b, tipo, nota)] : marcas
   return <div>
-    {onCambio && <><div style={{ fontSize: 13, color: "#a3a9bf", marginBottom: 6 }}>Elegí uno o varios daños y tocá la foto. Para una zona grande, arrastrá.</div>
+    {onCambio && <><div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", marginBottom: 6 }}>Elegí uno o varios daños y tocá la foto. Para una zona grande, arrastrá.</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>{Object.entries(TIPOS_MARCA).map(([t, color]) => <button key={t} type="button" aria-pressed={tipos.includes(t)} onClick={() => alternar(t)} style={{ ...ghostButtonStyle, padding: "8px 11px", color: tipos.includes(t) ? C.bg : color, borderColor: color, background: tipos.includes(t) ? color : "transparent", fontWeight: 700 }}>{t}</button>)}</div>
       {tipos.includes("Otro") && <input aria-label="Detalle del daño" value={detalle} maxLength={80} onChange={e => { setDetalle(e.target.value); setUsada(false) }} placeholder="¿Qué es? Escribilo y después tocá la foto" style={{ ...inputStyle, marginBottom: 8 }} />}
       <div style={{ fontSize: 13, marginBottom: 8 }}>Vas a marcar: <b style={{ color: colorMarca(tipo) }}>{tipo}{nota && ` (${nota})`}</b></div></>}

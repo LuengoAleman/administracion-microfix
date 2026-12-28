@@ -8,7 +8,7 @@ import { FieldGroup } from "../common/FieldGroup.jsx"
 import { BuscadorModelo, cargarModelos } from "../equipo/BuscadorModelo.jsx"
 
 const opcion = si => ({ ...ghostButtonStyle, padding: 12, fontSize: 15, color: C.text, ...(si ? { borderColor: C.accent, background: C.surface2, fontWeight: 800 } : {}) })
-const suave = "#a3a9bf"
+const suave = "var(--c-sub,#a3a9bf)"
 
 function FotoLado({ cara, blob, onFoto }) {
   const [error, setError] = useState(false)

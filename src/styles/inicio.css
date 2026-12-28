@@ -1,4 +1,4 @@
-.inicio { --turquesa: #00e5b4; --tinta: #06302a; --papel: #f1fcf8; --naranja: #ff6b35; background: var(--papel); color: var(--tinta); font-family: "Archivo Variable", "Segoe UI", sans-serif; font-size: 18px; line-height: 1.5; min-height: 100vh; padding-bottom: 72px; }
+.inicio { --turquesa: var(--w-marca,#00e5b4); --tinta: var(--w-tinta,#06302a); --papel: var(--w-papel,#f1fcf8); --naranja: var(--w-resalte,#ff6b35); background: var(--papel); color: var(--tinta); font-family: "Archivo Variable", "Segoe UI", sans-serif; font-size: 18px; line-height: 1.5; min-height: 100vh; padding-bottom: 72px; }
 .inicio h1, .inicio h2, .inicio .marca { font-stretch: 118%; font-weight: 800; letter-spacing: -.02em; line-height: 1.02; margin: 0; text-wrap: balance; }
 .inicio h2 { font-size: clamp(28px, 4.2vw, 46px); }
 .inicio p { margin: 0; max-width: 56ch; }
@@ -17,8 +17,8 @@
 .inicio .texto p { font-size: clamp(18px, 1.6vw, 23px); margin-top: 20px; max-width: 26ch; }
 .inicio .telefono { grid-area: tel; height: min(66vh, 560px); min-height: 420px; width: auto; display: block; }
 .telefono .cuerpo { fill: var(--tinta); }
-.telefono .interior { fill: #0d4a40; }
-.telefono .placa { fill: #0a3c34; stroke: #1d6a5c; stroke-width: 2; }
+.telefono .interior { fill: var(--w-interior,#0d4a40); }
+.telefono .placa { fill: var(--w-placa,#0a3c34); stroke: var(--w-linea,#1d6a5c); stroke-width: 2; }
 .telefono .pieza { cursor: pointer; }
 .telefono .relleno { fill: var(--papel); transition: fill .15s; }
 .telefono .linea { fill: none; stroke: var(--tinta); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
@@ -34,20 +34,20 @@
 .inicio .estado p { margin-top: 10px; }
 .inicio .estado form { display: flex; }
 .inicio .estado input { flex: 1; min-width: 0; font: inherit; font-size: 20px; padding: 18px; border: 0; background: #fff; color: var(--tinta); border-radius: 0; }
-.inicio .estado input::placeholder { color: #4d746c; }
+.inicio .estado input::placeholder { color: #5f6664; }
 .inicio .estado button { font: inherit; font-weight: 750; padding: 18px 26px; border: 0; background: var(--turquesa); color: var(--tinta); cursor: pointer; }
 .inicio .estado button:hover { background: #fff; }
 
 .inicio .pasos { padding: 88px clamp(18px, 5vw, 72px) 72px; }
 .inicio .pasos ol { list-style: none; counter-reset: paso; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
 .inicio .pasos li { counter-increment: paso; }
-.inicio .pasos li::before { content: counter(paso); display: block; font-stretch: 118%; font-weight: 800; font-size: 64px; line-height: 1; margin-bottom: 14px; color: #00a884; }
+.inicio .pasos li::before { content: counter(paso); display: block; font-stretch: 118%; font-weight: 800; font-size: 64px; line-height: 1; margin-bottom: 14px; color: var(--w-numero,#00a884); }
 .inicio .pasos b { display: block; font-size: 21px; line-height: 1.25; margin-bottom: 6px; }
 
 .inicio .envio { background: #fff; display: grid; grid-template-columns: 1.2fr 1fr; gap: 48px; align-items: center; padding: 72px clamp(18px, 5vw, 72px); }
 .inicio .envio p { margin: 16px 0 26px; }
 .inicio .boton { display: inline-block; background: var(--tinta); color: #fff; font-weight: 750; text-decoration: none; padding: 17px 26px; }
-.inicio .boton:hover { background: #0d4a40; }
+.inicio .boton:hover { background: var(--w-interior,#0d4a40); }
 .inicio .envio svg { width: 100%; height: auto; }
 .inicio .casa { fill: var(--turquesa); }
 .inicio .hueco { fill: none; stroke: var(--tinta); stroke-width: 5; }
@@ -57,7 +57,7 @@
 
 .inicio footer { background: var(--tinta); color: #fff; display: flex; justify-content: space-between; gap: 28px; flex-wrap: wrap; padding: 44px clamp(18px, 5vw, 72px); margin-bottom: -72px; padding-bottom: 104px; }
 .inicio footer div { display: flex; gap: 8px 26px; flex-wrap: wrap; align-items: baseline; }
-.inicio footer .equipo { color: #a9d5cb; }
+.inicio footer .equipo { color: var(--w-suave,#a9d5cb); }
 .inicio .flotante { position: fixed; right: 18px; bottom: 18px; background: #25d366; color: #04220f; font-weight: 750; text-decoration: none; padding: 12px 18px; font-size: 16px; border-radius: 99px; box-shadow: 0 2px 0 #04220f; }
 
 @media (max-width: 1000px) {

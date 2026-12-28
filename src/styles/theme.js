@@ -1,15 +1,17 @@
+// Los colores salen del tema del taller (logic/tema.js). Acá queda el de fábrica
 export const C = {
-  bg: "#0b0e14",
-  surface: "#161a22",
-  surface2: "#1c2030",
-  border: "#252b3b",
-  accent: "#00e5b4",
-  accent2: "#ff6b35",
-  accent3: "#7b61ff",
+  bg: "var(--c-bg,#0b0e14)",
+  surface: "var(--c-surface,#161a22)",
+  surface2: "var(--c-surface2,#1c2030)",
+  border: "var(--c-border,#252b3b)",
+  accent: "var(--c-accent,#00e5b4)",
+  accent2: "var(--c-accent2,#ff6b35)",
+  accent3: "var(--c-accent3,#a58bff)",
   text: "#e8ecf4",
-  muted: "#7a8099",
+  muted: "var(--c-muted,#7a8099)",
   danger: "#ff4d6d",
-  warn: "#ffb347",
+  warn: "var(--c-warn,#ffb347)",
+  sub: "var(--c-sub,#a3a9bf)",
 }
 
 export const inputStyle = {

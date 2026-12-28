@@ -13,7 +13,7 @@ export function Impresoras({ valor, onCambio }) {
   const poner = (parte, c) => { const n = guardarImpresoras({ ...v, [parte]: { ...v[parte], ...c } }); setV(n); onCambio?.(n) }
   const c = v.comprobante, e = v.etiqueta, p = PLANCHAS[e.plancha]
   return <div>
-    <p style={{ fontSize: 13, color: "#a3a9bf", marginTop: 0 }}>Se recuerda en este equipo. Cuando se abra la ventana de imprimir, elegí tu impresora: el navegador la recuerda para la próxima.</p>
+    <p style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", marginTop: 0 }}>Se recuerda en este equipo. Cuando se abra la ventana de imprimir, elegí tu impresora: el navegador la recuerda para la próxima.</p>
     <b>Comprobante para el cliente</b>
     <div style={{ ...grilla, margin: "8px 0 18px" }}><Sel nombre="Tipo de impresora" valor={c.tipo} opciones={Object.entries(TIPOS)} onChange={tipo => poner("comprobante", { tipo })} />
       {c.tipo === "termica" && <Sel nombre="Ancho del rollo" valor={otro ? "otro" : c.ancho} opciones={[[58, "58 mm"], [80, "80 mm"], ["otro", "Otro ancho"]]} onChange={x => { setOtro(x === "otro"); if (x !== "otro") poner("comprobante", { ancho: x }) }} />}
@@ -25,6 +25,6 @@ export function Impresoras({ valor, onCambio }) {
       {e.tipo === "rollo" && medida && <><Num nombre="Ancho de etiqueta (mm)" valor={e.ancho} onChange={ancho => poner("etiqueta", { ancho })} /><Num nombre="Alto de etiqueta (mm)" valor={e.alto} onChange={alto => poner("etiqueta", { alto })} /></>}
       {e.tipo === "hoja" && <Sel nombre="Hoja de etiquetas" valor={e.plancha} opciones={Object.entries(PLANCHAS).map(([k, x]) => [k, x.nombre])} onChange={plancha => poner("etiqueta", { plancha, lugar: 0 })} />}</div>
     {e.tipo === "hoja" && <div style={{ marginTop: 12 }}><div style={{ fontSize: 13, marginBottom: 6 }}>Tocá la primera etiqueta libre de la hoja. Avanza sola con cada impresión.</div><div style={{ display: "grid", gridTemplateColumns: `repeat(${p.cols},46px)`, gap: 4 }}>{Array.from({ length: p.cols * p.filas }, (_, i) => <button key={i} type="button" aria-label={`Etiqueta ${i + 1}`} aria-pressed={i === e.lugar} onClick={() => poner("etiqueta", { lugar: i })} style={{ ...ghostButtonStyle, padding: 4, height: 24, fontSize: 11, opacity: i < e.lugar ? .35 : 1, ...(i === e.lugar ? { background: C.accent, color: C.bg } : { color: C.text }) }}>{i + 1}</button>)}</div></div>}
-    {e.tipo === "rollo" && <p style={{ fontSize: 13, color: "#a3a9bf" }}>En la ventana de imprimir, elegí el mismo tamaño de papel y sin márgenes.</p>}
+    {e.tipo === "rollo" && <p style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)" }}>En la ventana de imprimir, elegí el mismo tamaño de papel y sin márgenes.</p>}
   </div>
 }

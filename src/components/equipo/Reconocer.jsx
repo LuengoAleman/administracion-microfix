@@ -24,7 +24,7 @@ function Lens({ foto, texto = "Buscá equipos parecidos con esta foto:" }) {
       setPaso("Descargamos la foto. En Google tocá el ícono de la cámara y subila. Después volvé acá y escribí el modelo.")
     }
   }
-  return <div style={{ marginTop: 10, color: "#a3a9bf", fontSize: 13 }}>{texto} <button type="button" onClick={buscar} style={{ ...ghostButtonStyle, color: C.text, marginLeft: 6 }}>🔎 Buscar con Google Lens</button>{paso && <div role="status" style={{ marginTop: 8, color: C.accent }}>{paso}</div>}</div>
+  return <div style={{ marginTop: 10, color: "var(--c-sub,#a3a9bf)", fontSize: 13 }}>{texto} <button type="button" onClick={buscar} style={{ ...ghostButtonStyle, color: C.text, marginLeft: 6 }}>🔎 Buscar con Google Lens</button>{paso && <div role="status" style={{ marginTop: 8, color: C.accent }}>{paso}</div>}</div>
 }
 
 // Propone modelos a partir de la foto trasera. Siempre confirma la persona.
@@ -47,15 +47,15 @@ export function Reconocer({ foto, reps, modelo, onElegir }) {
   if (estado.paso === "error") return <div role="status" style={{ padding: "8px 0" }}>{estado.texto && <div style={{ color: C.warn, fontSize: 13, marginBottom: 8 }}>{estado.texto}</div>}<Lens foto={foto} /></div>
   if (!estado.candidatos.length) return <div role="status" style={{ color: C.warn, fontSize: 13, padding: "8px 0" }}>No se distingue el equipo. Probá con más luz, sin funda, o buscá el modelo abajo.<Lens foto={foto} /></div>
   return <div style={{ margin: "10px 0" }}>
-    <div style={{ fontSize: 12, color: "#a3a9bf", marginBottom: 8 }}>¿Cuál es? El porcentaje es una estimación.{estado.texto_visible && ` Texto leído: ${estado.texto_visible.slice(0, 80)}`}</div>
+    <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginBottom: 8 }}>¿Cuál es? El porcentaje es una estimación.{estado.texto_visible && ` Texto leído: ${estado.texto_visible.slice(0, 80)}`}</div>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 10 }}>
       {estado.candidatos.map(c => {
         const elegido = modelo && mismoModelo(modelo, c.modelo)
-        const color = c.coincidencia >= 75 ? "#35d07f" : c.coincidencia >= 40 ? C.warn : "#a3a9bf"
+        const color = c.coincidencia >= 75 ? "#35d07f" : c.coincidencia >= 40 ? C.warn : "var(--c-sub,#a3a9bf)"
         return <div key={c.marca + c.modelo} style={{ border: `2px solid ${elegido ? C.accent : C.border}`, borderRadius: 10, padding: 10, background: C.surface2 }}>
           {c.ref ? <img src={c.ref} alt={`Referencia de ${c.modelo}`} style={{ width: "100%", height: 120, objectFit: "contain", background: "#000", borderRadius: 6 }} /> : <a href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${c.marca} ${c.modelo} back`)}`} target="_blank" rel="noreferrer" style={{ display: "flex", height: 120, alignItems: "center", justifyContent: "center", border: `1px dashed ${C.border}`, borderRadius: 6, color: C.accent, fontSize: 12 }}>Ver imágenes ↗</a>}
           <div style={{ display: "flex", justifyContent: "space-between", gap: 6, marginTop: 8 }}><b>{c.marca} {c.modelo}</b><b style={{ color }}>{c.coincidencia}%</b></div>
-          <div style={{ fontSize: 11, color: "#a3a9bf", margin: "4px 0 8px" }}>{c.motivo}</div>
+          <div style={{ fontSize: 11, color: "var(--c-sub,#a3a9bf)", margin: "4px 0 8px" }}>{c.motivo}</div>
           <button type="button" style={{ ...ghostButtonStyle, width: "100%", color: C.accent, borderColor: C.accent }} onClick={() => onElegir({ marca: c.marca, modelo: c.modelo })}>{elegido ? "✓ Elegido" : "Es este"}</button>
         </div>
       })}

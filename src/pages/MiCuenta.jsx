@@ -5,7 +5,7 @@ import { celularInternacional, ROLES, textoAuth } from "../logic/acceso.js"
 import { agregarCelular, cambiarCorreo, cerrarTodas, confirmarCelular, empezarSegundoPaso, listarFactores, pedirCorreo, quitarSegundoPaso, RECUPERAR_POR_CELULAR, verificarSegundoPaso } from "../services/authService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 
-const texto = { fontSize: 13, color: "#a3a9bf", margin: "6px 0 14px", lineHeight: 1.5 }
+const texto = { fontSize: 13, color: "var(--c-sub,#a3a9bf)", margin: "6px 0 14px", lineHeight: 1.5 }
 const Caja = ({ titulo, children }) => <section style={cardStyle}><div style={{ fontWeight: 800, fontSize: 15 }}>{titulo}</div>{children}</section>
 
 export function MiCuenta({ session, perfil, toast }) {
@@ -43,7 +43,7 @@ export function MiCuenta({ session, perfil, toast }) {
         {alta && <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ fontSize: 13 }}>1. Escaneá este código con Google Authenticator.</div>
           <img src={alta.totp.qr_code} alt="Código QR para la app de verificación" style={{ width: 180, background: "#fff", padding: 8, borderRadius: 8 }} />
-          <div style={{ fontSize: 12, color: "#a3a9bf", wordBreak: "break-all" }}>¿No podés escanear? Cargá esta clave: <b data-secreto>{alta.totp.secret}</b></div>
+          <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", wordBreak: "break-all" }}>¿No podés escanear? Cargá esta clave: <b data-secreto>{alta.totp.secret}</b></div>
           <div style={{ fontSize: 13 }}>2. Escribí el código que te muestra.</div>
           <input aria-label="Código de la app" inputMode="numeric" maxLength={6} value={codigo} onChange={e => setCodigo(e.target.value)} style={inputStyle} />
           <button style={primaryButtonStyle} onClick={confirmar}>Confirmar</button>

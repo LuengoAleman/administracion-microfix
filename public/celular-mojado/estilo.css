@@ -1,4 +1,4 @@
-:root { --menta: #00e5b4; --bosque: #0b3b33; --tinta: #06231e; --naranja: #ff6b35; }
+:root { --menta: #ff7a00; --bosque: #141414; --tinta: #141414; --naranja: #ffd84d; }
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: var(--tinta); font: 18px/1.6 system-ui, "Segoe UI", sans-serif; }
 header, main > section, footer { padding: 28px clamp(18px, 5vw, 72px); }
@@ -18,6 +18,6 @@ dd { margin: 4px 0 0; }
 footer { background: var(--bosque); color: #fff; }
 footer a { color: #fff; margin-right: 18px; }
 table { border-collapse: collapse; width: 100%; max-width: 560px; }
-th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid #c9ddd8; font-weight: 400; }
+th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid #d8d8d8; font-weight: 400; }
 th { font-weight: 700; }
 th small { display: block; font-weight: 400; }

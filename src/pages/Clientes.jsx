@@ -68,7 +68,7 @@ export function Clientes({clients,setClients,reps,toast,uid,admin,perfil,guia,fo
           return(
             <div key={c.id} style={cardStyle}>
               <div style={{display:"flex",alignItems:"flex-start",gap:12,flexWrap:"wrap"}}>
-                <div style={{width:44,height:44,background:"rgba(0,229,180,.12)",borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:800,color:C.accent,flexShrink:0}}>{c.nombre?.[0]?.toUpperCase()||"?"}</div>
+                <div style={{width:44,height:44,background:"color-mix(in srgb, var(--c-accent,#00e5b4) 14%, transparent)",borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:800,color:C.accent,flexShrink:0}}>{c.nombre?.[0]?.toUpperCase()||"?"}</div>
                 <div style={{flex:1,minWidth:150}}>
                   <div style={{fontWeight:800,fontSize:15}}>{c.nombre}{conGremio&&c.tipo==="gremio"&&<span style={{color:C.warn,fontSize:12}}> · Gremio</span>}</div>
                   <div style={{fontSize:12,color:C.muted,marginTop:2}}>{c.telefono&&<span>📱 {c.telefono}  </span>}{c.email&&<span>📧 {c.email}</span>}</div>

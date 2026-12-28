@@ -18,10 +18,10 @@ export function armarMarca(a, b, tipo, nota = "") {
   const x = acotar(toque ? a.x - W / 2 : Math.min(a.x, b.x), 0, 1 - W), y = acotar(toque ? a.y - H / 2 : Math.min(a.y, b.y), 0, 1 - H)
   return Object.fromEntries(Object.entries({ x, y, w: W, h: H }).map(([k, v]) => [k, Math.round(v * 1000) / 1000]).concat([["tipo", tipo], ["nota", nota]]))
 }
-const una = m => { const t = m.tipo.split(" + "), nota = m.nota?.trim(), con = nota ? t.filter(x => x !== "Otro") : t; return con.length && nota ? `${con.join(" + ")}: ${nota}` : nota || con.join(" + ") }
+export const textoMarca = m => { const t = m.tipo.split(" + "), nota = m.nota?.trim(), con = nota ? t.filter(x => x !== "Otro") : t; return con.length && nota ? `${con.join(" + ")}: ${nota}` : nota || con.join(" + ") }
 export const CARA = { frente: "Frente", dorso: "Dorso" }
 // Texto para la orden impresa y el PDF
 export const resumenMarcas = fotos => ["frente", "dorso"].map(c => {
   const l = fotos.filter(f => f.cara === c && (!f.momento || f.momento === "ingreso")).flatMap(f => f.marcas || [])
-  return l.length ? `${CARA[c]}: ${l.map(una).join(", ")}` : ""
+  return l.length ? `${CARA[c]}: ${l.map(textoMarca).join(", ")}` : ""
 }).filter(Boolean).join(". ")

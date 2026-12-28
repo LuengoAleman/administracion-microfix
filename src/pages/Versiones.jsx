@@ -6,7 +6,7 @@ import { elegirVersion, listarTalleres } from "../services/versionesService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { textoError } from "../utils/errores.js"
 
-const suave = "#a3a9bf"
+const suave = "var(--c-sub,#a3a9bf)"
 function Preguntas({ onListo, onCerrar }) {
   const [i, setI] = useState(0), [r, setR] = useState({ extras: [] }), p = PREGUNTAS[i]
   const seguir = n => { setR(n); if (i + 1 < PREGUNTAS.length) setI(i + 1); else onListo(recomendar(n)) }

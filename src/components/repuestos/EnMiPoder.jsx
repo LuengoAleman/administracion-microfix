@@ -22,7 +22,7 @@ export function EnMiPoder({ entregas, reps, reload, toast, titulo = "📦 Repues
   return <section style={{ ...cardStyle, padding: 14, marginBottom: 16, borderColor: alerta ? C.danger : C.warn }}>
     <div style={{ fontWeight: 800, marginBottom: 6 }}>{alerta && "⚠️ "}{titulo} ({entregas.length})</div>
     {entregas.map(e => { const d = diasDesde(e.created_at); return <div key={e.id} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", borderTop: `1px solid ${C.border}`, padding: "8px 0" }}>
-      <div style={{ flex: 1, minWidth: 180 }}><b>{e.repuesto}</b><div style={{ fontSize: 12, color: demorado(e) ? "#ff8fa3" : "#a3a9bf" }}>{reps.find(r => r.id === e.reparacion_id)?.nro_orden || "Sin orden"} · {d ? `hace ${d} día${d > 1 ? "s" : ""}` : "hoy"}</div></div>
+      <div style={{ flex: 1, minWidth: 180 }}><b>{e.repuesto}</b><div style={{ fontSize: 12, color: demorado(e) ? "#ff8fa3" : "var(--c-sub,#a3a9bf)" }}>{reps.find(r => r.id === e.reparacion_id)?.nro_orden || "Sin orden"} · {d ? `hace ${d} día${d > 1 ? "s" : ""}` : "hoy"}</div></div>
       {e.estado === "A devolver" ? <b style={{ color: C.warn, fontSize: 13 }}>↩️ Llevalo a recepción</b>
         : <><button style={primaryButtonStyle} disabled={ocupado} onClick={() => cerrar(e, true)}>✅ Lo usé</button><button style={{ ...ghostButtonStyle, color: C.text }} disabled={ocupado} onClick={() => cerrar(e, false)}>↩️ Lo devuelvo</button></>}
     </div> })}

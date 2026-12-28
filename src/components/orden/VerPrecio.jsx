@@ -4,7 +4,7 @@ import { misOrdenes } from "../../services/consultaService.js"
 import { C, cardStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
 import { fmtMoney, waLink } from "../../utils/formatters.js"
 
-const suave = "#a3a9bf"
+const suave = "var(--c-sub,#a3a9bf)"
 const grande = { ...inputStyle, fontSize: 16, padding: 13 }
 export function textoPrecio(o) {
   if (o.sin_reparacion) return ["Sin costo", "Lo retiraste sin reparar."]

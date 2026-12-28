@@ -13,6 +13,7 @@ import { soltarPush } from "../../services/avisosService.js"
 import { GuardiaPanel } from "../../pages/GuardiaPanel.jsx"
 import { compraAbierta } from "../../logic/compras.js"
 import { MiEmpresa } from "../../pages/MiEmpresa.jsx"
+import { aplicarTema } from "../../utils/tema.js"
 import { leerNegocio } from "../../services/negocioService.js"
 import { TABS } from "../../config/catalogs.js"
 import { useAdminData } from "../../hooks/useAdminData.js"
@@ -65,7 +66,8 @@ export function AdminApp({ session }) {
   usarTaller(guia && !guia.principal ? guia.slug : "")
   const [despues, setDespues] = useState(false)
   const [negocio, setNegocio] = useState(null)
-  useEffect(() => { leerNegocio().then(({ data }) => data && setNegocio(data)) }, [])
+  useEffect(() => { leerNegocio().then(({ data, error }) => { if (data) setNegocio(data); else if (!error) aplicarTema(null, "panel") }) }, [])
+  useEffect(() => { if (negocio) aplicarTema(negocio.tema, "panel") }, [negocio?.tema])
   const [verTodo, setVerTodo] = useState(false)
   const lados = ladosDe(perfil)
   const analizar = guia && !despues && lados.length > 0 && lados.every(l => !guia[l])
@@ -111,7 +113,7 @@ export function AdminApp({ session }) {
         <Logo empresa={negocio} alto={34} />{guia?.taller && !guia.principal && <b style={{ fontSize: 13 }}>{guia.taller}</b>}
       </div>
       <nav style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, scrollbarWidth: "none" }}>
-        {visibles.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "ayuda" && porRevisar > 0 && <b title="Para revisar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{porRevisar}</b>}{t.id === "envios" && viajes > 0 && <b style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{viajes}</b>}{t.id === "guardia" && guardias > 0 && <b style={{ marginLeft: 6, background: "#ff6b35", color: "#1d0a02", borderRadius: 20, padding: "1px 7px" }}>{guardias}</b>}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
+        {visibles.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "ayuda" && porRevisar > 0 && <b title="Para revisar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{porRevisar}</b>}{t.id === "envios" && viajes > 0 && <b style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{viajes}</b>}{t.id === "guardia" && guardias > 0 && <b style={{ marginLeft: 6, background: "var(--c-accent2,#ff6b35)", color: "#1d0a02", borderRadius: 20, padding: "1px 7px" }}>{guardias}</b>}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
         {simple && pestanas.some(t => !basicas.includes(t.id)) && <button onClick={() => setVerTodo(!verTodo)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12 }}>{verTodo ? "Ver menos" : "Ver todo"}</button>}
       </nav>
       <Campana a={avisos} ir={setTab} toast={toast} />

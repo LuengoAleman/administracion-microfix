@@ -45,7 +45,7 @@ export function ListaPrecios({ precios, setPrecios, reload, uid, toast }) {
   }
   return <div style={{ ...cardStyle, marginBottom: 20 }}>
     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><b style={{ flex: 1 }}>Lista de precios por modelo</b><button style={ghostButtonStyle} onClick={() => setNuevo({ marca: "", modelo: "", precio: 0, precio_mejor: 0 })}>+ Modelo</button></div>
-    <p style={{ fontSize: 13, color: "#a3a9bf" }}>Es lo que ve el cliente al sacar turno, con repuesto y colocación. Si un modelo no está, le dice que le pasan el valor antes de confirmar.</p>
+    <p style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)" }}>Es lo que ve el cliente al sacar turno, con repuesto y colocación. Si un modelo no está, le dice que le pasan el valor antes de confirmar.</p>
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{TIPOS.map(t => <button key={t} aria-pressed={tipo === t} onClick={() => setTipo(t)} style={{ ...ghostButtonStyle, ...(tipo === t ? { borderColor: C.accent, color: C.accent } : {}) }}>{t}</button>)}</div>
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "12px 0" }}>
       <input aria-label="Buscar precio" value={busca} onChange={e => setBusca(e.target.value)} placeholder="🔍 Modelo" style={{ ...inputStyle, width: 170 }} />
@@ -56,7 +56,7 @@ export function ListaPrecios({ precios, setPrecios, reload, uid, toast }) {
       <BuscadorModelo marca={nuevo.marca} modelo={nuevo.modelo} onElegir={m => setNuevo(n => ({ ...n, marca: m.marca, modelo: m.modelo }))} />
       <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}><NumInput aria-label="Precio nuevo" placeholder="Precio $" value={nuevo.precio} onChange={v => setNuevo(n => ({ ...n, precio: v }))} style={{ width: 130 }} />{tipo === TIPOS[0] && <NumInput aria-label="Calidad superior nueva" placeholder="Superior $" value={nuevo.precio_mejor} onChange={v => setNuevo(n => ({ ...n, precio_mejor: v }))} style={{ width: 130 }} />}
         <button style={primaryButtonStyle} disabled={!nuevo.modelo || !nuevo.precio} onClick={async () => { if (await guardar({ user_id: uid, tipo, marca: nuevo.marca, modelo: nuevo.modelo, precio: Number(nuevo.precio), precio_mejor: Number(nuevo.precio_mejor) || null })) setNuevo(null) }}>Agregar</button></div></div>}
-    <div style={{ fontSize: 12, color: "#a3a9bf", marginBottom: 6 }}>{lista.length} modelos{tipo === TIPOS[0] && " · primer precio: compatible · segundo: calidad superior"}</div>
-    <div style={{ maxHeight: 460, overflowY: "auto" }}>{lista.map(p => <Fila key={p.id + p.precio + p.precio_mejor} p={p} guardar={guardar} borrar={borrar} />)}{!lista.length && <p style={{ color: "#a3a9bf" }}>No hay precios cargados acá.</p>}</div>
+    <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginBottom: 6 }}>{lista.length} modelos{tipo === TIPOS[0] && " · primer precio: compatible · segundo: calidad superior"}</div>
+    <div style={{ maxHeight: 460, overflowY: "auto" }}>{lista.map(p => <Fila key={p.id + p.precio + p.precio_mejor} p={p} guardar={guardar} borrar={borrar} />)}{!lista.length && <p style={{ color: "var(--c-sub,#a3a9bf)" }}>No hay precios cargados acá.</p>}</div>
   </div>
 }

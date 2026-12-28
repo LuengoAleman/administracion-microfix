@@ -44,8 +44,8 @@ export function Dashboard(props){
       <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:20}}>
         <Stat icon="🔧" val={activas.length} sub="En proceso" color={C.accent3} onClick={()=>setTab("reps")}/>
         <Stat icon="✅" val={listos.length} sub="Listas p/ entregar" color={C.accent} onClick={()=>setTab("reps")}/>
-        {puede(perfil,"finanzas")&&<Stat icon="💰" val={fmtMoney(ingresos)} sub="Ingresos del mes" color="#00e5b4" onClick={()=>setTab("finanzas")}/>}
-        {puede(perfil,"finanzas")&&<Stat icon="📈" val={fmtMoney(ganancia)} sub="Ganancia neta" color={ganancia>=0?"#00e5b4":C.danger} onClick={()=>setTab("finanzas")}/>}
+        {puede(perfil,"finanzas")&&<Stat icon="💰" val={fmtMoney(ingresos)} sub="Ingresos del mes" color="#35d07f" onClick={()=>setTab("finanzas")}/>}
+        {puede(perfil,"finanzas")&&<Stat icon="📈" val={fmtMoney(ganancia)} sub="Ganancia neta" color={ganancia>=0?"#35d07f":C.danger} onClick={()=>setTab("finanzas")}/>}
         <Stat icon="📦" val={stockBajo.length} sub="Stock bajo" color={stockBajo.length>0?C.warn:C.muted} onClick={()=>setTab("stock")}/>
         <Stat icon="👥" val={clients.length} sub="Clientes" color={C.accent2} onClick={()=>setTab("clients")}/>
       </div>

@@ -19,9 +19,9 @@ export function Asistente({ r, onTrabado }) {
     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "10px 0" }}>{g.trabas.map(([t], i) => <button key={t} type="button" aria-pressed={traba === i} onClick={() => { setTraba(traba === i ? null : i); if (traba !== i) onTrabado(t) }} style={{ ...ghostButtonStyle, padding: "8px 12px", color: traba === i ? C.accent : C.text, borderColor: traba === i ? C.accent : C.border }}>{t}</button>)}</div>
     {traba !== null && <ol style={{ margin: "0 0 12px", paddingLeft: 22, lineHeight: 1.7 }}>{g.trabas[traba][1].map(x => <li key={x}>{x}</li>)}</ol>}
     {charla.map((x, i) => <div key={i} style={{ marginBottom: 12 }}><div style={{ fontWeight: 700 }}>{x.p}</div><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, borderLeft: `3px solid ${C.accent}`, paddingLeft: 10, marginTop: 4 }}>{x.r}</div></div>)}
-    {sinClave ? <p style={{ fontSize: 13, color: "#a3a9bf", margin: 0 }}>El asistente con inteligencia artificial todavía no está conectado. Mientras tanto usá la guía de arriba o pedí ayuda.</p>
+    {sinClave ? <p style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", margin: 0 }}>El asistente con inteligencia artificial todavía no está conectado. Mientras tanto usá la guía de arriba o pedí ayuda.</p>
       : <form onSubmit={preguntar} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><input aria-label="Preguntarle al asistente" value={texto} maxLength={600} onChange={e => setTexto(e.target.value)} placeholder="Preguntale al asistente: consume 80 mA y no arranca..." style={{ ...inputStyle, flex: 1, minWidth: 200 }} /><button style={primaryButtonStyle} disabled={estado === "Pensando..."}>Preguntar</button></form>}
     {estado && <div role="status" style={{ fontSize: 13, color: C.warn, marginTop: 8 }}>{estado}</div>}
-    {charla.length > 0 && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 8 }}>Puede equivocarse. Confirmá con el esquema o midiendo antes de tocar la placa.</div>}
+    {charla.length > 0 && <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginTop: 8 }}>Puede equivocarse. Confirmá con el esquema o midiendo antes de tocar la placa.</div>}
   </section>
 }

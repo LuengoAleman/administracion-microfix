@@ -10,7 +10,7 @@ import { Registros } from "../turnos/Registros.jsx"
 import { TarjetaTurno } from "../turnos/TarjetaTurno.jsx"
 
 const Titulo = ({ children, n, color = C.danger }) => <h2 style={{ fontSize: 15, margin: "0 0 10px" }}>{children} {n > 0 && <b style={{ background: color, color: color === C.danger ? "#fff" : C.bg, borderRadius: 20, padding: "2px 9px", fontSize: 13 }}>{n}</b>}</h2>
-const chico = { fontSize: 13, color: "#a3a9bf" }
+const chico = { fontSize: 13, color: "var(--c-sub,#a3a9bf)" }
 
 // Lo primero del día: señas y turnos por confirmar, y qué salir a comprar
 export function PorConfirmar(props) {
@@ -28,7 +28,7 @@ export function PorConfirmar(props) {
   const camino = filas.filter(f => f.c.estado === "Pedido").length, noHay = filas.filter(f => f.c.estado === "No se consigue").length
   return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,400px),1fr))", gap: 16, marginBottom: 20 }}>
     {puede(perfil, "turnos") && <div style={{ gridColumn: "1 / -1" }}><DeGuardia {...props} /></div>}
-    {puede(perfil, "turnos") && guardias.length > 0 && <section style={{ ...cardStyle, borderColor: "#ff6b35", gridColumn: "1 / -1" }}><Titulo n={guardias.length}>🚨 Guardia de equipos mojados</Titulo>{guardias.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}</section>}
+    {puede(perfil, "turnos") && guardias.length > 0 && <section style={{ ...cardStyle, borderColor: "var(--c-accent2,#ff6b35)", gridColumn: "1 / -1" }}><Titulo n={guardias.length}>🚨 Guardia de equipos mojados</Titulo>{guardias.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}</section>}
     {puede(perfil, "turnos") && <section style={{ ...cardStyle, borderColor: revisar.length + registros.length ? C.warn : C.border }}>
       <Titulo n={revisar.length + registros.length}>📅 Señas y turnos por confirmar</Titulo>
       <Arrepentimientos {...props} />
@@ -43,7 +43,7 @@ export function PorConfirmar(props) {
       <Titulo n={comprar.length} color={C.accent}>🛒 Comprar a primera hora</Titulo>
       {!comprar.length && <p style={{ ...chico, marginTop: 0 }}>👍 No hay compras confirmadas pendientes.</p>}
       {comprar.map(f => { const h = cuandoHaceFalta(f.para); return <div key={f.c.id} style={{ padding: "9px 0", borderTop: `1px solid ${C.border}` }}>
-        <b>{f.c.descripcion}</b> {h && <b style={{ color: h.urgente ? "#ff8fa3" : "#a3a9bf", fontSize: 12 }}>{h.texto}</b>}
+        <b>{f.c.descripcion}</b> {h && <b style={{ color: h.urgente ? "#ff8fa3" : "var(--c-sub,#a3a9bf)", fontSize: 12 }}>{h.texto}</b>}
         <div style={chico}><span style={{ color: "#35d07f", fontWeight: 700 }}>✓ {f.texto}</span> · {f.quien}</div></div> })}
       {reponer.length > 0 && <details style={{ marginTop: 12 }}><summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 13 }}>📦 Para reponer stock ({reponer.length})</summary>{reponer.map(f => <div key={f.c.id} style={{ ...chico, padding: "6px 0" }}>{f.c.descripcion}</div>)}</details>}
       {esperar.length > 0 && <details style={{ marginTop: 12 }}><summary style={{ cursor: "pointer", fontWeight: 700, fontSize: 13, color: C.warn }}>✋ No comprar todavía: falta que confirme el cliente ({esperar.length})</summary>{esperar.map(f => <div key={f.c.id} style={{ ...chico, padding: "6px 0" }}>{f.c.descripcion} · {f.quien}</div>)}</details>}

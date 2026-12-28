@@ -7,14 +7,16 @@ import { guardarAgenda, leerAgenda } from "../services/turnosService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { pdfOrden } from "../utils/comprobante.js"
 import { textoError } from "../utils/errores.js"
+import { aplicarTema } from "../utils/tema.js"
+import { Colores } from "../components/empresa/Colores.jsx"
 import { today } from "../utils/formatters.js"
 import { achicarLogo } from "../utils/imagen.js"
 
-const CAMPOS = ["nombre", "logo", "direccion", "telefono", "horario", "email", "web", "instagram", "facebook", "tiktok", "titular_legal", "cuit", "condicion_iva", "link_sena", "link_pago", "condiciones"]
+const CAMPOS = ["nombre", "logo", "tema", "direccion", "telefono", "horario", "email", "web", "instagram", "facebook", "tiktok", "titular_legal", "cuit", "condicion_iva", "link_sena", "link_pago", "condiciones"]
 const IVA = ["Monotributista", "Responsable inscripto", "Exento"]
 const EJEMPLO = { nro_orden: "EJEMPLO", fecha: today(), cliente_nombre: "Cliente de ejemplo", cliente_dni: "30111222", cliente_tel: "11 2345 6789", marca: "Samsung", modelo: "Galaxy A54 5G", tipo: "Cambio de pantalla", estado_equipo: "Pantalla rajada, Marco rayado", accesorios: "Funda", precio_total: 100000, sena: 20000, codigo: "ejemplo" }
 const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }
-const Bloque = ({ titulo, texto, children }) => <section style={{ ...cardStyle, marginBottom: 16 }}><b style={{ fontSize: 16 }}>{titulo}</b><div style={{ fontSize: 13, color: "#a3a9bf", margin: "2px 0 12px" }}>{texto}</div>{children}</section>
+const Bloque = ({ titulo, texto, children }) => <section style={{ ...cardStyle, marginBottom: 16 }}><b style={{ fontSize: 16 }}>{titulo}</b><div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", margin: "2px 0 12px" }}>{texto}</div>{children}</section>
 
 // Solo el gerente. La base también lo controla.
 export function MiEmpresa({ uid, toast, setNegocio, avisarAlSalir }) {
@@ -25,6 +27,10 @@ export function MiEmpresa({ uid, toast, setNegocio, avisarAlSalir }) {
   const archivo = useRef(null)
   useEffect(() => { Promise.all([leerNegocio(), leerAgenda()]).then(([n, a]) => n.error || a.error ? setError(textoError(n.error || a.error)) : setF({ ...NEGOCIO_BASE, ...n.data, alias_pago: a.data?.alias_pago || "", titular: a.data?.titular || "" })) }, [])
   useEffect(() => { avisarAlSalir(sucio ? "Hay datos de la empresa sin guardar. ¿Salir igual?" : ""); return () => avisarAlSalir("") }, [sucio])
+  // Se ve al elegir; si sale sin guardar, vuelven los colores de antes
+  const guardado = useRef(undefined)
+  useEffect(() => { if (f && guardado.current === undefined) guardado.current = f.tema || null; if (f) aplicarTema(f.tema) }, [f?.tema])
+  useEffect(() => () => { if (guardado.current !== undefined) aplicarTema(guardado.current) }, [])
   if (!f) return <p role={error ? "alert" : undefined}>{error || "Cargando..."}</p>
   const poner = cambios => { setF(x => ({ ...x, ...cambios })); setSucio(true) }
   const campo = (k, nombre, extra = {}) => <FieldGroup label={nombre}><input aria-label={nombre} maxLength={300} value={f[k] || ""} onChange={e => poner({ [k]: e.target.value })} style={inputStyle} {...extra} /></FieldGroup>
@@ -38,15 +44,16 @@ export function MiEmpresa({ uid, toast, setNegocio, avisarAlSalir }) {
     const n = await guardarNegocio({ user_id: uid, ...limpio }), a = n.error ? n : await guardarAgenda({ user_id: uid, alias_pago: f.alias_pago.trim(), titular: f.titular.trim() })
     setOcupado(false)
     if (a.error) return toast(textoError(a.error), "err")
-    setNegocio(n.data); setF(x => ({ ...x, ...n.data })); setSucio(false); toast("Datos de la empresa guardados")
+    guardado.current = n.data.tema; setNegocio(n.data); setF(x => ({ ...x, ...n.data })); setSucio(false); toast("Datos de la empresa guardados")
   }
   async function ejemplo() { try { const p = await pdfOrden(EJEMPLO, f), a = document.createElement("a"); a.href = URL.createObjectURL(p); a.download = p.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) } catch { toast("No se pudo armar el PDF", "err") } }
   return <div data-campos style={{ maxWidth: 900, margin: "0 auto" }}>
-    <h2 style={{ fontSize: 20, margin: "0 0 4px" }}>🏢 Mi empresa</h2><p style={{ color: "#a3a9bf", margin: "0 0 16px" }}>Sale en la orden, el PDF, los mensajes y la página de tus clientes.</p>
+    <h2 style={{ fontSize: 20, margin: "0 0 4px" }}>🏢 Mi empresa</h2><p style={{ color: "var(--c-sub,#a3a9bf)", margin: "0 0 16px" }}>Sale en la orden, el PDF, los mensajes y la página de tus clientes.</p>
     <Bloque titulo="Logo" texto="PNG o JPG. Si tiene fondo transparente, mejor: va sobre blanco.">
       <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}><Logo empresa={f} alto={90} />
         <input ref={archivo} type="file" hidden aria-label="Archivo del logo" accept="image/png,image/jpeg,image/webp" onChange={e => { const a = e.target.files[0]; e.target.value = ""; if (a) logo(a) }} />
         <button type="button" style={{ ...ghostButtonStyle, color: C.text }} onClick={() => archivo.current.click()}>{f.logo ? "Cambiar logo" : "Cargar logo"}</button>{f.logo && <button type="button" style={ghostButtonStyle} onClick={() => poner({ logo: null })}>Quitar</button>}</div></Bloque>
+    <Bloque titulo="Colores" texto="Se usan en el panel, en la página de tus clientes y en el PDF."><Colores tema={f.tema} onCambio={tema => poner({ tema })} /></Bloque>
     <Bloque titulo="Contacto" texto="El WhatsApp es el número donde te escriben los clientes.">
       <div style={grilla}>{campo("nombre", "Nombre")}{campo("telefono", "WhatsApp de la empresa", { type: "tel", placeholder: "11 3109 0866" })}{campo("direccion", "Dirección")}{campo("horario", "Horario de atención", { placeholder: "Lunes a viernes de 10 a 18" })}{campo("email", "Correo", { type: "email" })}</div></Bloque>
     <Bloque titulo="Redes" texto="Alcanza con el usuario, por ejemplo @microfix_ar.">

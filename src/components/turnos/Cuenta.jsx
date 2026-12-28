@@ -9,6 +9,6 @@ export function Cuenta({ x, envio, op, sinPrecio }) {
     {envio && fila("Retiro y entrega", `Sin cargo hasta ${Number(op.retiro_km)} km`)}
     {x.precio > 0 && !sinPrecio && fila("Total aproximado", fmtMoney(x.total), true)}
     {x.sena > 0 && <div style={{ color: C.accent }}>{fila(`Seña para confirmar${x.pct ? ` (${x.pct}%)` : ""}`, fmtMoney(x.sena), true)}</div>}
-    {x.sena > 0 && x.resto > 0 && <div style={{ color: "#a3a9bf" }}>{fila("Al retirarlo", fmtMoney(x.resto))}</div>}
+    {x.sena > 0 && x.resto > 0 && <div style={{ color: "var(--c-sub,#a3a9bf)" }}>{fila("Al retirarlo", fmtMoney(x.resto))}</div>}
   </div>
 }

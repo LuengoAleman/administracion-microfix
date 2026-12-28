@@ -22,7 +22,7 @@ import "../styles/global.css"
 
 const grande = { ...inputStyle, fontSize: 16, padding: 13 }
 const boton = { ...primaryButtonStyle, width: "100%", padding: 15, fontSize: 16 }
-const suave = "#a3a9bf"
+const suave = "var(--c-sub,#a3a9bf)"
 const franja = si => ({ ...ghostButtonStyle, textAlign: "left", padding: 13, fontSize: 15, color: C.text, ...(si ? { borderColor: C.accent, background: C.surface2, fontWeight: 800 } : {}) })
 const Error = ({ children }) => children ? <p role="alert" style={{ color: "#ff8fa3", textAlign: "center" }}>{children}</p> : null
 const Marco = ({ titulo, volver, children }) => { const empresa = useEmpresa(); return <main style={{ minHeight: "100vh", background: C.bg, color: C.text, fontFamily: "system-ui,'Segoe UI',sans-serif", padding: "28px 18px" }}><div style={{ maxWidth: 480, margin: "0 auto" }}>
@@ -57,7 +57,7 @@ function Turno({ codigo, aviso }) {
     {t.pagado && <p style={{ color: C.accent, fontWeight: 700 }}>✓ Seña pagada con Mercado Pago</p>}
     {t.orden ? <a href={`/?o=${t.orden}`} style={{ ...primaryButtonStyle, display: "block", textAlign: "center", textDecoration: "none", padding: 14, marginTop: 14 }}>{t.traslado?.estado === "Por aceptar" ? "📷 Ver las fotos y aceptar el retiro" : "Ver mi orden"}</a> : t.traslado?.estado === "En camino" && <p style={{ fontWeight: 700, color: C.accent }}>🛵 {t.traslado.mensajero || "El mensajero"} va en camino</p>}
     {t.condiciones && <details style={{ marginTop: 14, fontSize: 14 }}><summary style={{ cursor: "pointer" }}>Condiciones que aceptaste</summary><Condiciones texto={t.condiciones} style={{ marginTop: 8 }} /></details>}
-    {["Reservado", "A confirmar", "Confirmado"].includes(t.estado) && <a href={`/?arrepentimiento=${codigo}`} style={{ display: "block", textAlign: "center", color: "#a3a9bf", fontSize: 13, padding: 16 }}>BOTÓN DE ARREPENTIMIENTO</a>}
+    {["Reservado", "A confirmar", "Confirmado"].includes(t.estado) && <a href={`/?arrepentimiento=${codigo}`} style={{ display: "block", textAlign: "center", color: "var(--c-sub,#a3a9bf)", fontSize: 13, padding: 16 }}>BOTÓN DE ARREPENTIMIENTO</a>}
     <Error>{aviso}</Error>
     <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
       <a href={waLink(t.telefono || WHATSAPP, `Hola! Consulto por mi turno: ${window.location.href}`)} style={{ ...ghostButtonStyle, color: "#25d366", borderColor: "#25d366", textDecoration: "none" }}>📲 Escribinos</a>
@@ -160,7 +160,7 @@ export function PedirTurno({ codigo: inicial }) {
     {paso === 0 && <div style={cardStyle}>
       <Paso n={1}>¿Qué le pasa a tu teléfono?</Paso>
       <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "10px 0 18px" }}>{op.servicios.map(x => <button key={x.id} aria-pressed={f.servicio === x.id} onClick={() => elegirServicio(x)} style={{ ...ghostButtonStyle, textAlign: "left", color: C.text, padding: 13, fontSize: 15, ...(f.servicio === x.id ? { borderColor: C.accent, background: C.surface2 } : {}) }}><div style={{ display: "flex", gap: 12, alignItems: "center" }}><span style={{ fontSize: 24 }}>{ventaDe(x).icono}</span><span><b>{ventaDe(x).problema}</b><span style={{ display: "block", fontSize: 13, color: suave }}>{ventaDe(x).solucion}</span></span></div></button>)}</div>
-      {s?.tipo === "Limpieza química" && <a href="/?guardia" style={{ display: "block", border: "1px solid #ff6b35", borderRadius: 10, padding: 13, margin: "-8px 0 18px", color: C.text, textDecoration: "none" }}><b style={{ color: "#ff8a5c" }}>🚨 ¿Es urgente?</b> Pedí la guardia 24 horas con retiro a domicilio</a>}
+      {s?.tipo === "Limpieza química" && <a href="/?guardia" style={{ display: "block", border: "1px solid var(--c-accent2,#ff6b35)", borderRadius: 10, padding: 13, margin: "-8px 0 18px", color: C.text, textDecoration: "none" }}><b style={{ color: "#ff8a5c" }}>🚨 ¿Es urgente?</b> Pedí la guardia 24 horas con retiro a domicilio</a>}
       <Paso n={2}>¿Qué teléfono es?</Paso><QueTelefono f={f} poner={poner} fotos={fotos} setFotos={setFotos} enUso={!s || !!ventaDe(s).enUso} /><div style={{ height: 12 }} />
       {s && ventaDe(s).opciones.length > 0 && <div role="group" aria-label={ventaDe(s).pregunta} style={{ marginBottom: 14 }}><b>{ventaDe(s).pregunta}</b><div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>{ventaDe(s).opciones.map(o => { const si = f.sintomas.includes(o); return <button key={o} type="button" aria-pressed={si} onClick={() => poner({ sintomas: si ? f.sintomas.filter(y => y !== o) : [...f.sintomas, o] })} style={{ ...ghostButtonStyle, color: C.text, padding: "10px 13px", ...(si ? { borderColor: C.accent, background: C.surface2 } : {}) }}>{o}</button> })}</div>{f.sintomas.includes("Está hinchada") && <p role="alert" style={{ color: C.warn, fontSize: 14 }}>⚠️ No la cargues, no la aprietes y no la pinches. Traela cuanto antes.</p>}</div>}
       <FieldGroup label="¿Algo más? (opcional)"><input aria-label="Detalle" value={f.detalle} maxLength={300} onChange={e => poner({ detalle: e.target.value })} style={grande} placeholder={s ? ventaDe(s).ejemplo : "Contanos qué le pasa"} /></FieldGroup>

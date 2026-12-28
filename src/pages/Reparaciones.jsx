@@ -17,9 +17,10 @@ import { saldoDe } from "../logic/cierre.js"
 import { Fotos } from "../components/equipo/Fotos.jsx"
 import { OrdenServicio } from "../components/orden/OrdenServicio.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
-import { ESTADOS, ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
+import { ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
 import { EMPTY_REPARACION, filterRepairs, nextOrderNumber, updateRepairForm } from "../logic/reparaciones.js"
 import { AREA, AREAS } from "../config/areas.js"
+import { VISTAS, vistaDe } from "../logic/vistas.js"
 import { areaAlCambiarEstado, areaDe, areaPorTipo, elegirOperario, enTrabajo, estaActiva, estadosPara } from "../logic/areas.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
 import { deleteReparacion } from "../services/reparacionesService.js"
@@ -32,7 +33,10 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
   const [form,setForm]=useState(empty)
   const [editId,setEditId]=useState(null)
   const [show,setShow]=useState(false)
-  const [filterE,setFE]=useState("Todos")
+  const [vista,setVista]=useState("local")
+  // La que se acaba de cambiar queda a la vista aunque ya no sea de esta lista
+  const [movida,setMovida]=useState(null)
+  const cambiar=async(r,e)=>{const d=await cambiarEstado(r,e);if(d)setMovida({id:r.id,estado:d.estado})}
   const [search,setSearch]=useState("")
   const [saving,setSaving]=useState(false)
   const [abierta,setAbierta]=useState(null)
@@ -47,7 +51,8 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
       // Al elegir el tipo se asigna solo el área, y con el área, la persona
       if(k==="tipo"&&enTrabajo(next))next.area=area||areaPorTipo(v)
       if(k==="estado")next.area=areaAlCambiarEstado(current,v)
-      if(k==="tipo"||k==="area"||k==="estado")next.operario_id=elegirOperario(ops,reps,areaDe(next),current.operario_id)||""
+      // En una orden ya asignada, el técnico cambia solo si se la pasa a otra área a mano
+      if(k==="area"||!current.operario_id||(!editId&&k==="tipo"))next.operario_id=elegirOperario(ops,reps,areaDe(next),current.operario_id)||""
       return next
     })
   }
@@ -68,7 +73,9 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
     if(error){toast(textoError(error),"err");return}
     setReps(rs=>rs.filter(r=>r.id!==id));toast("Eliminada","warn")
   }
-  const filtered=[...filterRepairs(reps,filterE,search)].sort(primeroUrgente(ordenUrgente))
+  const enVista=VISTAS.find(v=>v.id===vista).es
+  // Al buscar se mira en todas, también en las entregadas
+  const filtered=filterRepairs(reps,"Todos",search).filter(r=>search.trim()||enVista(r)||r.id===movida?.id).sort(primeroUrgente(ordenUrgente))
   return(
     <div>
       <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:18,flexWrap:"wrap"}}>
@@ -80,9 +87,9 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
         <button style={primaryButtonStyle} onClick={()=>setTab("ingreso")}>+ Ingresar equipo</button>
       </div>
       <div style={{display:"flex",gap:8,marginBottom:14,flexWrap:"wrap"}}>
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Buscar..." style={{...inputStyle,maxWidth:260}}/>
-        {["Todos",...ESTADOS].map(e=>(
-          <button key={e} onClick={()=>setFE(e)} style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",...(filterE===e?{borderColor:C.accent,color:C.accent}:{})}}>{e==="Todos"?e:estadoTexto(e)}</button>
+        <input value={search} aria-label="Buscar en todas las órdenes" onChange={e=>{setSearch(e.target.value);setMovida(null)}} placeholder="🔍 Buscar en todas" style={{...inputStyle,maxWidth:260}}/>
+        {VISTAS.map(v=>(
+          <button key={v.id} aria-pressed={vista===v.id&&!search.trim()} onClick={()=>{setVista(v.id);setSearch("");setMovida(null)}} style={{...ghostButtonStyle,padding:"9px 14px",...(vista===v.id&&!search.trim()?{borderColor:C.accent,color:C.accent,fontWeight:700}:{color:C.text})}}>{v.nombre} ({reps.filter(v.es).length})</button>
         ))}
       </div>
       {show&&(
@@ -132,7 +139,7 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
                   <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4,flexWrap:"wrap"}}>
                     <span style={{fontWeight:800,fontSize:14}}>{r.nro_orden}</span>
                     <span style={badgeStyle(st)}>{estadoTexto(r.estado)}</span>{ordenUrgente(r)&&<Urgente x={r}/>}{r.irreparable&&r.estado!=="Sin solución"&&<span style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Irreparable</span>}{r.sin_reparacion&&<span title={r.motivo_cancelacion} style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Sin reparación</span>}
-                    {op&&<span style={{fontSize:11,color:C.accent3,background:"rgba(123,97,255,.1)",padding:"2px 8px",borderRadius:20}}>👤 {op.nombre}</span>}
+                    {op&&<span style={{fontSize:11,color:C.accent3,background:"color-mix(in srgb, var(--c-accent3,#a58bff) 10%, transparent)",padding:"2px 8px",borderRadius:20}}>👤 {op.nombre}</span>}
                   </div>
                   <div style={{fontWeight:700,fontSize:15}}>{r.cliente_nombre||"—"}{r.gremio&&<span style={{color:C.warn,fontSize:12}}> · Gremio</span>}</div>
                   <div style={{fontSize:12,color:C.muted,marginTop:2}}>{r.marca} {r.modelo} · {r.tipo}</div>
@@ -146,10 +153,11 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
                   <div style={{fontSize:11,color:C.muted,marginTop:2}}>{fmtDate(r.fecha)}{pagos[r.id]>0&&(saldoDe(r,pagos)>0?` · saldo ${fmtMoney(saldoDe(r,pagos))}`:" · pagado ✓")}</div>
                 </div>
               </div>
+              {movida?.id===r.id&&<div role="status" style={{marginTop:10,padding:"9px 12px",borderRadius:8,background:C.surface2,color:C.accent,fontWeight:700,fontSize:13}}>✓ Ahora está como «{estadoTexto(movida.estado)}». La encontrás en «{vistaDe(r).nombre}».</div>}
               {urge===r.id&&<MarcarUrgente orden={r} reps={reps} conRecargo={r.presupuesto_estado!=="Aceptado"} onCerrar={()=>setUrge(null)} onGuardar={async c=>{const cambios="recargo" in c?{...c,precio_total:Math.max(0,Number(r.precio_total||0)-Number(r.recargo||0)+c.recargo)}:c;if(await guardarCambios(r,cambios,c.urgente?"Marcada urgente: ya le avisamos al técnico":"Ya no es urgente")){setUrge(null);reload()}}}/>}
               {entregaDe(r)&&r.estado!=="Entregado"&&<div style={{fontSize:13,marginTop:8}}>🛵 <b>Entregar a domicilio:</b> <a href={mapa(entregaDe(r))} target="_blank" rel="noreferrer" style={{color:C.accent}}>{entregaDe(r)} ↗</a></div>}
               <div style={{display:"flex",gap:8,marginTop:12,paddingTop:10,borderTop:`1px solid ${C.border}`,flexWrap:"wrap"}}>
-                <select value={r.estado} onChange={e=>cambiarEstado(r,e.target.value)} style={{...inputStyle,maxWidth:180,padding:"6px 10px",fontSize:12}}>
+                <select aria-label={`Estado de ${r.nro_orden}`} value={r.estado} onChange={e=>cambiar(r,e.target.value)} style={{...inputStyle,maxWidth:180,padding:"6px 10px",fontSize:12}}>
                   {estadosPara(r,perfil).map(e=><option key={e} value={e}>{estadoTexto(e)}</option>)}
                 </select>
                 {enTrabajo(r)&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:ROJO,borderColor:ordenUrgente(r)?ROJO:C.border}} onClick={()=>setUrge(urge===r.id?null:r.id)}>🔥 {r.urgente?"Cambiar urgencia":"Urgente"}</button>}
@@ -157,14 +165,15 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
                 <button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>setAbierta(abierta===r.id?null:r.id)}>🧾 Orden y fotos</button>
                 {puede(perfil,"caja")&&saldoDe(r,pagos)>0&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent,borderColor:C.accent}} onClick={()=>setCobrando(cobrando===r.id?null:r.id)}>💵 Cobrar</button>}
                 {estaActiva(r)&&<select aria-label="Área" value={areaDe(r)} onChange={e=>cambiarArea(r,e.target.value)} style={{...inputStyle,maxWidth:170,padding:"6px 10px",fontSize:12,color:AREA[areaDe(r)].color,fontWeight:700}}>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select>}
-                {["Listo","Sin solución"].includes(r.estado)&&<button style={{...primaryButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>cambiarEstado(r,"Listo para retirar")}>Listo para retirar</button>}
+                {["Listo","Sin solución"].includes(r.estado)&&<button style={{...primaryButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>cambiar(r,"Listo para retirar")}>Listo para retirar</button>}
+                {estaActiva(r)&&!enTrabajo(r)&&estadosPara(r,perfil).includes("Entregado")&&<button style={{...(["Listo","Sin solución"].includes(r.estado)?ghostButtonStyle:primaryButtonStyle),fontSize:12,padding:"6px 12px"}} onClick={()=>cambiar(r,"Entregado")}>✅ Entregar</button>}
                 {r.estado==="Presupuestado"&&r.presupuesto_estado==="Enviado"&&<><button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent}} onClick={()=>guardarCambios(r,{presupuesto_estado:"Aceptado",estado:"En reparación"},"Aceptado: a reparar")}>Aceptó</button><button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>confirm("¿El cliente no acepta el presupuesto?")&&guardarCambios(r,{presupuesto_estado:"Rechazado",area:"retiro",...(r.stock_descontado?{}:{stock_id:null})},"No aceptó: devolver")}>No aceptó</button></>}
                 {r.cliente_tel&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:"#25d366",borderColor:"#25d366"}} onClick={()=>avisarCliente(r)}>{r.estado==="Listo para retirar"?"📲 Avisar que está listo":"📲 Pasar novedad"}</button>}
                 {r.cliente_email&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>window.open(mailLink(r.cliente_email,`${guia?.taller||"Microfix"} - ${r.nro_orden}`,`Hola ${r.cliente_nombre},\n\nOrden: ${r.nro_orden}\nDispositivo: ${r.marca} ${r.modelo}\nEstado actual: ${estadoTexto(r.estado)}\n\nEquipo ${guia?.taller||"Microfix"}`))}>📧 Mail</button>}
                 {enTrabajo(r)&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>cancelarOrden(r)}>🚪 Se lo lleva sin reparar</button>}
                 {admin&&<button style={{...dangerButtonStyle,marginLeft:"auto"}} onClick={()=>del(r.id)}>Eliminar</button>}
               </div>
-              {cobrando===r.id&&<Cobrar r={r} pagos={pagos} reload={reload} toast={toast} cambiarEstado={cambiarEstado} onCerrar={()=>setCobrando(null)}/>}
+              {cobrando===r.id&&<Cobrar r={r} pagos={pagos} reload={reload} toast={toast} cambiarEstado={async(...a)=>{const d=await cambiarEstado(...a);if(d)setMovida({id:d.id,estado:d.estado});return d}} onCerrar={()=>setCobrando(null)}/>}
               {abierta===r.id&&<div style={{marginTop:14,display:"flex",flexDirection:"column",gap:14}}><OrdenServicio r={{...r,sena:pagos[r.id]||r.sena}} toast={toast} onCerrar={()=>setAbierta(null)}/><Fotos rep={r} momento={puede(perfil,"recepcion")&&r.estado==="Ingresado"?"ingreso":null} toast={toast}/></div>}
             </div>
           )

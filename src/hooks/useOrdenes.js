@@ -17,13 +17,16 @@ export function useOrdenes({ reps, setReps, ops, reload, toast, asigna, pagos })
     toast(aviso)
     return data
   }
-  // Solo recepción reasigna; el técnico conserva sus órdenes
-  const conArea = (r, area, reasignar = true) => asigna && reasignar ? { area, operario_id: elegirOperario(ops, reps, area, r.operario_id) } : { area }
-  const cambiarArea = (r, area) => guardar(r, conArea(r, area), `${r.nro_orden} pasó a ${AREA[area].label}`)
+  // Cambiar el estado nunca le saca la orden a quien la tiene. Solo se elige técnico si no hay ninguno, o si recepción la pasa a otra área
+  function cambiarArea(r, area) {
+    const operario_id = asigna ? elegirOperario(ops, reps, area, r.operario_id) : r.operario_id, otro = operario_id !== r.operario_id && ops.find(o => o.id === operario_id)?.nombre
+    return guardar(r, { area, operario_id }, `${r.nro_orden} pasó a ${AREA[area].label}${otro ? `. Ahora la tiene ${otro}` : ""}`)
+  }
   function cambiarEstado(r, estado, cobrado) {
     const saldo = saldoDe(r, pagos)
     if (estado === "Entregado" && !cobrado && saldo > 0 && !confirm(`Falta cobrar ${fmtMoney(saldo)}. ¿Entregar igual?`)) return null
-    return guardar(r, { estado, ...conArea(r, areaAlCambiarEstado(r, estado), enTrabajo({ estado })) }, `${r.nro_orden}: ${estadoTexto(estado)}`)
+    const area = areaAlCambiarEstado(r, estado)
+    return guardar(r, { estado, area, ...(asigna && !r.operario_id && enTrabajo({ estado }) ? { operario_id: elegirOperario(ops, reps, area) } : {}) }, `${r.nro_orden}: ${estadoTexto(estado)}`)
   }
   // Si el equipo espera en el mostrador, avisarle lo pasa a "Cliente notificado"
   const marcarAvisado = r => guardar(r, { ...(asigna && r.estado === "Listo para retirar" ? { estado: "Cliente notificado" } : {}), ultima_novedad: new Date().toISOString() }, "Novedad registrada")

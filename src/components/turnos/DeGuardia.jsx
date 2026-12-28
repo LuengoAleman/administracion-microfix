@@ -19,7 +19,7 @@ export function DeGuardia({ perfil, toast, turnos, reps, sinInformes }) {
     if (error) return toast(textoError(error), "err")
     setA(x => ({ ...x, guardia_activa: !!tel, guardia_telefono: tel || x.guardia_telefono })); toast(tel ? "Cambió la guardia" : "Guardia apagada: nadie puede pedirla")
   }
-  return <section style={{ ...cardStyle, padding: 14, marginBottom: 16, borderColor: actual ? "#ff6b35" : C.border }}>
+  return <section style={{ ...cardStyle, padding: 14, marginBottom: 16, borderColor: actual ? "var(--c-accent2,#ff6b35)" : C.border }}>
     {a?.guardias?.length > 0 && <label style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><b>🚨 Técnico de turno</b>
       <select aria-label="Quién está de guardia" value={actual || ""} onChange={cambiar} disabled={!puede(perfil, "recepcion")} style={{ ...inputStyle, width: "auto", minWidth: 220 }}><option value="">Nadie (guardia apagada)</option>{a.guardias.map(g => <option key={g.telefono} value={g.telefono}>{g.nombre} · {g.telefono}</option>)}</select></label>}
     {deben.map(({ r, horas: h }) => { return <div key={r.id} style={{ marginTop: 10, fontSize: 14 }}>📝 <b>{r.nro_orden}</b> · {r.cliente_nombre} · {r.modelo}: falta el informe. <b style={{ color: h < 6 ? "#ff8fa3" : C.warn }}>{h < 0 ? "Se pasó el plazo de 24 h" : h < 1 ? "Queda menos de 1 hora" : `Quedan ${h} h`}</b></div> })}

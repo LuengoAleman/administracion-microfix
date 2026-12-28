@@ -61,10 +61,10 @@ export function BuscadorModelo({ marca, modelo, onElegir, ...resto }) {
   }
   return <div>
     {modelo && <div style={{ marginBottom: 8, padding: "10px 14px", border: `1px solid ${C.accent}`, borderRadius: 8, fontWeight: 800, fontSize: 16 }}>📱 {marca} {modelo}</div>}
-    {parecidos.length > 0 && !texto && <div style={{ marginBottom: 10 }}><div style={{ fontSize: 12, color: "#a3a9bf", marginBottom: 6 }}>¿Seguro que es ese? Estos se parecen:</div>
+    {parecidos.length > 0 && !texto && <div style={{ marginBottom: 10 }}><div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginBottom: 6 }}>¿Seguro que es ese? Estos se parecen:</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{parecidos.map(m => <button key={m.modelo} type="button" onClick={() => elegir(m)} style={{ ...ghostButtonStyle, padding: "7px 11px", color: C.text }}>{m.modelo}</button>)}</div></div>}
     <input ref={buscador} {...resto} aria-label="Buscar modelo" value={texto} onChange={e => { setTexto(e.target.value); setActivo(0); setNuevo(null) }} onKeyDown={tecla} placeholder={modelo ? "Cambiar modelo..." : "Escribí el modelo o el código: a54, moto g32, SM-A546E"} style={{ ...inputStyle, fontSize: 16, padding: 12 }} autoComplete="off" />
-    {general.length > 0 && !texto && !modelo && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 5 }}>Buscá entre {lista.length.toLocaleString("es-AR")} modelos de {marcas.length} marcas. Con ↑ ↓ elegís y con Enter aceptás.</div>}
+    {general.length > 0 && !texto && !modelo && <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginTop: 5 }}>Buscá entre {lista.length.toLocaleString("es-AR")} modelos de {marcas.length} marcas. Con ↑ ↓ elegís y con Enter aceptás.</div>}
     {nuevo ? <ModeloNuevo key={nuevo.marca + nuevo.modelo} inicial={nuevo} marcas={marcas} onListo={m => { elegir(m); if (conMouse()) buscador.current?.focus() }} onCancelar={() => { setNuevo(null); if (conMouse()) buscador.current?.focus() }} />
       : texto.trim() && <div role="listbox" style={{ border: `1px solid ${C.border}`, borderRadius: 8, marginTop: 6, overflow: "hidden" }}>
       {res.map((m, i) => <div key={m.marca + m.modelo} role="option" aria-selected={i === activo} onClick={() => elegir(m)} onMouseMove={e => { if (e.movementX || e.movementY) setActivo(i) }} style={{ padding: "9px 12px", cursor: "pointer", background: i === activo ? C.surface2 : C.bg, boxShadow: i === activo ? `inset 3px 0 ${C.accent}` : "none", display: "flex", gap: 10, alignItems: "baseline" }}>

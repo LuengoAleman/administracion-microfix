@@ -126,7 +126,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   function descartar() { if (!confirm("¿Cancelar este ingreso? Se pierde lo cargado.")) return; avisarAlSalir(""); if (turno) setTab("agenda"); else otra() }
 
   if (hecha) return <div style={{ maxWidth: 760, margin: "0 auto" }}>
-    <OrdenServicio r={hecha} toast={toast}><div style={{ fontSize: 13, color: "#a3a9bf", marginTop: 6 }}>Asignada a <b style={{ color: C.text }}>{ops.find(o => o.id === hecha.operario_id)?.nombre || "nadie todavía"}</b>{hecha.comprar && " · repuesto enviado a Compras"}</div></OrdenServicio>
+    <OrdenServicio r={hecha} toast={toast}><div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", marginTop: 6 }}>Asignada a <b style={{ color: C.text }}>{ops.find(o => o.id === hecha.operario_id)?.nombre || "nadie todavía"}</b>{hecha.comprar && " · repuesto enviado a Compras"}</div></OrdenServicio>
     <button style={{ ...ghostButtonStyle, width: "100%", padding: 12, marginTop: 14 }} onClick={async () => { if (await cancelarOrden(hecha)) otra() }}>🚪 El cliente decidió no dejarlo</button>
     <label style={{ display: "flex", gap: 10, border: `1px solid ${etiqueta ? C.accent : C.warn}`, borderRadius: 10, padding: 14, marginTop: 12, fontWeight: 700, cursor: "pointer" }}><input type="checkbox" checked={etiqueta} onChange={e => setEtiqueta(e.target.checked)} /> El equipo ya tiene su etiqueta {hecha.nro_orden}</label>
     <button style={{ ...primaryButtonStyle, width: "100%", padding: 14, fontSize: 16, marginTop: 8, opacity: etiqueta ? 1 : .5 }} disabled={!etiqueta} onClick={otraIgual}>➕ Otro equipo de {hecha.cliente_nombre}</button>
@@ -146,7 +146,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
         <input aria-label="Buscar cliente" autoFocus value={busca} data-primero onKeyDown={teclaCliente} onChange={e => { setBusca(e.target.value); setMarcado(null) }} placeholder="DNI, nombre o teléfono" style={{ ...grande, fontSize: 18 }} />
         <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
           {encontrados.map((c, i) => <button key={c.id} aria-current={i === enLista || undefined} onClick={() => elegirCliente(c)} style={{ ...ghostButtonStyle, textAlign: "left", color: C.text, padding: 12, ...(i === enLista ? elegido : {}) }}><b>{c.nombre}</b>{c.tipo === "gremio" && usa(perfil, "gremio") && <span style={{ color: C.warn, fontSize: 12 }}> · Gremio</span>} <span style={{ color: C.muted }}>{[c.dni && `DNI ${c.dni}`, c.telefono].filter(Boolean).join(" · ")}</span></button>)}
-          {busca.trim().length > 1 && <><button aria-current={enLista === encontrados.length || undefined} onClick={clienteNuevo} style={{ ...ghostButtonStyle, color: C.accent, fontWeight: 800, padding: 12, ...(enLista === encontrados.length ? elegido : {}) }}>➕ Cliente nuevo</button><div style={{ fontSize: 12, color: "#a3a9bf" }}>↑ ↓ para elegir, Enter para aceptar</div></>}
+          {busca.trim().length > 1 && <><button aria-current={enLista === encontrados.length || undefined} onClick={clienteNuevo} style={{ ...ghostButtonStyle, color: C.accent, fontWeight: 800, padding: 12, ...(enLista === encontrados.length ? elegido : {}) }}>➕ Cliente nuevo</button><div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)" }}>↑ ↓ para elegir, Enter para aceptar</div></>}
         </div>
       </> : <>
         <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 10 }}>{form.cliente_id ? "Cliente ya registrado" : "Cliente nuevo"}</div>
@@ -161,7 +161,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
 
       {paso === 1 && <>
         <div style={{ fontSize: 18, fontWeight: 800 }}>¿Qué equipo es?</div>
-        <p style={{ fontSize: 13, color: "#a3a9bf", margin: "4px 0 12px" }}>Sacale una foto de cada lado, sin funda, y marcá los daños delante del cliente. Con la del dorso buscamos el modelo.</p>
+        <p style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", margin: "4px 0 12px" }}>Sacale una foto de cada lado, sin funda, y marcá los daños delante del cliente. Con la del dorso buscamos el modelo.</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 14 }}>
           {Object.keys(CARA).map(c => <FotoConMarcas key={c} cara={c} valor={fotos[c]} onCambio={v => setFotos(x => ({ ...x, [c]: v }))} toast={toast} />)}
         </div>
@@ -176,7 +176,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
           <FieldGroup label="IMEI (opcional, *#06#)"><input {...campo("imei")} inputMode="numeric" maxLength={17} /></FieldGroup>
           <FieldGroup label="¿Qué deja?"><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{DEJA.map(x => { const si = (form.accesorios || "").split(", ").includes(x); return <button key={x} type="button" aria-pressed={si} onClick={() => alternar(x)} style={{ ...ghostButtonStyle, padding: "9px 12px", ...(si ? { borderColor: C.accent, color: C.accent } : {}) }}>{x}</button> })}<button type="button" aria-pressed={otro !== null} onClick={() => setOtro(o => o === null ? "" : null)} style={{ ...ghostButtonStyle, padding: "9px 12px", ...(otro !== null ? { borderColor: C.accent, color: C.accent } : {}) }}>Otro</button></div>{otro !== null && <input aria-label="Qué otra cosa deja" autoFocus value={otro} maxLength={150} onChange={e => setOtro(e.target.value)} placeholder="Escribí qué deja: auriculares, vidrio templado..." style={{ ...grande, marginTop: 8 }} />}</FieldGroup>
         </div>
-        {anteriores.length > 0 && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 12 }}>Ya trajo: {anteriores.slice(0, 4).map(r => <button key={r.id} onClick={() => { elegirModelo(r); poner({ imei: r.imei || "" }) }} style={{ ...ghostButtonStyle, padding: "4px 10px", fontSize: 12, marginLeft: 6, color: C.accent }}>{r.marca} {r.modelo}</button>)}</div>}
+        {anteriores.length > 0 && <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginTop: 12 }}>Ya trajo: {anteriores.slice(0, 4).map(r => <button key={r.id} onClick={() => { elegirModelo(r); poner({ imei: r.imei || "" }) }} style={{ ...ghostButtonStyle, padding: "4px 10px", fontSize: 12, marginLeft: 6, color: C.accent }}>{r.marca} {r.modelo}</button>)}</div>}
       </>}
 
       {paso === 2 && <>

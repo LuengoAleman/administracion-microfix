@@ -42,11 +42,11 @@ export function Finanzas({reps,gastos,setGastos,toast,uid}){
         <button style={primaryButtonStyle} onClick={()=>{setForm({id:"",concepto:"",monto:0,fecha:today(),categoria:"Repuesto"});setShow(true)}}>+ Gasto</button>
       </div>
       <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:20}}>
-        {KPI("Ingresos cobrados",ingresos,"#00e5b4",`${mesReps.filter(r=>r.estado==="Entregado").length} entregas`)}
+        {KPI("Ingresos cobrados",ingresos,"#35d07f",`${mesReps.filter(r=>r.estado==="Entregado").length} entregas`)}
         {KPI("Costo repuestos",costoRep,C.warn,"de lo entregado")}
         {KPI("Otros gastos",totalGas,C.danger,comprasRepuestos?`+ ${fmtMoney(comprasRepuestos)} en repuestos (no se resta dos veces)`:`${mesGas.length} ítems`)}
-        {KPI("Ganancia bruta",ganB,ganB>=0?"#00e5b4":C.danger)}
-        {KPI("Ganancia neta",ganN,ganN>=0?"#00e5b4":C.danger,"Total real")}
+        {KPI("Ganancia bruta",ganB,ganB>=0?"#35d07f":C.danger)}
+        {KPI("Ganancia neta",ganN,ganN>=0?"#35d07f":C.danger,"Total real")}
       </div>
       {show&&(
         <div style={{...cardStyle,marginBottom:16,borderColor:C.accent2}}>
@@ -60,7 +60,7 @@ export function Finanzas({reps,gastos,setGastos,toast,uid}){
           </div>
           <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:12}}>
             <button style={ghostButtonStyle} onClick={()=>setShow(false)}>Cancelar</button>
-            <button style={{background:C.accent2,color:"#0b0e14",border:"none",borderRadius:7,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer"}} onClick={saveGasto} disabled={saving}>{saving?"Guardando...":"Guardar"}</button>
+            <button style={{background:C.accent2,color:C.bg,border:"none",borderRadius:7,padding:"10px 18px",fontWeight:700,fontSize:13,cursor:"pointer"}} onClick={saveGasto} disabled={saving}>{saving?"Guardando...":"Guardar"}</button>
           </div>
         </div>
       )}
@@ -72,7 +72,7 @@ export function Finanzas({reps,gastos,setGastos,toast,uid}){
             <div key={r.id} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",borderBottom:`1px solid ${C.border}`,fontSize:12}}>
               <span style={badgeStyle(ESTADO_COLOR[r.estado]||{})}>{estadoTexto(r.estado)}</span>
               <div style={{flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{r.cliente_nombre} · {r.marca} {r.modelo}</div>
-              <div style={{color:"#00e5b4",fontWeight:700,flexShrink:0}}>{fmtMoney(r.precio_total)}</div>
+              <div style={{color:"#35d07f",fontWeight:700,flexShrink:0}}>{fmtMoney(r.precio_total)}</div>
             </div>
           ))}
         </div>

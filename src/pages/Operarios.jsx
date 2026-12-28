@@ -58,13 +58,13 @@ export function Operarios({ops,setOps,reps,toast,uid,admin,perfil,guia}){
         {ops.map(o=>{
           const asig=reps.filter(r=>r.operario_id===o.id&&enTrabajo(r))
           return(
-            <div key={o.id} style={{...cardStyle,borderColor:AREA[o.area]?.color||"rgba(123,97,255,.3)"}}>
+            <div key={o.id} style={{...cardStyle,borderColor:AREA[o.area]?.color||"color-mix(in srgb, var(--c-accent3,#a58bff) 30%, transparent)"}}>
               <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12}}>
-                <div style={{width:44,height:44,background:"rgba(123,97,255,.15)",borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:800,color:C.accent3}}>{o.nombre?.[0]?.toUpperCase()||"?"}</div>
+                <div style={{width:44,height:44,background:"color-mix(in srgb, var(--c-accent3,#a58bff) 15%, transparent)",borderRadius:10,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,fontWeight:800,color:C.accent3}}>{o.nombre?.[0]?.toUpperCase()||"?"}</div>
                 <div><div style={{fontWeight:800,fontSize:15}}>{o.nombre}</div><div style={{fontSize:12,color:C.accent3}}>{o.rol}</div>{AREA[o.area]&&<div style={{fontSize:12,fontWeight:700,color:AREA[o.area].color}}>{AREA[o.area].icon} {AREA[o.area].label}</div>}</div>
               </div>
               <div style={{fontSize:12,color:C.muted,marginBottom:10}}>📱 {o.telefono||"—"}{o.email&&<><br/>📧 {o.email}</>}</div>
-              <div style={{fontSize:12,padding:"8px 12px",background:"rgba(123,97,255,.07)",borderRadius:7,border:"1px solid rgba(123,97,255,.2)",marginBottom:12}}>{asig.length} tarea(s) activa(s)</div>
+              <div style={{fontSize:12,padding:"8px 12px",background:"color-mix(in srgb, var(--c-accent3,#a58bff) 7%, transparent)",borderRadius:7,border:"1px solid color-mix(in srgb, var(--c-accent3,#a58bff) 20%, transparent)",marginBottom:12}}>{asig.length} tarea(s) activa(s)</div>
               {usa(perfil,"externos")&&o.externo&&<div style={{fontSize:13,marginBottom:12}}><b style={{color:C.warn}}>🚚 Externo</b>{asig.map(r=><div key={r.id}>{r.nro_orden} · {r.modelo}: <b>{diasEnArea(r)} días afuera</b></div>)}</div>}
               <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
                 {o.telefono&&<button style={{...ghostButtonStyle,fontSize:11,padding:"6px 11px",color:"#25d366",borderColor:"#25d366"}} onClick={()=>window.open(waLink(o.telefono,`Hola ${o.nombre}! Recordatorio ${guia?.taller||"Microfix"}: tenes ${asig.length} tarea(s) activa(s) asignada(s).`),"_blank")}>📲 Notificar</button>}

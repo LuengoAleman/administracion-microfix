@@ -3,7 +3,7 @@ import { sinTiempoFijo, ventaDe } from "../../logic/precios.js"
 import { C } from "../../styles/theme.js"
 import { fmtMoney } from "../../utils/formatters.js"
 
-const suave = "#a3a9bf"
+const suave = "var(--c-sub,#a3a9bf)"
 const CALIDADES = [[true, "Calidad superior", "Colores y brillo más parecidos a la original"], [false, "Calidad compatible", "Buena opción para gastar menos"]]
 // Primero lo que se resuelve y la garantía; después el valor, claro y con todo lo que incluye
 export function Solucion({ s, f, valor, poner }) {

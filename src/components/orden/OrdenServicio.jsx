@@ -4,7 +4,8 @@ import { createPortal } from "react-dom"
 import { leerNegocio, NEGOCIO_BASE } from "../../services/negocioService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
 import { resumenMarcas } from "../../logic/marcas.js"
-import { marcasDe } from "../../services/fotosService.js"
+import { fotoParaPdf } from "../../utils/imagen.js"
+import { fotosDe } from "../../services/fotosService.js"
 import { guardarImpresoras, hayImpresoras, leerImpresoras, lugarEtiqueta } from "../../utils/impresoras.js"
 import { Impresoras } from "./Impresoras.jsx"
 import { condicionesDe, datosOrden, pdfOrden, qr } from "../../utils/comprobante.js"
@@ -37,7 +38,10 @@ function Etiqueta({ r, img, l }) {
 export function OrdenServicio({ r: orden, toast, onCerrar, children }) {
   const [danos, setDanos] = useState("")
   const r = { ...orden, danos }
-  useEffect(() => { marcasDe(orden.id).then(({ data }) => setDanos(resumenMarcas(data || []))) }, [orden.id])
+  // Las fotos se preparan al abrir la orden, así el PDF sale en el momento
+  const fotos = useRef(null)
+  const preparar = async () => { const l = ((await fotosDe(orden.id)).data || []).filter(f => f.momento === "ingreso").sort((a, b) => (b.cara || "").localeCompare(a.cara || "")).slice(0, 4); setDanos(resumenMarcas(l)); return Promise.all(l.map(f => fotoParaPdf(f))) }
+  useEffect(() => { fotos.current = preparar() }, [orden.id])
   const [negocio, setNegocio] = useState(NEGOCIO_BASE)
   const [img, setImg] = useState("")
   const [imprimir, setImprimir] = useState(null)
@@ -64,7 +68,11 @@ export function OrdenServicio({ r: orden, toast, onCerrar, children }) {
   }
   async function pdf(compartir, aviso = "PDF descargado") {
     try {
-      const archivo = await pdfOrden(r, negocio)
+      let l = await fotos.current
+      // Pueden haberse sacado después de abrir la orden, o haber fallado por la señal
+      if (!l?.length || l.includes(null)) l = await (fotos.current = preparar())
+      if (l.includes(null)) toast("No se pudo cargar alguna foto: el PDF sale sin ella", "warn")
+      const archivo = await pdfOrden(r, negocio, l.filter(Boolean))
       if (compartir && navigator.canShare?.({ files: [archivo] })) return await navigator.share({ files: [archivo], text: mensaje })
       const a = document.createElement("a"); a.href = URL.createObjectURL(archivo); a.download = archivo.name; a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 5000)

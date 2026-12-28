@@ -34,11 +34,11 @@ function OrdenCliente({ codigo }) {
     await cargar(); setOcupado(false)
   }
   if (o === undefined) return <p style={{ textAlign: "center" }}>Cargando...</p>
-  if (!o) return <p style={{ textAlign: "center", color: "#a3a9bf" }}>{error || "No encontramos esta orden."}</p>
+  if (!o) return <p style={{ textAlign: "center", color: "var(--c-sub,#a3a9bf)" }}>{error || "No encontramos esta orden."}</p>
   const rechazado = o.presupuesto === "Rechazado" && o.estado === "Presupuestado"
   const [icono, titulo, detalle] = rechazado ? ["📦", "No aceptaste el presupuesto", "Te preparamos el equipo para que lo retires."] : o.estado === "Presupuestado" ? ["🧾", "Tu presupuesto está listo", "Miralo y decinos si avanzamos."] : TEXTO[o.estado] || ["🔧", o.estado, ""]
   return <div style={{ ...cardStyle, borderColor: C.accent }}>
-    <div style={{ fontSize: 13, color: "#a3a9bf" }}>{o.nro_orden} · {o.equipo}</div>
+    <div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)" }}>{o.nro_orden} · {o.equipo}</div>
     <div style={{ fontSize: 22, fontWeight: 800, margin: "8px 0 4px" }}>{icono} {titulo}</div>
     <div style={{ fontSize: 14 }}>{detalle}</div>
     <TrasladoCliente codigo={codigo} onCambio={cargar} />
@@ -51,7 +51,7 @@ function OrdenCliente({ codigo }) {
     </div>}
     {error && <p role="alert" style={{ color: "#ff8fa3" }}>{error}</p>}
     <DescargarOrden codigo={codigo} />
-    {o.ingreso && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 12 }}>Ingresó el {fmtDate(o.ingreso)}</div>}
+    {o.ingreso && <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginTop: 12 }}>Ingresó el {fmtDate(o.ingreso)}</div>}
   </div>
 }
 // Página pública: el cliente entra con el link, sin usuario ni contraseña.
@@ -75,7 +75,7 @@ export function ConsultaEstado({ codigo }) {
       <div style={{ textAlign: "center", marginBottom: 24 }}>
         <Logo empresa={empresa} alto={60} style={{ margin: "0 auto 14px" }} />
         <h1 style={{ fontSize: 24, margin: 0 }}>¿Cómo va mi reparación?</h1>
-        {!codigo && <p style={{ color: "#a3a9bf", fontSize: 14, margin: "8px 0 0" }}>Ingresá tu DNI o el número de orden.</p>}
+        {!codigo && <p style={{ color: "var(--c-sub,#a3a9bf)", fontSize: 14, margin: "8px 0 0" }}>Ingresá tu DNI o el número de orden.</p>}
       </div>
       {<div style={{ marginBottom: 14 }}><button type="button" onClick={() => { if (codigo) window.location.href = "/?estado"; else if (res) { setRes(null); setDato("") } else window.location.href = "/?inicio" }} style={{ ...ghostButtonStyle, color: C.text, padding: "9px 16px" }}>← {codigo ? "Consultar otra reparación" : "Volver"}</button></div>}
       {codigo ? <OrdenCliente codigo={codigo} /> : <><form onSubmit={buscar} style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
@@ -84,14 +84,14 @@ export function ConsultaEstado({ codigo }) {
       </form>
       <div aria-live="polite">
         {error && <p style={{ color: C.danger, textAlign: "center" }}>{error}</p>}
-        {res?.length === 0 && <p style={{ textAlign: "center", color: "#a3a9bf" }}>No encontramos una orden con ese dato. Revisá el número o escribinos.</p>}
+        {res?.length === 0 && <p style={{ textAlign: "center", color: "var(--c-sub,#a3a9bf)" }}>No encontramos una orden con ese dato. Revisá el número o escribinos.</p>}
         {res?.map((r, i) => {
           const [icono, titulo, detalle] = TEXTO[r.estado] || ["🔧", r.estado, ""]
           return <div key={i} style={{ ...cardStyle, marginBottom: 12, borderColor: ["Listo para retirar", "Cliente notificado"].includes(r.estado) ? C.accent : C.border }}>
-            <div style={{ fontSize: 13, color: "#a3a9bf" }}>{r.nro_orden} · {r.equipo}</div>
+            <div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)" }}>{r.nro_orden} · {r.equipo}</div>
             <div style={{ fontSize: 20, fontWeight: 800, margin: "8px 0 4px", color: ["Listo para retirar", "Cliente notificado"].includes(r.estado) ? C.accent : C.text }}>{icono} {titulo}</div>
             <div style={{ fontSize: 14 }}>{detalle}</div>
-            {r.ingreso && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 8 }}>Ingresó el {fmtDate(r.ingreso)}</div>}
+            {r.ingreso && <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginTop: 8 }}>Ingresó el {fmtDate(r.ingreso)}</div>}
           </div>
         })}
         {res?.length > 0 && <VerPrecio dni={dato.replace(/\D/g, "").length >= 7 ? dato : ""} />}

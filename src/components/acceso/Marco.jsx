@@ -7,7 +7,7 @@ export function Marco({ titulo, texto, children }) {
       <div style={{ textAlign: "center", marginBottom: 24 }}>
         <div style={{ width: 60, height: 60, background: C.accent, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 24, color: C.bg, margin: "0 auto 14px" }}>MX</div>
         <div style={{ fontSize: 22, fontWeight: 800 }}>{titulo}</div>
-        {texto && <div style={{ fontSize: 13, color: "#a3a9bf", marginTop: 6, lineHeight: 1.5 }}>{texto}</div>}
+        {texto && <div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", marginTop: 6, lineHeight: 1.5 }}>{texto}</div>}
       </div>
       {children}
     </div>
