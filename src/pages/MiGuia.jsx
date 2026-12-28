@@ -5,7 +5,7 @@ import { puede } from "../logic/acceso.js"
 import { avance, incompletas, ladosDe, LADO, NIVELES } from "../logic/guia.js"
 import { C, cardStyle, ghostButtonStyle } from "../styles/theme.js"
 
-export function MiGuia({ perfil, guia, cambiarNivel, setTab, reps }) {
+export function MiGuia({ perfil, guia, cambiarNivel, cambiarAyuda, setTab, reps }) {
   const [rehacer, setRehacer] = useState(false)
   if (rehacer) return <Analisis perfil={perfil} onListo={n => { cambiarNivel(n); setRehacer(false) }} onDespues={() => setRehacer(false)} />
   const lados = ladosDe(perfil), datos = lados.map(l => ({ lado: l, ...avance(perfil, guia, l) }))
@@ -13,6 +13,7 @@ export function MiGuia({ perfil, guia, cambiarNivel, setTab, reps }) {
   const faltan = puede(perfil, "recepcion") ? incompletas(reps) : []
   return <div style={{ maxWidth: 900, margin: "0 auto" }}>
     <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 16 }}><div style={{ flex: 1, fontSize: 20, fontWeight: 800 }}>🎓 Mi guía</div><button style={ghostButtonStyle} onClick={() => setRehacer(true)}>Responder de nuevo</button></div>
+    {guia?.ocultas?.length > 0 && <div style={{ ...cardStyle, padding: 14, marginBottom: 16, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}><span style={{ flex: 1 }}>Ocultaste la ayuda en {guia.ocultas.length === 1 ? "1 pantalla" : `${guia.ocultas.length} pantallas`}.</span><button style={{ ...ghostButtonStyle, color: C.text }} onClick={() => cambiarAyuda(null, false)}>Volver a mostrarla</button></div>}
     {!lados.length && <p>Tu usuario todavía no tiene tareas asignadas. Pedíselo al gerente.</p>}
     {proxima && <section style={{ ...cardStyle, borderColor: C.accent, marginBottom: 16 }}>
       <div style={{ color: "#a3a9bf", fontSize: 13 }}>Lo próximo para practicar</div><h2 style={{ fontSize: 21, margin: "4px 0 10px" }}>{proxima.siguiente.titulo}</h2>

@@ -17,7 +17,12 @@ export function estadosPara(r, perfil) {
   }
   return ESTADOS.filter(e => si.has(e))
 }
+// Tipos agregados por el taller: tienen su propia área y su repuesto
+let propios = {}
+export const usarTiposPropios = lista => { propios = Object.fromEntries(lista.map(t => [t.nombre.toLowerCase(), { area: t.area, ...(t.categoria ? { categoria: t.categoria, pieza: t.nombre } : {}) }])) }
 export function reglaTipo(tipo) {
+  const propio = propios[String(tipo || "").trim().toLowerCase()]
+  if (propio) return propio
   if (REGLAS_TIPO[tipo]) return REGLAS_TIPO[tipo]
   const t = String(tipo || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   return REGLAS_TIPO[PALABRAS_TIPO.find(([patron]) => patron.test(t))?.[1]]

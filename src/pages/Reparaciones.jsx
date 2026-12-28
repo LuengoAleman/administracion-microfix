@@ -1,6 +1,8 @@
 import { entregaDe, mapa } from "../logic/envios.js"
 import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useState } from "react"
+import { BuscadorModelo } from "../components/equipo/BuscadorModelo.jsx"
+import { SelectorTipo } from "../components/equipo/OtroTipo.jsx"
 import { AutoInput } from "../components/common/AutoInput.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { usa } from "../logic/versiones.js"
@@ -22,7 +24,7 @@ import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryB
 import { fmtDate, fmtMoney, mailLink, today } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
-export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,reload,reps,setReps,clients,ops,stock,guardarOrden,setTab,cambiarEstado,cambiarArea,avisarCliente,clientNames,clientPhones,deviceModels,deviceBrands,repTypes,toast,uid,admin}){
+export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,reload,reps,setReps,clients,ops,stock,guardarOrden,setTab,cambiarEstado,cambiarArea,avisarCliente,clientNames,clientPhones,toast,uid,admin}){
   const empty={...EMPTY_REPARACION,fecha:today()}
   const [form,setForm]=useState(empty)
   const [editId,setEditId]=useState(null)
@@ -35,11 +37,11 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
   const nextNro=()=>nextOrderNumber(reps)
   function openNew(){setForm({...empty,nro_orden:nextNro(),fecha:today()});setEditId(null);setShow(true)}
   function openEdit(r){setForm({...r});setEditId(r.id);setShow(true)}
-  function f(k,v){
+  function f(k,v,area){
     setForm(current=>{
       const next=updateRepairForm(current,k,v,clients)
       // Al elegir el tipo se asigna solo el área, y con el área, la persona
-      if(k==="tipo"&&enTrabajo(next))next.area=areaPorTipo(v)
+      if(k==="tipo"&&enTrabajo(next))next.area=area||areaPorTipo(v)
       if(k==="estado")next.area=areaAlCambiarEstado(current,v)
       if(k==="tipo"||k==="area"||k==="estado")next.operario_id=elegirOperario(ops,reps,areaDe(next),current.operario_id)||""
       return next
@@ -80,20 +82,19 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
         ))}
       </div>
       {show&&(
-        <div style={{...cardStyle,marginBottom:20,borderColor:C.accent}}>
+        <div data-campos style={{...cardStyle,marginBottom:20,borderColor:C.accent}}>
           <BotonCerrar onClick={()=>setShow(false)}/>
           <div style={{fontWeight:700,fontSize:15,marginBottom:16}}>{editId?"Editar":"Nueva orden"} <span style={{color:C.accent}}>{form.nro_orden}</span></div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
-            <FieldGroup label="Cliente"><AutoInput value={form.cliente_nombre} onChange={v=>f("cliente_nombre",v)} options={clientNames} placeholder="Nombre completo"/></FieldGroup>
+            <FieldGroup label="Cliente"><AutoInput autoFocus aria-label="Cliente" value={form.cliente_nombre} onChange={v=>f("cliente_nombre",v)} options={clientNames} placeholder="Nombre completo"/></FieldGroup>
             <FieldGroup label="Teléfono"><AutoInput value={form.cliente_tel} onChange={v=>f("cliente_tel",v)} options={clientPhones} placeholder="1123456789" type="tel"/></FieldGroup>
             <FieldGroup label="DNI"><input value={form.cliente_dni||""} onChange={e=>f("cliente_dni",e.target.value)} style={inputStyle} placeholder="30123456" inputMode="numeric"/></FieldGroup>
             <FieldGroup label="Email"><input value={form.cliente_email||""} onChange={e=>f("cliente_email",e.target.value)} style={inputStyle} placeholder="email@..."/></FieldGroup>
             <FieldGroup label="Fecha"><input type="date" value={form.fecha||""} onChange={e=>f("fecha",e.target.value)} style={inputStyle}/></FieldGroup>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
-            <FieldGroup label="Marca"><AutoInput value={form.marca} onChange={v=>f("marca",v)} options={deviceBrands} placeholder="ej. Samsung"/></FieldGroup>
-            <FieldGroup label="Modelo"><AutoInput value={form.modelo} onChange={v=>f("modelo",v)} options={deviceModels} placeholder="ej. Galaxy A54"/></FieldGroup>
-            <FieldGroup label="Tipo"><AutoInput value={form.tipo} onChange={v=>f("tipo",v)} options={repTypes} placeholder="Tipo de reparación"/></FieldGroup>
+            <div style={{gridColumn:"1/-1"}}><FieldGroup label="Marca y modelo"><BuscadorModelo marca={form.marca} modelo={form.modelo} onElegir={m=>setForm(x=>({...x,marca:m.marca,modelo:m.modelo}))}/></FieldGroup></div>
+            <FieldGroup label="Tipo"><SelectorTipo aria-label="Tipo de reparación" vacio="Elegí la reparación" value={form.tipo} onChange={(v,a)=>f("tipo",v,a)}/></FieldGroup>
             <FieldGroup label="Estado"><select value={form.estado} onChange={e=>f("estado",e.target.value)} style={inputStyle}>{(editId?estadosPara(reps.find(r=>r.id===editId)||form,perfil):["Ingresado"]).map(e=><option key={e} value={e}>{estadoTexto(e)}</option>)}</select></FieldGroup>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
@@ -110,7 +111,7 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
           </div>
           <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
             <button style={ghostButtonStyle} onClick={()=>setShow(false)}>Cancelar</button>
-            <button style={primaryButtonStyle} onClick={save} disabled={saving}>{saving?"Guardando...":"Guardar orden"}</button>
+            <button data-principal style={primaryButtonStyle} onClick={save} disabled={saving}>{saving?"Guardando...":"Guardar orden"}</button>
           </div>
         </div>
       )}

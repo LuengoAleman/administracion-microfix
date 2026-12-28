@@ -1,17 +1,26 @@
 import { useState } from "react"
 import { inputStyle } from "../../styles/theme.js"
-export function AutoInput({ value, onChange, options = [], placeholder, type = "text" }) {
+export function AutoInput({ value, onChange, options = [], placeholder, type = "text", ...resto }) {
   const [show, setShow] = useState(false)
-  const filtered = options.filter(o => o?.toLowerCase().includes((value || "").toLowerCase()) && o.toLowerCase() !== (value || "").toLowerCase())
+  const [activo, setActivo] = useState(-1)
+  const filtered = options.filter(o => o?.toLowerCase().includes((value || "").toLowerCase()) && o.toLowerCase() !== (value || "").toLowerCase()).slice(0, 6)
+  const abierto = show && filtered.length > 0
+  const elegir = o => { onChange(o); setActivo(-1); setShow(false) }
+  const tecla = e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!filtered.length) return; e.preventDefault(); setShow(true); setActivo(a => Math.max(-1, Math.min(a + (e.key === "ArrowDown" ? 1 : -1), filtered.length - 1))) }
+    // Sin nada marcado, Enter deja lo escrito y sigue con el campo siguiente
+    if (e.key === "Enter" && abierto && filtered[activo]) { e.preventDefault(); elegir(filtered[activo]) }
+    if (e.key === "Escape") setShow(false)
+  }
   return (
     <div style={{ position: "relative" }}>
-      <input type={type} value={value || ""} placeholder={placeholder} style={inputStyle}
-        onChange={e => onChange(e.target.value)} onFocus={() => setShow(true)} onBlur={() => setTimeout(() => setShow(false), 150)} />
-      {show && filtered.length > 0 && (
-        <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#1e2330", border: "1px solid #2a2f3e", borderRadius: 8, zIndex: 50, maxHeight: 150, overflowY: "auto", boxShadow: "0 8px 24px rgba(0,0,0,.5)" }}>
-          {filtered.slice(0, 6).map(o => (
-            <div key={o} onMouseDown={() => onChange(o)} style={{ padding: "9px 12px", cursor: "pointer", fontSize: 13, color: "#e8ecf4", borderBottom: "1px solid #2a2f3e" }}
-              onMouseEnter={e => { e.currentTarget.style.background = "#2a2f3e" }} onMouseLeave={e => { e.currentTarget.style.background = "" }}>{o}</div>
+      <input {...resto} type={type} value={value || ""} placeholder={placeholder} style={inputStyle} autoComplete="off" onKeyDown={tecla}
+        onChange={e => { onChange(e.target.value); setActivo(-1); setShow(true) }} onFocus={() => setShow(true)} onBlur={() => setTimeout(() => setShow(false), 150)} />
+      {abierto && (
+        <div role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#1e2330", border: "1px solid #2a2f3e", borderRadius: 8, zIndex: 50, maxHeight: 220, overflowY: "auto", boxShadow: "0 8px 24px rgba(0,0,0,.5)" }}>
+          {filtered.map((o, i) => (
+            <div key={o} role="option" aria-selected={i === activo} onMouseDown={() => elegir(o)} onMouseEnter={() => setActivo(i)}
+              style={{ padding: "9px 12px", cursor: "pointer", fontSize: 13, color: "#e8ecf4", borderBottom: "1px solid #2a2f3e", background: i === activo ? "#2a2f3e" : "none", boxShadow: i === activo ? "inset 3px 0 #00e5b4" : "none" }}>{o}</div>
           ))}
         </div>
       )}

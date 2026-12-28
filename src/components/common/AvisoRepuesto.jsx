@@ -3,8 +3,8 @@ const VISTA = {
   hay: i => ["🟢", "#35d07f", `Hay stock: ${i.item.nombre} (${i.libres} libres). Se reserva para esta orden.`],
   ultima: i => ["🟡", C.warn, `Última unidad: ${i.item.nombre}. Se reserva y se pide reposición a Compras.`],
   comprar: i => ["🔴", C.danger, `No hay stock: ${i.descripcion}. Al guardar pasa a Compras.`],
-  faltan_datos: () => ["⚪", C.muted, "Completá el modelo para ver si hay repuesto."],
-  no_lleva: () => ["⚪", C.muted, "Esta reparación no pide repuesto."],
+  faltan_datos: () => ["🔵", "#7fb0ff", "Completá el modelo para ver si hay repuesto."],
+  no_lleva: () => ["🔵", "#7fb0ff", "Esta reparación no pide repuesto."],
 }
 export function AvisoRepuesto({ info, form, onCambio, oculto }) {
   if (oculto || !form.tipo) return null

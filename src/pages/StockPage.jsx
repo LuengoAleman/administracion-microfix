@@ -58,7 +58,7 @@ export function StockPage({stock,setStock,reps,toast,uid,perfil}){
         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{bajo.map(s=><span key={s.id} style={{fontSize:12,background:"rgba(255,179,71,.12)",color:C.warn,padding:"4px 10px",borderRadius:20}}>{s.nombre} ({s.cantidad})</span>)}</div>
       </div>}
       {show&&(
-        <div style={{...cardStyle,marginBottom:16,borderColor:C.accent}}>
+        <div data-campos style={{...cardStyle,marginBottom:16,borderColor:C.accent}}>
           <BotonCerrar onClick={()=>setShow(false)}/>
           <div style={{fontWeight:700,marginBottom:14}}>Repuesto / insumo</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
@@ -72,7 +72,7 @@ export function StockPage({stock,setStock,reps,toast,uid,perfil}){
           </div>
           <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
             <button style={ghostButtonStyle} onClick={()=>setShow(false)}>Cancelar</button>
-            <button style={primaryButtonStyle} onClick={save} disabled={saving}>{saving?"Guardando...":"Guardar"}</button>
+            <button data-principal style={primaryButtonStyle} onClick={save} disabled={saving}>{saving?"Guardando...":"Guardar"}</button>
           </div>
         </div>
       )}

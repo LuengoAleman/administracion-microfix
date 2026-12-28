@@ -4,3 +4,10 @@
 input::placeholder, textarea::placeholder { color: #4a5068; }
 select option { background: #1e2330; }
 input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.4); }
+/* Casilleros: cuadrado verde al marcar. Opciones: círculo violeta, para no confundirlos. Listas: marca verde */
+input[type="checkbox"] { accent-color: #00e5b4; width: 16px; height: 16px; flex-shrink: 0; vertical-align: -3px; }
+input[type="radio"] { appearance: none; -webkit-appearance: none; width: 17px; height: 17px; margin: 0 4px 0 0; flex-shrink: 0; vertical-align: -3px; border: 2px solid #a58bff; border-radius: 50%; background: transparent; cursor: pointer; }
+input[type="radio"]:checked { background: #a58bff; box-shadow: inset 0 0 0 3px #0b0e14; }
+li::marker { color: #00e5b4; }
+/* Con el teclado se ve siempre dónde está parado */
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #00e5b4 !important; outline-offset: 2px; }

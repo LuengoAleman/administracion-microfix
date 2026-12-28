@@ -36,7 +36,7 @@ export function Operarios({ops,setOps,reps,toast,uid,admin,perfil,guia}){
         {admin&&<button style={primaryButtonStyle} onClick={()=>{setForm({id:"",nombre:"",telefono:"",email:"",rol:"Técnico",area:""});setShow(true)}}>+ Agregar</button>}
       </div>
       {show&&(
-        <div style={{...cardStyle,marginBottom:16,borderColor:C.accent3}}>
+        <div data-campos style={{...cardStyle,marginBottom:16,borderColor:C.accent3}}>
           <BotonCerrar onClick={()=>setShow(false)}/>
           <div style={{fontWeight:700,marginBottom:14}}>Operario</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
@@ -49,7 +49,7 @@ export function Operarios({ops,setOps,reps,toast,uid,admin,perfil,guia}){
           {usa(perfil,"externos")&&<label style={{display:"block",margin:"0 0 12px"}}><input type="checkbox" checked={!!form.externo} onChange={e=>setForm(p=>({...p,externo:e.target.checked}))}/> Trabaja afuera del local (externo)</label>}
           <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
             <button style={ghostButtonStyle} onClick={()=>setShow(false)}>Cancelar</button>
-            <button style={primaryButtonStyle} onClick={save} disabled={saving}>{saving?"Guardando...":"Guardar"}</button>
+            <button data-principal style={primaryButtonStyle} onClick={save} disabled={saving}>{saving?"Guardando...":"Guardar"}</button>
           </div>
         </div>
       )}

@@ -1,6 +1,8 @@
 import { usa } from "../logic/versiones.js"
 import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useEffect, useState } from "react"
+import { SelectorTipo } from "../components/equipo/OtroTipo.jsx"
+import { ListasPropias } from "../components/equipo/ListasPropias.jsx"
 import { ListaPrecios } from "../components/equipo/ListaPrecios.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
@@ -23,11 +25,11 @@ function Servicio({ s, uid, setServicios, toast, onListo }) {
     setServicios(l => f.id ? l.map(x => x.id === data.id ? data : x) : [...l, data]); toast("Servicio guardado"); onListo()
   }
   async function borrar() { if (!confirm("¿Borrar este servicio? Los turnos y órdenes ya cargados no cambian.")) return; const { error } = await borrarServicio(f.id); if (error) return toast(textoError(error), "err"); setServicios(l => l.filter(x => x.id !== f.id)) }
-  return <div style={{ borderTop: `1px solid ${C.border}`, padding: "14px 0" }}>
+  return <div data-campos style={{ borderTop: `1px solid ${C.border}`, padding: "14px 0" }}>
     <BotonCerrar onClick={onListo} /><b>{f.id ? f.nombre : "Servicio nuevo"}</b><div style={{ clear: "both" }} />
     <div style={grilla}>
       <FieldGroup label="Nombre para el cliente"><input aria-label="Nombre del servicio" value={f.nombre} onChange={c("nombre")} style={inputStyle} /></FieldGroup>
-      <FieldGroup label="Tipo de reparación"><select value={f.tipo} onChange={c("tipo")} style={inputStyle}>{[...new Set([f.tipo, ...TIPO_REP])].map(t => <option key={t}>{t}</option>)}</select></FieldGroup>
+      <FieldGroup label="Tipo de reparación"><SelectorTipo aria-label="Tipo de reparación" value={f.tipo} onChange={c("tipo")} /></FieldGroup>
       <FieldGroup label="Valor inicial ($)"><NumInput aria-label="Valor inicial" value={f.precio_inicial || 0} onChange={c("precio_inicial")} /></FieldGroup>
       <FieldGroup label="Seña ($)"><NumInput aria-label="Seña del servicio" value={f.sena} onChange={c("sena")} /></FieldGroup>
       <FieldGroup label="Min. tapa a presión"><NumInput value={f.minutos_presion} onChange={c("minutos_presion")} /></FieldGroup>
@@ -36,7 +38,7 @@ function Servicio({ s, uid, setServicios, toast, onListo }) {
     </div>
     <div style={{ margin: "12px 0" }}><FieldGroup label="Condiciones, en palabras simples"><textarea aria-label="Condiciones" value={f.condiciones || ""} onChange={c("condiciones")} style={{ ...inputStyle, minHeight: 110, lineHeight: 1.6 }} /></FieldGroup></div>
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}><label><input type="checkbox" checked={f.reservable} onChange={c("reservable")} /> Se reserva por turno</label><label><input type="checkbox" checked={f.activo} onChange={c("activo")} /> Activo</label>
-      <button style={{ ...primaryButtonStyle, marginLeft: "auto" }} onClick={guardar}>Guardar</button><button style={ghostButtonStyle} onClick={onListo}>Cerrar</button>{f.id && <button style={dangerButtonStyle} onClick={borrar}>Borrar</button>}</div>
+      <button data-principal style={{ ...primaryButtonStyle, marginLeft: "auto" }} onClick={guardar}>Guardar</button><button style={ghostButtonStyle} onClick={onListo}>Cerrar</button>{f.id && <button style={dangerButtonStyle} onClick={borrar}>Borrar</button>}</div>
   </div>
 }
 
@@ -63,6 +65,7 @@ export function Configuracion({ perfil, precios, setPrecios, reload, servicios, 
       {servicios.map(s => abierto === s.id ? <Servicio key={s.id} s={s} {...{ uid, setServicios, toast }} onListo={() => setAbierto(null)} />
         : <button key={s.id} onClick={() => setAbierto(s.id)} style={{ display: "flex", width: "100%", gap: 10, background: "none", border: "none", borderTop: `1px solid ${C.border}`, color: C.text, padding: "12px 0", cursor: "pointer", fontFamily: "inherit", fontSize: 14, textAlign: "left" }}><b style={{ flex: 1 }}>{s.nombre}{!s.activo && " (pausado)"}</b><span style={{ color: "#a3a9bf" }}>{s.minutos_presion}/{s.minutos_pegado}/{s.minutos_iphone} min · seña {s.sena > 0 ? `$${Number(s.sena).toLocaleString("es-AR")}` : "sin cargar"} ✏️</span></button>)}
     </div>
+    <ListasPropias />
     <ListaPrecios {...{ precios, setPrecios, reload, uid, toast }} />
     {a && <div style={{ ...cardStyle, marginBottom: 20 }}>
       <b>Agenda</b>

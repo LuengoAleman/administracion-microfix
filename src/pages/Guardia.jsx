@@ -1,3 +1,4 @@
+import { Condiciones } from "../components/common/Condiciones.jsx"
 import { useEffect, useState } from "react"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { BuscadorModelo } from "../components/equipo/BuscadorModelo.jsx"
@@ -42,7 +43,7 @@ function Pedido({ codigo }) {
         <Pagar codigo={codigo} monto={g.precio} alias={g.alias} titular={g.titular} mp={g.mp} mandar={mandarPagoGuardia} onListo={cargar} concepto="el servicio" /></div>
       : <div style={{ ...cardStyle, marginTop: 14 }}><b>{{ Vencido: "⌛ Este pedido venció", Rechazado: "✋ No pudimos verificar el pago", Cumplido: "🙌 Ya tenemos tu equipo", Cancelado: "Pedido cancelado" }[g.estado] || g.estado}</b>{g.motivo && <p>{g.motivo}</p>}<a href={waLink(g.contacto || WHATSAPP, mensaje)} target="_blank" rel="noreferrer" style={{ color: "#25d366", display: "block", marginTop: 10 }}>Escribinos por WhatsApp</a></div>}
     {["Reservado", "A confirmar", "Confirmado"].includes(g.estado) && <PrimerosPasos />}
-    <details style={{ marginTop: 14, fontSize: 14 }}><summary style={{ cursor: "pointer" }}>Condiciones que aceptaste</summary><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, marginTop: 8 }}>{g.condiciones}</div></details>
+    <details style={{ marginTop: 14, fontSize: 14 }}><summary style={{ cursor: "pointer" }}>Condiciones que aceptaste</summary><Condiciones texto={g.condiciones} style={{ lineHeight: 1.6, marginTop: 8 }} /></details>
     {["Reservado", "A confirmar", "Confirmado"].includes(g.estado) && <a href={`/?arrepentimiento=${codigo}`} style={{ display: "block", textAlign: "center", color: suave, fontSize: 13, padding: 16 }}>BOTÓN DE ARREPENTIMIENTO</a>}
   </Marco>
 }
@@ -80,7 +81,7 @@ export function Guardia({ codigo: inicial }) {
       {zona && <div role="status" style={{ background: C.surface2, borderRadius: 10, padding: 12, marginTop: -4 }}>🛵 Llegamos en unos <b>{zona.viaje[0]} a {zona.viaje[1]} minutos</b> desde que confirmamos el pago.<div style={{ fontSize: 13, color: suave }}>Incluye {op.salida} minutos para organizar la salida. Puede variar por el tránsito.</div></div>}
       <div style={{ fontSize: 13, color: suave, marginTop: -8 }}>¿No está tu zona? <a href={wa} target="_blank" rel="noreferrer" style={{ color: "#25d366" }}>Consultanos antes de pagar</a>.</div>
       <FieldGroup label="Dirección de retiro"><input aria-label="Dirección de retiro" value={f.direccion} onChange={e => poner({ direccion: e.target.value })} style={grande} required minLength={6} maxLength={160} placeholder="Calle, número y timbre" autoComplete="street-address" /></FieldGroup>
-      <div style={{ border: `1px solid ${urgente}`, borderRadius: 12, padding: 14 }}><div style={{ fontSize: 15 }}>Costo fijo: <b style={{ fontSize: 26 }}>{fmtMoney(op.precio)}</b></div>{op.demora && <div>{op.demora}.</div>}<div style={{ fontSize: 14, color: suave }}>Pagás {op.mp ? "con tarjeta de débito o crédito, dinero en Mercado Pago o transferencia" : "por transferencia"}.</div><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.65, marginTop: 8 }}>{op.condiciones}</div></div>
+      <div style={{ border: `1px solid ${urgente}`, borderRadius: 12, padding: 14 }}><div style={{ fontSize: 15 }}>Costo fijo: <b style={{ fontSize: 26 }}>{fmtMoney(op.precio)}</b></div>{op.demora && <div>{op.demora}.</div>}<div style={{ fontSize: 14, color: suave }}>Pagás {op.mp ? "con tarjeta de débito o crédito, dinero en Mercado Pago o transferencia" : "por transferencia"}.</div><Condiciones texto={op.condiciones} style={{ lineHeight: 1.65, marginTop: 8 }} /></div>
       <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer", fontWeight: 700 }}><input type="checkbox" checked={f.acepta} onChange={e => poner({ acepta: e.target.checked })} style={{ marginTop: 4 }} required /> Leí las condiciones. Entiendo que pago la apertura y la limpieza química, y que el equipo puede no volver a funcionar</label>
       {op.cuit && <div style={{ fontSize: 13, color: suave }}>Presta el servicio: {[op.titular_legal || "Microfix", `CUIT ${op.cuit}`, op.direccion].filter(Boolean).join(", ")}</div>}
       <Error>{error}</Error>

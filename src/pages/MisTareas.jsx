@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { usa } from "../logic/versiones.js"
+import { SelectorTipo } from "../components/equipo/OtroTipo.jsx"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
@@ -9,7 +10,7 @@ import { EnMiPoder } from "../components/repuestos/EnMiPoder.jsx"
 import { Scrap } from "../components/repuestos/Scrap.jsx"
 import { sinCerrar } from "../logic/cierre.js"
 import { AREA } from "../config/areas.js"
-import { ESTADO_COLOR, estadoTexto, TIPO_REP } from "../config/catalogs.js"
+import { ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
 import { areaDe, areaPorTipo, diasEnArea, estaDemorada } from "../logic/areas.js"
 import { puede } from "../logic/acceso.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
@@ -80,7 +81,7 @@ function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guardarCamb
       <FieldGroup label="👤 Para el cliente (lo ve en su link)"><textarea aria-label="Para el cliente" value={f.info_cliente || ""} onChange={e => poner({ info_cliente: e.target.value })} style={{ ...area, borderColor: C.accent }} placeholder="Hay que cambiar el conector de carga..." /></FieldGroup>
     </div>}
     {diag && <>
-      <FieldGroup label="Trabajo a realizar"><select aria-label="Trabajo a realizar" value={f.tipo} onChange={e => poner({ tipo: e.target.value, area: areaPorTipo(e.target.value) })} style={inputStyle}>{[...new Set([r.tipo, ...TIPO_REP])].map(t => <option key={t}>{t}</option>)}</select></FieldGroup>
+      <FieldGroup label="Trabajo a realizar"><SelectorTipo aria-label="Trabajo a realizar" value={f.tipo} onChange={(tipo, area) => poner({ tipo, area: area || areaPorTipo(tipo) })} /></FieldGroup>
       <div style={{ marginTop: 12 }}><AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={f} onCambio={v => poner({ sin_repuesto: v })} /></div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: 14 }}>
         <FieldGroup label="Repuesto ($)"><NumInput aria-label="Costo del repuesto" value={f.costo_pieza} onChange={v => poner({ costo_pieza: v })} />{costoStock > 0 && !Number(f.costo_pieza) && <button type="button" onClick={() => poner({ costo_pieza: costoStock })} style={{ ...ghostButtonStyle, padding: "4px 8px", fontSize: 11, marginTop: 4, color: C.accent }}>Usar {fmtMoney(costoStock)} del stock</button>}</FieldGroup>

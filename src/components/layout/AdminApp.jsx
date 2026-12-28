@@ -19,6 +19,9 @@ import { Versiones } from "../../pages/Versiones.jsx"
 import { MiGuia } from "../../pages/MiGuia.jsx"
 import { Analisis } from "../guia/Analisis.jsx"
 import { Ayuda } from "../guia/Ayuda.jsx"
+import { Catalogos } from "../common/Catalogos.jsx"
+import { useCatalogosTaller } from "../../hooks/useCatalogosTaller.js"
+import { alTeclear } from "../../logic/teclado.js"
 import { useToast } from "../../hooks/useToast.js"
 import { signOut } from "../../services/authService.js"
 import { C, dangerButtonStyle, ghostButtonStyle } from "../../styles/theme.js"
@@ -40,7 +43,7 @@ export function AdminApp({ session }) {
   const persona = usePerfil()
   const [turnoIngreso, setTurnoIngreso] = useState(null)
   const { tab: abierta, abrir, volver, avisarAlSalir } = useNavegacion(inicioDe(persona), () => setTurnoIngreso(null))
-  const { guia, cambiarNivel, recargarGuia } = useGuia(abierta, toast)
+  const { guia, cambiarNivel, cambiarAyuda, recargarGuia } = useGuia(abierta, toast)
   // La versión elegida por el gerente define qué pantallas existen para todo el equipo
   const perfil = { ...persona, modulos: guia?.modulos || undefined }
   const tab = puedeVer(abierta, perfil) ? abierta : inicioDe(perfil) || "guia"
@@ -62,7 +65,8 @@ export function AdminApp({ session }) {
   const { loading, errorCarga, ...sharedData } = data
   const acciones = useOrdenes({ ...sharedData, toast, asigna: puede(perfil, "recepcion") })
   const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion"), repuestos: usa(perfil, "repuestos") })
-  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel, recargarGuia }
+  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel, cambiarAyuda, recargarGuia }
+  const catalogos = useCatalogosTaller({ ...sharedData, toast })
   const repuestosAbiertos = sinCerrar(data.entregas).length
   const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar").length + data.registros.length
   const comprasAbiertas = !usa(perfil, "repuestos") ? 0 : data.compras.filter(c => c.estado !== "Recibido").length
@@ -80,12 +84,12 @@ export function AdminApp({ session }) {
       </nav>
       <button onClick={() => signOut()} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
     </header>
-    <main style={{ padding: 20, maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
+    <Catalogos.Provider value={catalogos}><main onKeyDown={alTeclear} style={{ padding: 20, maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
       {volver && <button onClick={volver} style={{ ...ghostButtonStyle, color: C.text, marginBottom: 14, padding: "9px 16px" }}>← Volver</button>}
       {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
       {analizar && <Analisis perfil={perfil} onListo={async n => { await cambiarNivel(n); setTab("guia") }} onDespues={() => setDespues(true)} />}
       {!analizar && <>
-      <Ayuda key={tab} tab={tab} perfil={perfil} guia={guia} />
+      <Ayuda key={tab} tab={tab} perfil={perfil} guia={guia} cambiarAyuda={cambiarAyuda} />
       {puede(perfil, "recepcion") && ["guia", "ingreso", "reps", "dashboard"].includes(tab) && <PorAvisar {...shared} />}
       {tab === "versiones" && <Versiones {...shared} />}
       {tab === "guia" && <MiGuia {...shared} />}
@@ -104,7 +108,7 @@ export function AdminApp({ session }) {
       {tab === "cuenta" && <MiCuenta {...shared} session={session} />}
       {tab === "finanzas" && puedeVer("finanzas", perfil) && <Finanzas {...shared} />}
       </>}
-    </main>
+    </main></Catalogos.Provider>
     <ToastContainer toasts={toasts} />
   </div>
 }

@@ -1,3 +1,4 @@
+import { Condiciones } from "../components/common/Condiciones.jsx"
 import { useEffect, useMemo, useState } from "react"
 import { Solucion } from "../components/turnos/Solucion.jsx"
 import { armarEnvio, ENVIOS, leerEnvio } from "../logic/envios.js"
@@ -45,7 +46,7 @@ function Turno({ codigo, aviso }) {
     {t.retiro && <div style={{ fontSize: 14, marginTop: 8 }}>🛵 {leerEnvio(t.retiro).que}: <b>{leerEnvio(t.retiro).direccion}</b><div style={{ color: suave, fontSize: 13 }}>Sin costo hasta {Number(t.retiro_km)} km. Si es más lejos, te avisamos el costo antes de ir.</div></div>}
     {viendo ? <p role="status">🔎 Confirmando tu pago con Mercado Pago...</p> : t.estado === "Reservado" && <Pagar codigo={codigo} monto={t.sena} alias={t.alias} titular={t.titular} mp={t.mp} mandar={mandarComprobante} onListo={cargar} />}
     {t.pagado && <p style={{ color: C.accent, fontWeight: 700 }}>✓ Seña pagada con Mercado Pago</p>}
-    {t.condiciones && <details style={{ marginTop: 14, fontSize: 14 }}><summary style={{ cursor: "pointer" }}>Condiciones que aceptaste</summary><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, marginTop: 8 }}>{t.condiciones}</div></details>}
+    {t.condiciones && <details style={{ marginTop: 14, fontSize: 14 }}><summary style={{ cursor: "pointer" }}>Condiciones que aceptaste</summary><Condiciones texto={t.condiciones} style={{ marginTop: 8 }} /></details>}
     {["Reservado", "A confirmar", "Confirmado"].includes(t.estado) && <a href={`/?arrepentimiento=${codigo}`} style={{ display: "block", textAlign: "center", color: "#a3a9bf", fontSize: 13, padding: 16 }}>BOTÓN DE ARREPENTIMIENTO</a>}
     <Error>{aviso}</Error>
     <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
@@ -173,7 +174,7 @@ export function PedirTurno({ codigo: inicial }) {
       <FieldGroup label="DNI"><input aria-label="DNI" inputMode="numeric" value={f.dni} onChange={e => poner({ dni: e.target.value })} style={grande} required /></FieldGroup>
       <FieldGroup label="Celular, con código de área"><input aria-label="Celular" type="tel" value={f.telefono} onChange={e => poner({ telefono: e.target.value })} style={grande} placeholder="11 2345 6789" required /></FieldGroup>
       {f.envio && <FieldGroup label="¿A qué dirección?"><input aria-label="Dirección" value={f.direccion} maxLength={200} minLength={8} required onChange={e => poner({ direccion: e.target.value })} style={grande} placeholder="Calle, número, localidad y timbre" autoComplete="street-address" /></FieldGroup>}
-      {s.condiciones && <div style={{ background: C.surface2, borderRadius: 10, padding: 14 }}><b>Antes de reservar, tené en cuenta:</b><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.7, marginTop: 6 }}>{s.condiciones}</div></div>}
+      {s.condiciones && <div style={{ background: C.surface2, borderRadius: 10, padding: 14 }}><b>Antes de reservar, tené en cuenta:</b><Condiciones texto={s.condiciones} style={{ lineHeight: 1.7 }} /></div>}
       <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer" }}><input type="checkbox" checked={f.acepta} onChange={e => poner({ acepta: e.target.checked })} style={{ marginTop: 4 }} required /> Leí las condiciones y estoy de acuerdo</label>
       {SIN_REGISTRO.test(error) ? <PedirRegistro f={f} s={s} monto={monto} telefono={op.telefono || WHATSAPP} /> : <Error>{error}</Error>}
       <button style={SIN_REGISTRO.test(error) ? { ...ghostButtonStyle, padding: 13 } : boton} disabled={ocupado}>{ocupado ? "Reservando..." : SIN_REGISTRO.test(error) ? "Corregí mis datos: probar de nuevo" : s.sena > 0 ? `Reservar con seña de ${fmtMoney(s.sena)}` : "Pedir turno"}</button>

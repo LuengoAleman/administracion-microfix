@@ -1,3 +1,4 @@
+import { Condiciones } from "../components/common/Condiciones.jsx"
 import { useEffect, useState } from "react"
 import { VerPrecio } from "../components/orden/VerPrecio.jsx"
 import { consultarEstado, responderPresupuesto, verOrden } from "../services/consultaService.js"
@@ -39,7 +40,7 @@ function OrdenCliente({ codigo }) {
     <div style={{ fontSize: 14 }}>{detalle}</div>
     {o.informe && <div style={{ marginTop: 14, padding: 12, background: C.surface2, borderRadius: 8, fontSize: 14, whiteSpace: "pre-wrap" }}><b>Informe del técnico</b><br />{o.informe}</div>}
     {o.total != null && !rechazado && <div style={{ marginTop: 14, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><span>Total{o.sena > 0 && ` (seña ${fmtMoney(o.sena)})`}</span><b style={{ fontSize: 26, color: C.accent }}>{fmtMoney(o.total)}</b></div>}
-    {o.condiciones && <details style={{ marginTop: 14, fontSize: 13 }}><summary style={{ cursor: "pointer", fontWeight: 700 }}>Lo que tenés que saber</summary><div style={{ whiteSpace: "pre-wrap", marginTop: 8, lineHeight: 1.6 }}>{o.condiciones}</div></details>}
+    {o.condiciones && <details style={{ marginTop: 14, fontSize: 13 }}><summary style={{ cursor: "pointer", fontWeight: 700 }}>Lo que tenés que saber</summary><Condiciones texto={o.condiciones} style={{ marginTop: 8 }} /></details>}
     {o.presupuesto === "Enviado" && o.estado === "Presupuestado" && <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
       <button disabled={ocupado} onClick={() => responder(true)} style={{ ...primaryButtonStyle, padding: 14, fontSize: 16 }}>Aceptar y reparar</button>
       <button disabled={ocupado} onClick={() => responder(false)} style={{ background: "none", border: `1px solid ${C.border}`, borderRadius: 7, color: C.text, padding: 12, cursor: "pointer" }}>No, gracias</button>

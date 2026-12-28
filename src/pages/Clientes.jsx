@@ -42,11 +42,11 @@ export function Clientes({clients,setClients,reps,toast,uid,admin,perfil,guia}){
       <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Buscar..." style={{...inputStyle,maxWidth:300,marginBottom:16}}/>
       {conGremio&&<select aria-label="Tipo de cliente" value={tipo} onChange={e=>setTipo(e.target.value)} style={{...inputStyle,width:"auto",marginLeft:8}}><option value="">Todos</option><option value="final">Cliente final</option><option value="gremio">Gremio</option></select>}
       {show&&(
-        <div style={{...cardStyle,marginBottom:16,borderColor:C.accent}}>
+        <div data-campos style={{...cardStyle,marginBottom:16,borderColor:C.accent}}>
           <BotonCerrar onClick={()=>setShow(false)}/>
           <div style={{fontWeight:700,marginBottom:14}}>{form.id?"Editar":"Nuevo cliente"}</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
-            <FieldGroup label="Nombre"><input value={form.nombre} onChange={e=>setForm(p=>({...p,nombre:e.target.value}))} style={inputStyle} placeholder="Nombre y apellido"/></FieldGroup>
+            <FieldGroup label="Nombre"><input autoFocus value={form.nombre} onChange={e=>setForm(p=>({...p,nombre:e.target.value}))} style={inputStyle} placeholder="Nombre y apellido"/></FieldGroup>
             <FieldGroup label="DNI"><input value={form.dni||""} onChange={e=>setForm(p=>({...p,dni:e.target.value}))} style={inputStyle} placeholder="30123456" inputMode="numeric"/></FieldGroup>
             <FieldGroup label="Teléfono"><input value={form.telefono||""} onChange={e=>setForm(p=>({...p,telefono:e.target.value}))} style={inputStyle} placeholder="1123456789" type="tel"/></FieldGroup>
             <FieldGroup label="Email"><input value={form.email||""} onChange={e=>setForm(p=>({...p,email:e.target.value}))} style={inputStyle} placeholder="email@..."/></FieldGroup>
@@ -55,7 +55,7 @@ export function Clientes({clients,setClients,reps,toast,uid,admin,perfil,guia}){
           <FieldGroup label="Notas"><textarea value={form.notas||""} onChange={e=>setForm(p=>({...p,notas:e.target.value}))} style={{...inputStyle,minHeight:60,resize:"vertical"}}/></FieldGroup>
           <div style={{display:"flex",gap:10,justifyContent:"flex-end",marginTop:12}}>
             <button style={ghostButtonStyle} onClick={()=>setShow(false)}>Cancelar</button>
-            <button style={primaryButtonStyle} onClick={save} disabled={saving}>{saving?"Guardando...":"Guardar"}</button>
+            <button data-principal style={primaryButtonStyle} onClick={save} disabled={saving}>{saving?"Guardando...":"Guardar"}</button>
           </div>
         </div>
       )}
