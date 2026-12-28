@@ -53,7 +53,7 @@ export function Configuracion({ perfil, precios, setPrecios, reload, servicios, 
     if ([...Object.values(a.horario).flat(), ...(a.franjas_envio || [])].some(([x, y]) => !x || !y || x >= y)) return toast("Revisá los horarios: la hora de cierre va después de la de apertura", "err")
     if ((a.guardias || []).some(g => !g.nombre.trim() || g.telefono.replace(/\D/g, "").length < 10)) return toast("Completá nombre y teléfono de cada guardia", "err")
     if (a.guardia_activa && !(a.guardias || []).some(g => g.telefono === a.guardia_telefono)) return toast("Marcá quién está de turno", "err")
-    const { data, error } = await guardarAgenda({ ...a, user_id: uid, alias_pago: undefined, titular: undefined, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios", "guardia_precio", "guardia_salida", "gremio_descuento"].map(k => [k, Number(a[k]) || 0])) })
+    const { data, error } = await guardarAgenda({ ...a, user_id: uid, alias_pago: undefined, titular: undefined, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios", "guardia_precio", "guardia_salida", "gremio_descuento", "sena_pct", "express_pct", "express_minimo", "express_sena_pct", "express_cupo"].map(k => [k, Number(a[k]) || 0])) })
     if (error) return toast(textoError(error), "err"); setA(data); toast("Turnos guardados")
   }
   return <div style={{ maxWidth: 1000, margin: "0 auto" }}>
@@ -85,6 +85,11 @@ export function Configuracion({ perfil, precios, setPrecios, reload, servicios, 
       <label style={{ display: "block", marginBottom: 12 }}><input type="checkbox" checked={a.solo_registrados} onChange={poner("solo_registrados")} /> Solo pueden reservar clientes ya registrados</label>
       <button style={primaryButtonStyle} onClick={guardar}>Guardar turnos</button>
     </div>}
+    {a && <div style={{ ...cardStyle, marginBottom: 20, borderColor: a.express_activo ? "#ffb347" : C.border }}><b>⚡ Servicio express y señas</b>
+      <label style={{ display: "block", margin: "12px 0" }}><input type="checkbox" checked={!!a.express_activo} onChange={poner("express_activo")} /> Ofrecer express al sacar turno</label>
+      <div style={grilla}>{[["express_pct", "Recargo express (%)"], ["express_minimo", "Recargo mínimo ($)"], ["express_sena_pct", "Seña express (%)"], ["express_cupo", "Lugares express por día"], ["sena_pct", "Seña turno normal (%)"]].map(([k, t]) => <FieldGroup key={k} label={t}><NumInput aria-label={t} value={a[k] ?? 0} onChange={poner(k)} /></FieldGroup>)}<FieldGroup label="Envío sin cargo medido desde"><input aria-label="Punto de referencia" maxLength={80} value={a.envio_desde || ""} onChange={poner("envio_desde")} style={inputStyle} placeholder="la estación Ezpeleta" /></FieldGroup></div>
+      <p style={{ fontSize: 13, color: "#a3a9bf" }}>El recargo se muestra en pesos, redondeado a mil. Si el modelo no tiene precio cargado, se usa el mínimo. Con seña normal en 0 vale la seña fija de cada servicio.</p>
+      <button style={primaryButtonStyle} onClick={guardar}>Guardar express</button></div>}
     {a && <div style={{ ...cardStyle, marginBottom: 20, borderColor: a.guardia_activa ? "#ff6b35" : C.border }}>
       <b>🚨 Guardia 24 horas para equipos mojados</b>
       <label style={{ display: "block", margin: "12px 0" }}><input type="checkbox" checked={!!a.guardia_activa} onChange={poner("guardia_activa")} /> <b>Guardia disponible.</b> Apagala cuando no haya nadie para atender: nadie va a poder pagarla.</label>

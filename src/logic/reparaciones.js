@@ -1,7 +1,7 @@
 export const EMPTY_REPARACION = {
   nro_orden: "", cliente_nombre: "", cliente_tel: "", cliente_email: "", cliente_dni: "", cliente_id: "",
   marca: "", modelo: "", tipo: "", descripcion: "", estado: "Ingresado", operario_id: "",
-  costo_pieza: 0, precio_mo: 0, precio_total: 0, fecha: "", notas: "", area: "", sin_repuesto: false, stock_id: null, imei: "", accesorios: "", estado_equipo: "", sena: 0,
+  costo_pieza: 0, precio_mo: 0, precio_total: 0, fecha: "", notas: "", area: "", sin_repuesto: false, stock_id: null, imei: "", accesorios: "", estado_equipo: "", sena: 0, urgente: false, urgente_motivo: "", urgente_hasta: null, recargo: 0,
 }
 
 // Sigue al número más alto usado, así borrar una orden no repite números.
@@ -26,7 +26,7 @@ export function updateRepairForm(current, key, value, clients = []) {
   if (key === "costo_pieza" || key === "precio_mo") {
     const cp = key === "costo_pieza" ? Number(value) : Number(next.costo_pieza)
     const mo = key === "precio_mo" ? Number(value) : Number(next.precio_mo)
-    next.precio_total = cp + mo
+    next.precio_total = cp + mo + (Number(next.recargo) || 0)
   }
   return next
 }

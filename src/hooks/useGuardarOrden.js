@@ -8,7 +8,7 @@ import { saveReparacion } from "../services/reparacionesService.js"
 import { today } from "../utils/formatters.js"
 
 const TEXTOS = ["nro_orden", "cliente_nombre", "cliente_tel", "cliente_email", "marca", "modelo", "tipo", "descripcion", "notas", "estado"]
-const OPCIONALES = ["imei", "condiciones", "accesorios", "estado_equipo", "diagnostico", "info_cliente", "presupuesto_estado", "presupuesto_fecha", "ultima_novedad"]
+const OPCIONALES = ["imei", "condiciones", "accesorios", "estado_equipo", "urgente_motivo", "urgente_hasta", "diagnostico", "info_cliente", "presupuesto_estado", "presupuesto_fecha", "ultima_novedad"]
 
 // Guarda cliente, orden y pedido de compra. La usan el ingreso, la edición y el técnico.
 export function useGuardarOrden({ reps, setReps, clients, setClients, stock, compras, setCompras, reload, uid, recepcion, repuestos = true }) {
@@ -34,8 +34,8 @@ export function useGuardarOrden({ reps, setReps, clients, setClients, stock, com
       user_id: uid, cliente_id: cliente.id, area: areaDe(form), operario_id: form.operario_id || null, fecha: form.fecha || today(),
       stock_id: !pideRepuesto ? form.stock_id || null : ["hay", "ultima"].includes(repuesto.estado) ? repuesto.item.id : null,
       ...Object.fromEntries(TEXTOS.map(k => [k, form[k] || ""])), ...Object.fromEntries(OPCIONALES.map(k => [k, form[k] || null])),
-      cliente_dni: form.cliente_dni || cliente.dni || null, sin_repuesto: !!form.sin_repuesto,
-      ...Object.fromEntries(["costo_pieza", "precio_mo", "precio_total", "sena"].map(k => [k, Number(form[k]) || 0])),
+      cliente_dni: form.cliente_dni || cliente.dni || null, sin_repuesto: !!form.sin_repuesto, urgente: !!form.urgente,
+      ...Object.fromEntries(["costo_pieza", "precio_mo", "precio_total", "sena", "recargo"].map(k => [k, Number(form[k]) || 0])),
     }
     const { data, error } = await saveReparacion(payload, id)
     if (error) return { error }

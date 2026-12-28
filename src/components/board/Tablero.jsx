@@ -1,4 +1,6 @@
 import { compraAbierta } from "../../logic/compras.js"
+import { ordenUrgente, primeroUrgente } from "../../logic/urgencia.js"
+import { DatoUrgente, ROJO, Urgente } from "../urgente/Urgente.jsx"
 import { AREAS, DIAS_ALERTA } from "../../config/areas.js"
 import { estadoTexto } from "../../config/catalogs.js"
 import { areaDe, diasDesde, diasEnArea, estaActiva, estaDemorada, estadosPara } from "../../logic/areas.js"
@@ -22,8 +24,9 @@ function Columna({ titulo, icono, color, cantidad, demoradas, gente, solida, onC
 }
 
 function Tarjeta({ r, op, compra, cambiarArea, cambiarEstado, perfil }) {
-  const tarde = estaDemorada(r)
-  return <article style={{ background: tarde ? "rgba(255,77,109,.14)" : C.surface2, border: `1px solid ${tarde ? C.danger : C.border}`, borderRadius: 8, padding: 10, fontSize: 12 }}>
+  const tarde = estaDemorada(r), urge = ordenUrgente(r)
+  return <article style={{ background: tarde ? "rgba(255,77,109,.14)" : C.surface2, border: `${urge ? 2 : 1}px solid ${urge ? ROJO : tarde ? C.danger : C.border}`, borderRadius: 8, padding: 10, fontSize: 12 }}>
+    {urge && <div style={{ marginBottom: 6 }}><Urgente x={r} /><DatoUrgente x={r} /></div>}
     <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
       <b>{r.nro_orden}</b>
       <b style={{ color: tarde ? "#ff8fa3" : C.muted }}>{tarde && "⏰ "}{dias(diasEnArea(r))}</b>
@@ -46,7 +49,7 @@ export function Tablero({ reps, ops, compras, setTab, cambiarArea, cambiarEstado
   const abiertas = compras.filter(compraAbierta)
   const tarde = c => diasDesde(c.created_at) >= DIAS_ALERTA
   const columnas = AREAS.map(a => {
-    const ordenes = reps.filter(r => estaActiva(r) && areaDe(r) === a.id).sort((x, y) => diasEnArea(y) - diasEnArea(x))
+    const ordenes = reps.filter(r => estaActiva(r) && areaDe(r) === a.id).sort((x, y) => primeroUrgente(ordenUrgente)(x, y) || diasEnArea(y) - diasEnArea(x))
     return <Columna key={a.id} titulo={a.label} icono={a.icon} color={a.color} cantidad={ordenes.length} demoradas={ordenes.filter(r => estaDemorada(r)).length}
       gente={ops.filter(o => o.area === a.id).map(o => o.nombre).join(", ") || "Sin responsable"}>
       {ordenes.length ? ordenes.map(r => <Tarjeta key={r.id} r={r} op={ops.find(o => o.id === r.operario_id)} compra={abiertas.find(c => c.reparacion_id === r.id)} cambiarArea={cambiarArea} cambiarEstado={cambiarEstado} perfil={perfil} />) : <Vacia />}

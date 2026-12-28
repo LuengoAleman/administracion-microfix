@@ -1,4 +1,5 @@
 import { enlace } from "../config/taller.js"
+export const primerNombre = t => (/[^\s,.;]+/.exec(String(t || "")) || [""])[0]
 export const fmtMoney = n => `$${Number(n || 0).toLocaleString("es-AR")}`
 export const fmtDate = d => d ? new Date(`${d}T12:00:00`).toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "—"
 // Fecha de Argentina (antes usaba la hora universal y después de las 21 h daba el día siguiente)

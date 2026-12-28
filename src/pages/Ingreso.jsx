@@ -6,6 +6,7 @@ import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { BuscadorModelo } from "../components/equipo/BuscadorModelo.jsx"
 import { Reconocer } from "../components/equipo/Reconocer.jsx"
+import { DatoUrgente, MarcarUrgente, ROJO, Urgente } from "../components/urgente/Urgente.jsx"
 import { EstadoEquipo } from "../components/equipo/EstadoEquipo.jsx"
 import { FotoConMarcas } from "../components/equipo/FotoConMarcas.jsx"
 import { SIN_MODELO } from "../logic/compras.js"
@@ -27,7 +28,7 @@ import { notaEntrega } from "../logic/envios.js"
 import { MEDIOS } from "../logic/cierre.js"
 import { registrarCaja } from "../services/cajaService.js"
 import { textoError } from "../utils/errores.js"
-import { fmtMoney, today } from "../utils/formatters.js"
+import { fmtMoney, primerNombre, today } from "../utils/formatters.js"
 
 const elegido = { borderColor: C.accent, background: C.surface2, boxShadow: `inset 3px 0 ${C.accent}` }
 const PASOS = ["Cliente", "Equipo", "Falla", "Confirmar"]
@@ -38,13 +39,14 @@ const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(2
 // Ingreso guiado para la asistente: cliente, equipo, falla y orden lista.
 export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab, guia, repTypes }) {
   const vacia = () => ({ ...EMPTY_REPARACION, fecha: today() })
-  const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", turno_id: turno.id, marca: turno.marca || "", modelo: turno.modelo === SIN_MODELO ? "" : turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", notas: notaEntrega(turno.retiro), sena: turno.comprobante || turno.mp_pagado ? turno.sena : 0, precio_total: turno.precio_inicial || 0, precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "" } }
+  const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", turno_id: turno.id, marca: turno.marca || "", modelo: turno.modelo === SIN_MODELO ? "" : turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", notas: notaEntrega(turno.retiro), sena: turno.comprobante || turno.mp_pagado ? turno.sena : 0, precio_total: (Number(turno.precio_inicial) || 0) + (Number(turno.express_costo) || 0), precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "", urgente: !!turno.express, urgente_motivo: turno.express ? "Pagó el servicio express" : "", urgente_hasta: turno.express ? turno.entrega_desde || new Date(new Date(turno.inicio).getTime() + turno.minutos * 60000).toISOString() : null, recargo: Number(turno.express_costo) || 0 } }
   const [medio, setMedio] = useState("Efectivo")
   const [explicado, setExplicado] = useState(!!turno)
   const [paso, setPaso] = useState(turno ? 1 : 0)
   const [form, setForm] = useState(() => turno ? delTurno() : vacia())
   const [busca, setBusca] = useState("")
   const [nuevo, setNuevo] = useState(!!turno)
+  const [urge, setUrge] = useState(false)
   const [marcado, setMarcado] = useState(null)
   const [otroTipo, setOtroTipo] = useState(false)
   const caja = useRef(null)
@@ -83,7 +85,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   }
   const pct = gremio && usa(perfil, "gremio") ? Number(guia?.gremio_descuento) || 0 : 0
   const lista = precioLista(precios, form.tipo, form.marca, form.modelo)
-  const conPrecio = (tipo, m) => { const n = precioLista(precios, tipo, m.marca, m.modelo)?.precio || servicios.find(x => x.activo && x.tipo === tipo)?.precio_inicial || 0, x = conDescuento(n, pct); return { precio_mo: x, precio_total: x } }
+  const conPrecio = (tipo, m) => { const n = precioLista(precios, tipo, m.marca, m.modelo)?.precio || servicios.find(x => x.activo && x.tipo === tipo)?.precio_inicial || 0, x = conDescuento(n, pct); return { precio_mo: x, precio_total: x + (x > 0 || turno ? Number(form.recargo) || 0 : 0) } }
   // Si cambia el tipo de cliente con la falla ya elegida, se recalcula el precio
   useEffect(() => { if (form.tipo && !hecha) poner(conPrecio(form.tipo, form)) }, [pct])
   const elegirModelo = m => poner({ marca: m.marca, modelo: m.modelo, ...(form.tipo ? conPrecio(form.tipo, m) : {}) })
@@ -132,6 +134,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   </div>
 
   return <div style={{ maxWidth: 760, margin: "0 auto" }}>
+    {turno && !turno.guardia && !turno.retira_desde && <div role="note" style={{ border: `1px solid ${C.accent}`, borderRadius: 12, padding: 14, marginBottom: 10 }}><b style={{ fontSize: 18 }}>👋 Recibilo por su nombre: {turno.contacto || turno.cliente_nombre}</b><div style={{ marginTop: 4 }}>«Hola {primerNombre(turno.contacto || turno.cliente_nombre)}, te estábamos esperando. {ops.find(o => o.id === turno.operario_id) ? `${ops.find(o => o.id === turno.operario_id).nombre.split(" ")[0]} ya sabe que venís` : "Ya sabemos qué le pasa"} por {turno.servicio.toLowerCase()} de tu {turno.modelo === SIN_MODELO ? "teléfono" : turno.modelo}.»</div>{turno.express && <div style={{ color: "#ffb347", fontWeight: 800, marginTop: 6 }}>⚡ Pagó express: pasale el equipo al técnico ahora</div>}</div>}
     {turno && <div style={{ background: C.surface2, borderRadius: 10, padding: 12, marginBottom: 14 }}>{turno.guardia ? "🚨 Guardia:" : "📅 Viene con turno:"} <b>{turno.cliente_nombre}</b> · {turno.servicio}{notaEntrega(turno.retiro) && <div style={{ fontSize: 13, marginTop: 4 }}>{notaEntrega(turno.retiro)}</div>}</div>}
     {sucio && <div style={{ textAlign: "right", marginBottom: 6 }}><button type="button" style={{ ...ghostButtonStyle, padding: "7px 12px" }} onClick={descartar}>✕ Cancelar ingreso</button></div>}
     <ol style={{ display: "flex", gap: 6, listStyle: "none", padding: 0, margin: "0 0 16px" }}>
@@ -183,7 +186,8 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
         </div>
         {otroTipo && <OtroTipo onListo={(t, a) => { elegirTipo(t, a); if (conMouse()) setTimeout(() => caja.current?.querySelector("textarea")?.focus()) }} onCancelar={() => setOtroTipo(false)} />}
         <FieldGroup label="Lo que cuenta el cliente"><textarea {...campo("descripcion")} style={{ ...grande, minHeight: 80 }} placeholder="Se cayó, no carga, está rajado..." /></FieldGroup>
-        {form.tipo && <div style={{ marginTop: 12 }}>{form.precio_total > 0 && <div style={{ marginBottom: 12 }}><div style={{ fontWeight: 700, marginBottom: 6 }}>Valor para el cliente: <span style={{ color: C.accent }}>{fmtMoney(form.precio_total)}</span>{pct > 0 && <span style={{ color: C.warn, fontSize: 13 }}> · Gremio, {pct}% menos</span>}</div>{lista?.precio_mejor && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[["Compatible", conDescuento(lista.precio, pct)], ["Calidad superior", conDescuento(lista.precio_mejor, pct)]].map(([n, v]) => <button key={n} type="button" aria-pressed={form.precio_total === Number(v)} onClick={() => poner({ precio_mo: Number(v), precio_total: Number(v) })} style={{ ...ghostButtonStyle, color: C.text, ...(form.precio_total === Number(v) ? { borderColor: C.accent, background: C.surface2 } : {}) }}>{n}: {fmtMoney(v)}</button>)}</div>}</div>}<AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v => poner({ sin_repuesto: v })} />
+        {form.tipo && (urge ? <MarcarUrgente orden={form} reps={reps} conRecargo onCerrar={() => setUrge(false)} onGuardar={c => { poner({ ...c, recargo: c.recargo || 0, precio_total: (Number(form.precio_mo) || 0) + (c.recargo || 0) }); setUrge(false) }} /> : form.urgente ? <div style={{ marginTop: 12 }}><Urgente x={form} /> <button type="button" style={{ ...ghostButtonStyle, padding: "4px 10px", marginLeft: 6 }} onClick={() => setUrge(true)}>Cambiar</button><DatoUrgente x={form} /></div> : <button type="button" style={{ ...ghostButtonStyle, marginTop: 12, color: ROJO, borderColor: ROJO }} onClick={() => setUrge(true)}>🔥 Es urgente</button>)}
+        {form.tipo && <div style={{ marginTop: 12 }}>{form.precio_total > 0 && <div style={{ marginBottom: 12 }}><div style={{ fontWeight: 700, marginBottom: 6 }}>Valor para el cliente: <span style={{ color: C.accent }}>{fmtMoney(form.precio_total)}</span>{pct > 0 && <span style={{ color: C.warn, fontSize: 13 }}> · Gremio, {pct}% menos</span>}</div>{lista?.precio_mejor && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[["Compatible", conDescuento(lista.precio, pct)], ["Calidad superior", conDescuento(lista.precio_mejor, pct)]].map(([n, v]) => <button key={n} type="button" aria-pressed={form.precio_mo === Number(v)} onClick={() => poner({ precio_mo: Number(v), precio_total: Number(v) + (Number(form.recargo) || 0) })} style={{ ...ghostButtonStyle, color: C.text, ...(form.precio_mo === Number(v) ? { borderColor: C.accent, background: C.surface2 } : {}) }}>{n}: {fmtMoney(v)}</button>)}</div>}</div>}<AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v => poner({ sin_repuesto: v })} />
           <div style={grilla}>
             <FieldGroup label={`Lo repara · ${AREA[area].label}`}><select aria-label="Operario" value={form.operario_id || ""} onChange={e => poner({ operario_id: e.target.value })} style={grande}><option value="">Sin asignar</option>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre} ({carga(o)} en curso)</option>)}</select></FieldGroup>
             {!turno && puede(perfil, "caja") && <FieldGroup label="Seña ($)"><div style={{ display: "flex", gap: 6 }}><NumInput aria-label="Seña" value={form.sena} onChange={v => poner({ sena: v })} style={grande} />{Number(form.sena) > 0 && <select aria-label="Medio de la seña" value={medio} onChange={e => setMedio(e.target.value)} style={grande}>{MEDIOS.map(m => <option key={m}>{m}</option>)}</select>}</div></FieldGroup>}

@@ -1,4 +1,5 @@
 import { compraAbierta } from "./compras.js"
+import { ordenUrgente, primeroUrgente } from "./urgencia.js"
 import { estaActiva } from "./areas.js"
 const digitos = t => String(t || "").replace(/\D/g, "")
 const limpiar = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim()
@@ -29,7 +30,7 @@ export function paso(r, compra) {
 export const tareasDe = (reps, operarioId, compras) => reps.filter(r => r.operario_id === operarioId && estaActiva(r))
   .map(r => ({ r, compra: compras.find(c => c.reparacion_id === r.id && compraAbierta(c)) }))
   .map(x => ({ ...x, ...paso(x.r, x.compra) }))
-  .sort((a, b) => new Date(a.r.area_desde || a.r.created_at) - new Date(b.r.area_desde || b.r.created_at))
+  .sort((a, b) => primeroUrgente(ordenUrgente, t => t.r)(a, b) || new Date(a.r.area_desde || a.r.created_at) - new Date(b.r.area_desde || b.r.created_at))
 
 // Repuestos reservados que recepción tiene que darle al técnico
 export const paraEntregar = reps => reps.filter(r => r.stock_id && !r.stock_descontado && r.estado === "En reparación")

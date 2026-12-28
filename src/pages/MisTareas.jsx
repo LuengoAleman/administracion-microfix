@@ -1,6 +1,12 @@
 import { compraAbierta } from "../logic/compras.js"
 import { useEffect, useState } from "react"
 import { usa } from "../logic/versiones.js"
+import { Avance } from "../components/tecnico/Avance.jsx"
+import { DatoUrgente, ROJO, Urgente } from "../components/urgente/Urgente.jsx"
+import { ordenUrgente } from "../logic/urgencia.js"
+import { progreso } from "../logic/guiaTecnica.js"
+import { duracion, enCurso, miDia, minutosDe } from "../logic/trabajo.js"
+import { pedirPrioridad } from "../services/trabajoService.js"
 import { SelectorTipo } from "../components/equipo/OtroTipo.jsx"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { Empty } from "../components/common/Empty.jsx"
@@ -23,12 +29,12 @@ import { fmtMoney, fmtTurno } from "../utils/formatters.js"
 
 const area = { ...inputStyle, minHeight: 80, fontSize: 14 }
 
-function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEstado, avisarCliente, toast, onCerrar, entregas, reload }) {
+function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEstado, avisarCliente, toast, onCerrar, entregas, reload, trabajos, avances, tiempos, trabajo }) {
   const [f, setF] = useState({ ...r })
   // Si cambió el repuesto por fuera del formulario (scrap, devolución), se actualiza acá
   useEffect(() => setF(x => ({ ...x, stock_id: r.stock_id, stock_descontado: r.stock_descontado, sin_repuesto: r.sin_repuesto, costo_pieza: r.costo_pieza })), [r.stock_id, r.stock_descontado, r.sin_repuesto])
   const [ocupado, setOcupado] = useState(false)
-  const poner = c => setF(x => { const n = { ...x, ...c }; if ("costo_pieza" in c || "precio_mo" in c) n.precio_total = (Number(n.costo_pieza) || 0) + (Number(n.precio_mo) || 0); return n })
+  const poner = c => setF(x => { const n = { ...x, ...c }; if ("costo_pieza" in c || "precio_mo" in c) n.precio_total = (Number(n.costo_pieza) || 0) + (Number(n.precio_mo) || 0) + (Number(n.recargo) || 0); return n })
   const repuesto = consultarRepuesto(f, stock, reps)
   const diag = r.estado === "Diagnosticando", rep = r.estado === "En reparación"
   const costoStock = repuesto.item?.costo_unitario
@@ -72,7 +78,9 @@ function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guardarCamb
       <div style={{ flex: 1 }}><div style={{ fontSize: 20, fontWeight: 800 }}>{r.marca} {r.modelo}</div><div style={{ color: "#a3a9bf", fontSize: 13 }}>{r.nro_orden} · {r.cliente_nombre} · {r.tipo}{r.accesorios && ` · deja: ${r.accesorios}`}</div>{r.estado_equipo && <div style={{ fontSize: 13, color: C.warn }}>Llegó: {r.estado_equipo}</div>}</div>
       <button style={ghostButtonStyle} onClick={onCerrar}>Cerrar</button>
     </div>
+    {ordenUrgente(r) && <div style={{ marginTop: 10 }}><Urgente x={r} /><DatoUrgente x={r} /></div>}
     {r.descripcion && <p style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14 }}>🗣️ {r.descripcion}</p>}
+    {(diag || rep) && <Avance {...{ r, trabajos, avances, tiempos, trabajo }} mio={perfil.operario_id === r.operario_id} />}
     <div style={{ margin: "14px 0" }}><Fotos rep={r} momento={diag ? "diagnostico" : rep ? "final" : null} toast={toast} /></div>
 
     <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.reparacion_id === r.id)} reps={reps} reload={reload} toast={toast} titulo="📦 Repuesto de esta orden: ¿lo usaste?" />
@@ -105,7 +113,7 @@ function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guardarCamb
 }
 
 export function MisTareas(props) {
-  const { reps, ops, compras, setCompras, turnos, perfil, cambiarEstado, toast, uid, entregas, reload } = props
+  const { reps, ops, compras, setCompras, turnos, perfil, cambiarEstado, toast, uid, entregas, reload, trabajos, avances } = props
   const [quien, setQuien] = useState(perfil.operario_id || (puede(perfil, "general") ? ops[0]?.id || "" : ""))
   const [abierta, setAbierta] = useState(null)
   const tareas = tareasDe(reps, quien, compras)
@@ -117,6 +125,8 @@ export function MisTareas(props) {
     if (error) return toast(textoError(error), "err")
     setCompras(cs => [...cs, data]); toast("Pedido enviado a recepción")
   }
+  const dia = miDia(trabajos, avances, reps, quien), curso = enCurso(trabajos, quien)
+  async function prioridad(r) { const m = prompt("¿Por qué tendría que ser urgente? Lo decide recepción.")?.trim(); if (!m) return; const { error } = await pedirPrioridad(r.id, m); toast(error ? textoError(error) : "Pedido enviado a recepción", error ? "err" : undefined) }
   const actual = reps.find(r => r.id === abierta)
   async function abrir(t) {
     if (t.r.estado === "Ingresado" && !await cambiarEstado(t.r, "Diagnosticando")) return
@@ -129,6 +139,7 @@ export function MisTareas(props) {
       {usa(perfil, "repuestos") && <button style={{ ...ghostButtonStyle, color: C.text }} onClick={necesito}>🙋 Necesito un repuesto</button>}
       {puede(perfil, "general") && <select aria-label="Técnico" value={quien} onChange={e => { setQuien(e.target.value); setAbierta(null) }} style={{ ...inputStyle, width: 200 }}>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre}</option>)}</select>}
     </div>
+    {quien && <section aria-label="Mi día" style={{ ...cardStyle, padding: 14, marginBottom: 16, display: "flex", gap: 22, flexWrap: "wrap" }}>{[["Trabajado hoy", duracion(dia.minutos)], ["Equipos", dia.equipos], ["Terminados", dia.terminados], ["Pedidos de ayuda", dia.trabas]].map(([t, v]) => <div key={t}><div style={{ fontSize: 13, color: "#a3a9bf" }}>{t}</div><b style={{ fontSize: 19 }}>{v}</b></div>)}</section>}
     {!quien && <Empty icon="🔗" text="Tu usuario no está vinculado a un operario. Pedíselo al gerente." />}
     {actual && <Ficha key={actual.id + actual.estado} {...props} r={actual} compra={compras.find(c => c.reparacion_id === actual.id && compraAbierta(c))} onCerrar={() => setAbierta(null)} />}
     {!actual && quien && <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.operario_id === quien)} reps={reps} reload={reload} toast={toast} />}
@@ -137,8 +148,9 @@ export function MisTareas(props) {
       {misTurnos.map(t => <div key={t.id} style={{ ...cardStyle, padding: 12, marginBottom: 6 }}><b style={{ color: C.accent }}>{fmtTurno(t.inicio)}</b> · {t.minutos} min<div>{t.marca} {t.modelo} · {t.servicio}</div>{t.detalle && <div style={{ fontSize: 12, color: "#a3a9bf" }}>{t.detalle}</div>}</div>)}</section>}
     {grupos.map(([g, titulo]) => { const lista = tareas.filter(t => t.grupo === g); return lista.length > 0 && <section key={g} style={{ marginBottom: 20 }}>
       <h2 style={{ fontSize: 14, margin: "0 0 8px" }}>{titulo} ({lista.length})</h2>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{lista.map(t => { const tarde = estaDemorada(t.r), d = diasEnArea(t.r); return <div key={t.r.id} style={{ ...cardStyle, padding: 14, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", borderLeft: `4px solid ${AREA[areaDe(t.r)].color}`, ...(tarde ? { background: "rgba(255,77,109,.12)" } : {}) }}>
-        <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 800, fontSize: 15 }}>{t.r.marca} {t.r.modelo} <span style={badgeStyle(ESTADO_COLOR[t.r.estado])}>{estadoTexto(t.r.estado)}</span></div><div style={{ fontSize: 12, color: "#a3a9bf" }}>{t.r.nro_orden} · {t.r.tipo} · {d ? `${d} día${d > 1 ? "s" : ""}` : "hoy"}{tarde && " ⏰"}</div>{t.nota && <div style={{ fontSize: 12, fontWeight: 700, marginTop: 3 }}>{t.nota}</div>}</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{lista.map(t => { const tarde = estaDemorada(t.r), d = diasEnArea(t.r); return <div key={t.r.id} style={{ ...cardStyle, padding: 14, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", borderLeft: `4px solid ${ordenUrgente(t.r) ? ROJO : AREA[areaDe(t.r)].color}`, ...(tarde ? { background: "rgba(255,77,109,.12)" } : {}) }}>
+        <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 800, fontSize: 15 }}>{t.r.marca} {t.r.modelo} <span style={badgeStyle(ESTADO_COLOR[t.r.estado])}>{estadoTexto(t.r.estado)}</span> {ordenUrgente(t.r) && <Urgente x={t.r} />}</div><div style={{ fontSize: 12, color: "#a3a9bf" }}>{t.r.nro_orden} · {t.r.tipo} · {d ? `${d} día${d > 1 ? "s" : ""}` : "hoy"}{tarde && " ⏰"}</div>{t.nota && <div style={{ fontSize: 12, fontWeight: 700, marginTop: 3 }}>{t.nota}</div>}{g === "hacer" && (() => { const p = progreso(t.r.tipo, avances, t.r.id), m = minutosDe(trabajos.filter(x => x.reparacion_id === t.r.id)); return (p.hechos > 0 || m > 0) && <div style={{ fontSize: 12, marginTop: 3, color: curso?.reparacion_id === t.r.id ? C.accent : "#a3a9bf" }}>{curso?.reparacion_id === t.r.id ? "⏱ En marcha" : "⏸ En pausa"} · {duracion(m)} · paso {p.hechos} de {p.total}</div> })()}</div>
+        {g === "hacer" && !t.r.urgente && perfil.operario_id === t.r.operario_id && !puede(perfil, "recepcion") && <button style={{ ...ghostButtonStyle, padding: "8px 11px" }} title="Pedir prioridad" aria-label={`Pedir prioridad para ${t.r.nro_orden}`} onClick={() => prioridad(t.r)}>🔥</button>}
         <button style={g === "hacer" ? primaryButtonStyle : ghostButtonStyle} onClick={() => abrir(t)}>{t.accion}</button>
       </div> })}</div>
     </section> })}

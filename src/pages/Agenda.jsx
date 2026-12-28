@@ -14,7 +14,8 @@ export function Agenda(props) {
   const link = enlace("turno")
   const hoy = today()
   const abiertos = turnos.filter(t => t.estado === "Confirmado" && !t.guardia)
-  const grupos = [["🔔 Señas para revisar", turnos.filter(t => t.estado === "A confirmar" && !t.guardia)], ["📍 Hoy", abiertos.filter(t => diaDe(t.inicio) <= hoy)], ["🗓️ Próximos", abiertos.filter(t => diaDe(t.inicio) > hoy)], ["⏳ Esperando la seña", turnos.filter(t => t.estado === "Reservado" && !t.guardia && Date.now() - new Date(t.created_at) < 86400000)]]
+  const llegan = turnos.filter(t => !t.guardia && t.estado === "Confirmado" && t.llegada).length
+  const grupos = [["🔔 Señas para revisar", turnos.filter(t => t.estado === "A confirmar" && !t.guardia)], [llegan ? "👋 Hoy: hay gente llegando" : "📍 Hoy esperamos a", abiertos.filter(t => diaDe(t.inicio) <= hoy).sort((a, b) => (b.llegada === "llegue") - (a.llegada === "llegue") || !!b.llegada - !!a.llegada || b.express - a.express || new Date(a.inicio) - new Date(b.inicio))], ["🗓️ Próximos", abiertos.filter(t => diaDe(t.inicio) > hoy)], ["⏳ Esperando la seña", turnos.filter(t => t.estado === "Reservado" && !t.guardia && Date.now() - new Date(t.created_at) < 86400000)]]
   return <div style={{ maxWidth: 1000, margin: "0 auto" }}>
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 16 }}>
       <div style={{ flex: 1, fontSize: 20, fontWeight: 800 }}>📅 Turnos en el local</div>

@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
 
     const admin = createClient(url, clave("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS"), sinSesion)
     const negocio = (perfil as any).dueno_id
-    const { count } = await admin.from("usos_ia").select("*", { count: "exact", head: true }).eq("user_id", negocio).gte("momento", new Date(Date.now() - 86400000).toISOString())
+    const { count } = await admin.from("usos_ia").select("*", { count: "exact", head: true }).eq("user_id", negocio).eq("uso", "foto").gte("momento", new Date(Date.now() - 86400000).toISOString())
     if ((count ?? 0) >= TOPE_DIARIO) return responder(429, { error: "Se llegó al tope de fotos por día. Buscá el modelo a mano." })
     await admin.from("usos_ia").insert({ user_id: negocio })
 

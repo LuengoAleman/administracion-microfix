@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Logo } from "../common/Logo.jsx"
 import { Campana, PedirPermiso } from "../avisos/Campana.jsx"
+import { BarraTrabajo } from "../tecnico/BarraTrabajo.jsx"
+import { useTrabajo } from "../../hooks/useTrabajo.js"
 import { useAvisos } from "../../hooks/useAvisos.js"
 import { soltarPush } from "../../services/avisosService.js"
 import { GuardiaPanel } from "../../pages/GuardiaPanel.jsx"
@@ -75,7 +77,8 @@ export function AdminApp({ session }) {
   const { loading, errorCarga, ...sharedData } = data
   const acciones = useOrdenes({ ...sharedData, toast, asigna: puede(perfil, "recepcion") })
   const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion"), repuestos: usa(perfil, "repuestos") })
-  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel, cambiarAyuda, recargarGuia, setNegocio }
+  const trabajo = useTrabajo({ reload: data.reload, toast })
+  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel, cambiarAyuda, recargarGuia, setNegocio, trabajo }
   const catalogos = useCatalogosTaller({ ...sharedData, toast })
   const repuestosAbiertos = sinCerrar(data.entregas).length
   const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar" && !t.guardia).length + data.registros.length
@@ -107,6 +110,7 @@ export function AdminApp({ session }) {
       {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
       {analizar && <Analisis perfil={perfil} onListo={async n => { await cambiarNivel(n); setTab("guia") }} onDespues={() => setDespues(true)} />}
       {!analizar && <>
+      <BarraTrabajo {...{ perfil, reps: data.reps, trabajos: data.trabajos, avances: data.avances, trabajo, silencio: avisos.silencio }} ir={setTab} />
       <PedirPermiso a={avisos} toast={toast} />
       <Ayuda key={tab} tab={tab} perfil={perfil} guia={guia} cambiarAyuda={cambiarAyuda} />
       {puede(perfil, "recepcion") && ["guia", "ingreso", "reps", "dashboard"].includes(tab) && <PorAvisar {...shared} />}

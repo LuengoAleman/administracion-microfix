@@ -1,4 +1,5 @@
 import { consultarRepuesto, esCompatible } from "./repuestos.js"
+import { primeroUrgente } from "./urgencia.js"
 import { reglaTipo } from "./areas.js"
 import { diaDe, fmtDate, today } from "../utils/formatters.js"
 
@@ -47,7 +48,7 @@ export function motivoCompra(c, { reps, turnos, pagos = {} }) {
 }
 const ORDEN = { comprar: 0, reponer: 1, esperar: 2 }
 export const comprasOrdenadas = (compras, datos) => compras.filter(abierta).map(c => ({ c, ...motivoCompra(c, datos) }))
-  .sort((a, b) => ORDEN[a.grupo] - ORDEN[b.grupo] || (a.para ? new Date(a.para).getTime() : Infinity) - (b.para ? new Date(b.para).getTime() : Infinity) || new Date(a.c.created_at) - new Date(b.c.created_at) || 0)
+  .sort((a, b) => primeroUrgente(c => !!c.urgente && abierta(c), f => f.c)(a, b) || ORDEN[a.grupo] - ORDEN[b.grupo] || (a.para ? new Date(a.para).getTime() : Infinity) - (b.para ? new Date(b.para).getTime() : Infinity) || new Date(a.c.created_at) - new Date(b.c.created_at) || 0)
 export function cuandoHaceFalta(para, ahora = new Date()) {
   if (!para) return null
   const dias = Math.round((new Date(diaDe(para)) - new Date(today(ahora))) / 86400000)

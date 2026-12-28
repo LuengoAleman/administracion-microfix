@@ -2,6 +2,7 @@ import { useState } from "react"
 import { demorado, sinCerrar } from "../logic/cierre.js"
 import { estadoTexto } from "../config/catalogs.js"
 import { puede } from "../logic/acceso.js"
+import { CargaEquipo } from "../components/tecnico/CargaEquipo.jsx"
 import { PorConfirmar } from "../components/board/PorConfirmar.jsx"
 import { Tablero } from "../components/board/Tablero.jsx"
 import { Empty } from "../components/common/Empty.jsx"
@@ -37,6 +38,7 @@ export function Dashboard(props){
       </div>
       {perfil.operario_id&&<button onClick={()=>setMias(m=>!m)} aria-pressed={mias} style={{...ghostButtonStyle,marginBottom:12,...(mias?{borderColor:C.accent,color:C.accent}:{color:C.text})}}>👤 {mias?"Ver todo el taller":`Ver solo mis tareas (${misActivas})`}</button>}
       {sinCerrar(entregas).filter(e=>demorado(e)).length>0&&<button onClick={()=>setTab("compras")} style={{...ghostButtonStyle,width:"100%",textAlign:"left",color:"#ff8fa3",borderColor:C.danger,marginBottom:12,padding:14}}>⚠️ {sinCerrar(entregas).filter(e=>demorado(e)).length} repuesto(s) sin aclarar hace 2 días o más: {[...new Set(sinCerrar(entregas).filter(e=>demorado(e)).map(e=>ops.find(o=>o.id===e.operario_id)?.nombre||"sin técnico"))].join(", ")}</button>}
+      <CargaEquipo {...props}/>
       <PorConfirmar {...props}/>
       <Tablero {...{reps:mias?misOrdenes:reps,ops,compras,setTab,cambiarArea,cambiarEstado,perfil}}/>
       <div style={{display:"flex",gap:12,flexWrap:"wrap",marginBottom:20}}>

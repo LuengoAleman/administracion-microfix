@@ -4,6 +4,8 @@ import { useState } from "react"
 import { BuscadorModelo } from "../components/equipo/BuscadorModelo.jsx"
 import { SelectorTipo } from "../components/equipo/OtroTipo.jsx"
 import { AutoInput } from "../components/common/AutoInput.jsx"
+import { DatoUrgente, MarcarUrgente, ROJO, Urgente } from "../components/urgente/Urgente.jsx"
+import { ordenUrgente, primeroUrgente } from "../logic/urgencia.js"
 import { EstadoEquipo } from "../components/equipo/EstadoEquipo.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { usa } from "../logic/versiones.js"
@@ -35,6 +37,7 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
   const [saving,setSaving]=useState(false)
   const [abierta,setAbierta]=useState(null)
   const [cobrando,setCobrando]=useState(null)
+  const [urge,setUrge]=useState(null)
   const nextNro=()=>nextOrderNumber(reps)
   function openNew(){setForm({...empty,nro_orden:nextNro(),fecha:today()});setEditId(null);setShow(true)}
   function openEdit(r){setForm({...r});setEditId(r.id);setShow(true)}
@@ -65,7 +68,7 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
     if(error){toast(textoError(error),"err");return}
     setReps(rs=>rs.filter(r=>r.id!==id));toast("Eliminada","warn")
   }
-  const filtered=filterRepairs(reps,filterE,search)
+  const filtered=[...filterRepairs(reps,filterE,search)].sort(primeroUrgente(ordenUrgente))
   return(
     <div>
       <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:18,flexWrap:"wrap"}}>
@@ -123,16 +126,17 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
           const op=ops.find(o=>o.id===r.operario_id)
           const st=ESTADO_COLOR[r.estado]||{}
           return(
-            <div key={r.id} style={{...cardStyle,borderLeft:`4px solid ${estaActiva(r)?AREA[areaDe(r)].color:C.border}`}}>
+            <div key={r.id} style={{...cardStyle,borderLeft:`4px solid ${ordenUrgente(r)?ROJO:estaActiva(r)?AREA[areaDe(r)].color:C.border}`}}>
               <div style={{display:"flex",alignItems:"flex-start",gap:12,flexWrap:"wrap"}}>
                 <div style={{flex:1,minWidth:180}}>
                   <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4,flexWrap:"wrap"}}>
                     <span style={{fontWeight:800,fontSize:14}}>{r.nro_orden}</span>
-                    <span style={badgeStyle(st)}>{estadoTexto(r.estado)}</span>{r.irreparable&&r.estado!=="Sin solución"&&<span style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Irreparable</span>}{r.sin_reparacion&&<span title={r.motivo_cancelacion} style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Sin reparación</span>}
+                    <span style={badgeStyle(st)}>{estadoTexto(r.estado)}</span>{ordenUrgente(r)&&<Urgente x={r}/>}{r.irreparable&&r.estado!=="Sin solución"&&<span style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Irreparable</span>}{r.sin_reparacion&&<span title={r.motivo_cancelacion} style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Sin reparación</span>}
                     {op&&<span style={{fontSize:11,color:C.accent3,background:"rgba(123,97,255,.1)",padding:"2px 8px",borderRadius:20}}>👤 {op.nombre}</span>}
                   </div>
                   <div style={{fontWeight:700,fontSize:15}}>{r.cliente_nombre||"—"}{r.gremio&&<span style={{color:C.warn,fontSize:12}}> · Gremio</span>}</div>
                   <div style={{fontSize:12,color:C.muted,marginTop:2}}>{r.marca} {r.modelo} · {r.tipo}</div>
+                  {ordenUrgente(r)&&<DatoUrgente x={r}/>}
                   {r.sin_reparacion&&<div style={{fontSize:12,color:"#ff8fa3",marginTop:4}}>Se lo llevó sin reparar: {r.motivo_cancelacion}</div>}
                   {r.descripcion&&<div style={{fontSize:12,color:C.muted,marginTop:4,fontStyle:"italic"}}>"{r.descripcion.slice(0,80)}{r.descripcion.length>80?"...":""}"</div>}
                 </div>
@@ -142,11 +146,13 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
                   <div style={{fontSize:11,color:C.muted,marginTop:2}}>{fmtDate(r.fecha)}{pagos[r.id]>0&&(saldoDe(r,pagos)>0?` · saldo ${fmtMoney(saldoDe(r,pagos))}`:" · pagado ✓")}</div>
                 </div>
               </div>
+              {urge===r.id&&<MarcarUrgente orden={r} reps={reps} conRecargo={r.presupuesto_estado!=="Aceptado"} onCerrar={()=>setUrge(null)} onGuardar={async c=>{const cambios="recargo" in c?{...c,precio_total:Math.max(0,Number(r.precio_total||0)-Number(r.recargo||0)+c.recargo)}:c;if(await guardarCambios(r,cambios,c.urgente?"Marcada urgente: ya le avisamos al técnico":"Ya no es urgente")){setUrge(null);reload()}}}/>}
               {entregaDe(r)&&r.estado!=="Entregado"&&<div style={{fontSize:13,marginTop:8}}>🛵 <b>Entregar a domicilio:</b> <a href={mapa(entregaDe(r))} target="_blank" rel="noreferrer" style={{color:C.accent}}>{entregaDe(r)} ↗</a></div>}
               <div style={{display:"flex",gap:8,marginTop:12,paddingTop:10,borderTop:`1px solid ${C.border}`,flexWrap:"wrap"}}>
                 <select value={r.estado} onChange={e=>cambiarEstado(r,e.target.value)} style={{...inputStyle,maxWidth:180,padding:"6px 10px",fontSize:12}}>
                   {estadosPara(r,perfil).map(e=><option key={e} value={e}>{estadoTexto(e)}</option>)}
                 </select>
+                {enTrabajo(r)&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:ROJO,borderColor:ordenUrgente(r)?ROJO:C.border}} onClick={()=>setUrge(urge===r.id?null:r.id)}>🔥 {r.urgente?"Cambiar urgencia":"Urgente"}</button>}
                 <button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>openEdit(r)}>✏️ Editar</button>
                 <button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>setAbierta(abierta===r.id?null:r.id)}>🧾 Orden y fotos</button>
                 {puede(perfil,"caja")&&saldoDe(r,pagos)>0&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent,borderColor:C.accent}} onClick={()=>setCobrando(cobrando===r.id?null:r.id)}>💵 Cobrar</button>}

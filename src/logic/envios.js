@@ -9,6 +9,7 @@ export function leerEnvio(texto) {
 const MARCA = "🛵 Entregar a domicilio: "
 export const notaEntrega = texto => { const e = leerEnvio(texto); return e?.entrega ? MARCA + e.direccion : "" }
 export const entregaDe = r => (r.notas || "").split("\n").find(l => l.startsWith(MARCA))?.slice(MARCA.length) || ""
+export const distancia = d => `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent("Estación Ezpeleta, Quilmes, Buenos Aires")}&destination=${encodeURIComponent(d)}`
 export const mapa = d => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(d)}`
 // Salidas hasta mañana a la noche, y lo que quedó atrasado
 export function recorridos(turnos, reps, ahora = Date.now()) {
