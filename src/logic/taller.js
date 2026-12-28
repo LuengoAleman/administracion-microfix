@@ -27,7 +27,8 @@ export function paso(r, compra) {
   }
   return { grupo: "listo", accion: "Ver" }
 }
-export const tareasDe = (reps, operarioId, compras) => reps.filter(r => r.operario_id === operarioId && estaActiva(r) && !r.en_traslado)
+// Con "todos", el trabajo de todo el taller
+export const tareasDe = (reps, operarioId, compras) => reps.filter(r => (operarioId === "todos" || r.operario_id === operarioId) && estaActiva(r) && !r.en_traslado)
   .map(r => ({ r, compra: compras.find(c => c.reparacion_id === r.id && compraAbierta(c)) }))
   .map(x => ({ ...x, ...paso(x.r, x.compra) }))
   .sort((a, b) => primeroUrgente(ordenUrgente, t => t.r)(a, b) || new Date(a.r.area_desde || a.r.created_at) - new Date(b.r.area_desde || b.r.created_at))

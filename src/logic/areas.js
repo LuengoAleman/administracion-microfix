@@ -17,6 +17,9 @@ export function estadosPara(r, perfil) {
   }
   return ESTADOS.filter(e => si.has(e))
 }
+// Cerrar el trabajo de otro técnico es una asistencia: se pide el motivo. La base decide lo mismo (asistencia.sql)
+export const intervieneEn = (r, estado, perfil) => enTrabajo(r) && !enTrabajo({ estado }) && !!r.operario_id && r.operario_id !== perfil?.operario_id && r.presupuesto_estado !== "Rechazado" && puede(perfil, "administrar")
+export const textoCierre = r => [r.cerro_por && `Cerrada por ${r.cerro_por}${r.asistencia ? ` con asistencia de ${r.asistencia}` : ""}${r.asistencia_motivo ? ` (${r.asistencia_motivo})` : ""}`, r.entrego_por && `Entregada por ${r.entrego_por}`].filter(Boolean).join(" · ")
 // Tipos agregados por el taller: tienen su propia área y su repuesto
 let propios = {}
 export const usarTiposPropios = lista => { propios = Object.fromEntries(lista.map(t => [t.nombre.toLowerCase(), { area: t.area, ...(t.categoria ? { categoria: t.categoria, pieza: t.nombre } : {}) }])) }

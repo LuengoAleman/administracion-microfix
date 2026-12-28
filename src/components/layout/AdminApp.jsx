@@ -87,7 +87,7 @@ export function AdminApp({ session }) {
   const admin = puede(perfil, "administrar")
   const data = useAdminData(uid)
   const { loading, errorCarga, ...sharedData } = data
-  const acciones = useOrdenes({ ...sharedData, toast, asigna: puede(perfil, "recepcion") })
+  const acciones = useOrdenes({ ...sharedData, toast, asigna: puede(perfil, "recepcion"), perfil })
   const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion"), repuestos: usa(perfil, "repuestos") })
   const trabajo = useTrabajo({ reload: data.reload, toast })
   const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel, cambiarAyuda, recargarGuia, setNegocio, trabajo }

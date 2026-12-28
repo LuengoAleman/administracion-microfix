@@ -21,7 +21,7 @@ export const TAREAS = [
     error: "Confirmar mirando solo la captura: se puede falsificar." },
   { id: "compra", lado: "admin", tab: "compras", permiso: "compras", titulo: "Comprar un repuesto", pregunta: "Pedir un repuesto y registrar que llegó",
     porque: "Un repuesto sin pedir frena la reparación y nadie se entera.",
-    pasos: ["Mirá la lista a primera hora.", "Cuando lo pediste, tocá «Ya lo pedí».", "Cuando lo tenés en la mano, tocá «Llegó».", "Dáselo al técnico y tocá «Entregar»: se descuenta del stock."],
+    pasos: ["Mirá la lista a primera hora.", "Cuando lo pediste, tocá «Ya lo pedí».", "Cuando lo tenés en la mano, elegí qué técnico va a reparar y tocá «Llegó»: recibe el repuesto y la orden.", "Dáselo al técnico y tocá «Entregar»: se descuenta del stock."],
     error: "Dar el repuesto sin tocar «Entregar»: el stock queda mal y se pierde." },
   { id: "cobro", lado: "admin", tab: "reps", permiso: "caja", titulo: "Cobrar", pregunta: "Cobrar y anotar cómo pagó el cliente",
     porque: "Lo que no se anota no aparece al cerrar la caja.",

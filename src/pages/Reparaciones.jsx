@@ -21,14 +21,19 @@ import { ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
 import { EMPTY_REPARACION, filterRepairs, nextOrderNumber, updateRepairForm } from "../logic/reparaciones.js"
 import { AREA, AREAS } from "../config/areas.js"
 import { VISTAS, vistaDe } from "../logic/vistas.js"
-import { areaAlCambiarEstado, areaDe, areaPorTipo, elegirOperario, enTrabajo, estaActiva, estadosPara } from "../logic/areas.js"
+import { areaAlCambiarEstado, areaDe, areaPorTipo, elegirOperario, enTrabajo, estaActiva, estadosPara, textoCierre } from "../logic/areas.js"
+import { ElegirTecnico } from "../components/common/ElegirTecnico.jsx"
+import { compraAbierta } from "../logic/compras.js"
+import { Ficha } from "./MisTareas.jsx"
 import { consultarRepuesto } from "../logic/repuestos.js"
 import { deleteReparacion } from "../services/reparacionesService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle, badgeStyle } from "../styles/theme.js"
 import { fmtDate, fmtMoney, mailLink, today } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
-export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,reload,reps,setReps,clients,ops,stock,guardarOrden,setTab,cambiarEstado,cambiarArea,avisarCliente,clientNames,clientPhones,toast,uid,admin}){
+export function Reparaciones(props){
+  const {guia,cancelarOrden,pagos,perfil,guardarCambios,reload,reps,setReps,clients,ops,stock,guardarOrden,setTab,cambiarEstado,cambiarArea,avisarCliente,cambiarTecnico,compras,clientNames,clientPhones,toast,uid,admin}=props
+  const [interviene,setInterviene]=useState(null)
   const empty={...EMPTY_REPARACION,fecha:today()}
   const [form,setForm]=useState(empty)
   const [editId,setEditId]=useState(null)
@@ -51,8 +56,8 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
       // Al elegir el tipo se asigna solo el área, y con el área, la persona
       if(k==="tipo"&&enTrabajo(next))next.area=area||areaPorTipo(v)
       if(k==="estado")next.area=areaAlCambiarEstado(current,v)
-      // En una orden ya asignada, el técnico cambia solo si se la pasa a otra área a mano
-      if(k==="area"||!current.operario_id||(!editId&&k==="tipo"))next.operario_id=elegirOperario(ops,reps,areaDe(next),current.operario_id)||""
+      // Solo se propone técnico al cargar una orden nueva. En las demás lo elige una persona
+      if(!editId&&(k==="area"||k==="tipo"))next.operario_id=elegirOperario(ops,reps,areaDe(next),current.operario_id)||""
       return next
     })
   }
@@ -145,6 +150,7 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
                   <div style={{fontSize:12,color:C.muted,marginTop:2}}>{r.marca} {r.modelo} · {r.tipo}</div>
                   {ordenUrgente(r)&&<DatoUrgente x={r}/>}
                   {r.sin_reparacion&&<div style={{fontSize:12,color:"#ff8fa3",marginTop:4}}>Se lo llevó sin reparar: {r.motivo_cancelacion}</div>}
+                  {textoCierre(r)&&<div style={{fontSize:12,color:r.asistencia?C.warn:C.sub,marginTop:4}}>{r.asistencia?"🛠️":"✓"} {textoCierre(r)}</div>}
                   {r.descripcion&&<div style={{fontSize:12,color:C.muted,marginTop:4,fontStyle:"italic"}}>"{r.descripcion.slice(0,80)}{r.descripcion.length>80?"...":""}"</div>}
                 </div>
                 <div style={{textAlign:"right",flexShrink:0}}>
@@ -165,6 +171,8 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
                 <button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>setAbierta(abierta===r.id?null:r.id)}>🧾 Orden y fotos</button>
                 {puede(perfil,"caja")&&saldoDe(r,pagos)>0&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent,borderColor:C.accent}} onClick={()=>setCobrando(cobrando===r.id?null:r.id)}>💵 Cobrar</button>}
                 {estaActiva(r)&&<select aria-label="Área" value={areaDe(r)} onChange={e=>cambiarArea(r,e.target.value)} style={{...inputStyle,maxWidth:170,padding:"6px 10px",fontSize:12,color:AREA[areaDe(r)].color,fontWeight:700}}>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select>}
+                {enTrabajo(r)&&puede(perfil,"recepcion")&&<ElegirTecnico aria-label={`Técnico de ${r.nro_orden}`} {...{ops,reps}} valor={r.operario_id} vacio="Sin técnico" onCambio={v=>cambiarTecnico(r,v)} style={{maxWidth:190,padding:"6px 10px",fontSize:12}}/>}
+                {enTrabajo(r)&&admin&&<button aria-expanded={interviene===r.id} style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent,borderColor:C.accent}} onClick={()=>setInterviene(interviene===r.id?null:r.id)}>🛠️ {r.operario_id===perfil.operario_id?"Trabajar":"Intervenir"}</button>}
                 {["Listo","Sin solución"].includes(r.estado)&&<button style={{...primaryButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>cambiar(r,"Listo para retirar")}>Listo para retirar</button>}
                 {estaActiva(r)&&!enTrabajo(r)&&estadosPara(r,perfil).includes("Entregado")&&<button style={{...(["Listo","Sin solución"].includes(r.estado)?ghostButtonStyle:primaryButtonStyle),fontSize:12,padding:"6px 12px"}} onClick={()=>cambiar(r,"Entregado")}>✅ Entregar</button>}
                 {r.estado==="Presupuestado"&&r.presupuesto_estado==="Enviado"&&<><button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent}} onClick={()=>guardarCambios(r,{presupuesto_estado:"Aceptado",estado:"En reparación"},"Aceptado: a reparar")}>Aceptó</button><button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>confirm("¿El cliente no acepta el presupuesto?")&&guardarCambios(r,{presupuesto_estado:"Rechazado",area:"retiro",...(r.stock_descontado?{}:{stock_id:null})},"No aceptó: devolver")}>No aceptó</button></>}
@@ -173,6 +181,7 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
                 {enTrabajo(r)&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>cancelarOrden(r)}>🚪 Se lo lleva sin reparar</button>}
                 {admin&&<button style={{...dangerButtonStyle,marginLeft:"auto"}} onClick={()=>del(r.id)}>Eliminar</button>}
               </div>
+              {interviene===r.id&&enTrabajo(r)&&<div style={{marginTop:14}}><Ficha key={r.id+r.estado} {...props} cambiarEstado={async(...a)=>{const d=await cambiarEstado(...a);if(d)setMovida({id:d.id,estado:d.estado});return d}} r={r} compra={compras.find(c=>c.reparacion_id===r.id&&compraAbierta(c))} onCerrar={()=>setInterviene(null)}/></div>}
               {cobrando===r.id&&<Cobrar r={r} pagos={pagos} reload={reload} toast={toast} cambiarEstado={async(...a)=>{const d=await cambiarEstado(...a);if(d)setMovida({id:d.id,estado:d.estado});return d}} onCerrar={()=>setCobrando(null)}/>}
               {abierta===r.id&&<div style={{marginTop:14,display:"flex",flexDirection:"column",gap:14}}><OrdenServicio r={{...r,sena:pagos[r.id]||r.sena}} toast={toast} onCerrar={()=>setAbierta(null)}/><Fotos rep={r} momento={puede(perfil,"recepcion")&&r.estado==="Ingresado"?"ingreso":null} toast={toast}/></div>}
             </div>

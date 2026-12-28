@@ -1,6 +1,6 @@
 import { AREA } from "../config/areas.js"
 import { estadoTexto } from "../config/catalogs.js"
-import { areaAlCambiarEstado, elegirOperario, enTrabajo } from "../logic/areas.js"
+import { areaAlCambiarEstado, intervieneEn } from "../logic/areas.js"
 import { saldoDe } from "../logic/cierre.js"
 import { registrarCaja } from "../services/cajaService.js"
 import { updateReparacion } from "../services/reparacionesService.js"
@@ -8,7 +8,7 @@ import { textoError } from "../utils/errores.js"
 import { fmtMoney, linkOrden, waLink } from "../utils/formatters.js"
 
 // Acciones sobre una orden, iguales en el tablero y en la lista de reparaciones.
-export function useOrdenes({ reps, setReps, ops, reload, toast, asigna, pagos }) {
+export function useOrdenes({ reps, setReps, ops, reload, toast, asigna, perfil, pagos }) {
   async function guardar(r, cambios, aviso) {
     const { data, error } = await updateReparacion(r.id, cambios)
     if (error) { toast(textoError(error), "err"); return null }
@@ -17,16 +17,18 @@ export function useOrdenes({ reps, setReps, ops, reload, toast, asigna, pagos })
     toast(aviso)
     return data
   }
-  // Cambiar el estado nunca le saca la orden a quien la tiene. Solo se elige técnico si no hay ninguno, o si recepción la pasa a otra área
-  function cambiarArea(r, area) {
-    const operario_id = asigna ? elegirOperario(ops, reps, area, r.operario_id) : r.operario_id, otro = operario_id !== r.operario_id && ops.find(o => o.id === operario_id)?.nombre
-    return guardar(r, { area, operario_id }, `${r.nro_orden} pasó a ${AREA[area].label}${otro ? `. Ahora la tiene ${otro}` : ""}`)
-  }
+  // El técnico no cambia solo: ni por el estado ni por el área. Lo elige una persona
+  const cambiarArea = (r, area) => guardar(r, { area }, `${r.nro_orden} pasó a ${AREA[area].label}`)
+  const cambiarTecnico = (r, id) => guardar(r, { operario_id: id || null }, id ? `${r.nro_orden}: ahora la tiene ${ops.find(o => o.id === id)?.nombre}` : `${r.nro_orden} quedó sin técnico`)
   function cambiarEstado(r, estado, cobrado) {
-    const saldo = saldoDe(r, pagos)
+    const saldo = saldoDe(r, pagos), ajena = intervieneEn(r, estado, perfil)
+    let motivo
+    if (ajena) {
+      motivo = prompt(`Esta orden la tiene ${ops.find(o => o.id === r.operario_id)?.nombre || "otro técnico"}. Queda registrado que la cerraste vos.\n\n¿Por qué la cerrás?`, "El técnico no está")?.trim()
+      if (motivo === undefined) return null
+    }
     if (estado === "Entregado" && !cobrado && saldo > 0 && !confirm(`Falta cobrar ${fmtMoney(saldo)}. ¿Entregar igual?`)) return null
-    const area = areaAlCambiarEstado(r, estado)
-    return guardar(r, { estado, area, ...(asigna && !r.operario_id && enTrabajo({ estado }) ? { operario_id: elegirOperario(ops, reps, area) } : {}) }, `${r.nro_orden}: ${estadoTexto(estado)}`)
+    return guardar(r, { estado, area: areaAlCambiarEstado(r, estado), ...(ajena ? { asistencia_motivo: motivo.slice(0, 200) } : {}) }, `${r.nro_orden}: ${estadoTexto(estado)}`)
   }
   // Si el equipo espera en el mostrador, avisarle lo pasa a "Cliente notificado"
   const marcarAvisado = r => guardar(r, { ...(asigna && r.estado === "Listo para retirar" ? { estado: "Cliente notificado" } : {}), ultima_novedad: new Date().toISOString() }, "Novedad registrada")
@@ -51,5 +53,5 @@ export function useOrdenes({ reps, setReps, ops, reload, toast, asigna, pagos })
     reload()
     return data
   }
-  return { cancelarOrden, guardarCambios: guardar, cambiarArea, cambiarEstado, marcarAvisado, avisarCliente }
+  return { cancelarOrden, guardarCambios: guardar, cambiarArea, cambiarTecnico, cambiarEstado, marcarAvisado, avisarCliente }
 }
