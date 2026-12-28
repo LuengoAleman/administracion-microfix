@@ -13,9 +13,9 @@ import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryB
 import { fmtMoney } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
-export function StockPage({stock,setStock,reps,toast,uid,perfil}){
-  const [show,setShow]=useState(false)
+export function StockPage({stock,setStock,reps,toast,uid,perfil,foco}){
   const admin=puede(perfil,"stock")
+  const [show,setShow]=useState(admin&&foco==="nuevo")
   const [form,setForm]=useState({id:"",nombre:"",categoria:"",modelos:"",cantidad:0,minimo:2,costo_unitario:0,proveedor:""})
   const [search,setSearch]=useState("")
   const [saving,setSaving]=useState(false)

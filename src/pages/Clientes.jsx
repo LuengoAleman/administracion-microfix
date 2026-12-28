@@ -8,9 +8,9 @@ import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryB
 import { fmtDate, fmtMoney, mailLink, waLink } from "../utils/formatters.js"
 import { textoError } from "../utils/errores.js"
 
-export function Clientes({clients,setClients,reps,toast,uid,admin,perfil,guia}){
+export function Clientes({clients,setClients,reps,toast,uid,admin,perfil,guia,foco}){
   const [search,setSearch]=useState("")
-  const [show,setShow]=useState(false)
+  const [show,setShow]=useState(foco==="nuevo")
   const [form,setForm]=useState({id:"",nombre:"",dni:"",telefono:"",email:"",notas:"",tipo:"final"})
   const [saving,setSaving]=useState(false)
   async function save(){

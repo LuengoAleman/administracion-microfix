@@ -41,6 +41,6 @@ export const TABS = [
   { id: "empresa", icon: "🏢", label: "Mi empresa" },
   { id: "config", icon: "⚙️", label: "Precios y turnos" },
   { id: "equipo", icon: "🛡️", label: "Usuarios" },
-  { id: "ayuda", icon: "🙋", label: "Ayuda" },
+  { id: "ayuda", icon: "🙋", label: "Pepe" },
   { id: "cuenta", icon: "🔐", label: "Mi cuenta" },
 ]

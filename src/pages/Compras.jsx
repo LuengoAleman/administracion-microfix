@@ -19,14 +19,14 @@ import { diaDe, fmtDate, fmtTurno } from "../utils/formatters.js"
 const FILTROS = [["abiertas", "Abiertas", c => !["Recibido", "Cancelada"].includes(c.estado)], ["comprar", "Falta comprar", c => c.estado === "Pendiente"], ["camino", "En camino", c => c.estado === "Pedido"], ["no", "Sin conseguir", c => c.estado === "No se consigue"], ["historial", "Terminadas", c => ["Recibido", "Cancelada"].includes(c.estado)]]
 const th = { textAlign: "left", fontSize: 12, color: "#a3a9bf", fontWeight: 700, padding: "10px 12px", whiteSpace: "nowrap" }, td = { padding: "12px", verticalAlign: "top", borderTop: `1px solid ${C.border}`, fontSize: 14 }
 
-export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, perfil, turnos, pagos, entregas: repuestos, guia, viajes = [] }) {
+export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, perfil, turnos, pagos, entregas: repuestos, guia, viajes = [], foco }) {
   const gestiona = puede(perfil, "compras"), gerente = perfil.rol === "gerente"
   const entregas = paraEntregar(reps)
   const [filtro, setFiltro] = useState("abiertas")
   const [abierta, setAbierta] = useState(null)
   const [ocupada, setOcupada] = useState(null)
   const [proveedores, setProveedores] = useState([])
-  const [verProv, setVerProv] = useState(false)
+  const [verProv, setVerProv] = useState(foco === "proveedores")
   useEffect(() => { if (gestiona) leerProveedores().then(({ data, error }) => { if (error) toast(textoError(error), "err"); else setProveedores(data) }) }, [gestiona])
   const datos = { reps, turnos, pagos }, prueba = FILTROS.find(f => f[0] === filtro)[2], cerradas = filtro === "historial"
   const filas = cerradas ? compras.filter(prueba).map(c => ({ c, ...motivoCompra(c, datos) })).sort((a, b) => new Date(b.c.recibido_el || b.c.created_at) - new Date(a.c.recibido_el || a.c.created_at)).slice(0, 100) : comprasOrdenadas(compras, datos).filter(f => prueba(f.c))
@@ -48,7 +48,7 @@ export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, 
   return <div>
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 16 }}><div style={{ flex: 1, fontSize: 20, fontWeight: 800 }}>🛒 Compras</div>
       {gerente && <button style={{ ...ghostButtonStyle, color: C.text }} aria-expanded={verProv} onClick={() => setVerProv(!verProv)}>🏪 Proveedores ({proveedores.length})</button>}</div>
-    {verProv && <Proveedores {...{ proveedores, setProveedores, toast }} onCerrar={() => setVerProv(false)} />}
+    {verProv && gerente && <Proveedores {...{ proveedores, setProveedores, toast }} onCerrar={() => setVerProv(false)} />}
     {gestiona && <ControlRepuestos {...{ entregas: repuestos, reps, ops, stock, reload, toast }} />}
     {gestiona && entregas.length > 0 && <section style={{ ...cardStyle, borderColor: C.accent, marginBottom: 16 }}>
       <div style={{ fontWeight: 800, marginBottom: 8 }}>📦 Para entregarle al técnico ({entregas.length})</div>

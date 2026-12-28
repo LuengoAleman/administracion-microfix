@@ -22,11 +22,11 @@ function resumen(m, reps) {
   return [nombre, cambios.join(" · ")].filter(Boolean).join(" — ")
 }
 
-export function Equipo({ ops, reps, toast }) {
+export function Equipo({ ops, reps, toast, foco }) {
   const [gente, setGente] = useState([])
   const [movs, setMovs] = useState([])
   const [hechos, setHechos] = useState({})
-  const [form, setForm] = useState(null)
+  const [form, setForm] = useState(foco === "nuevo" ? NUEVO : null)
   const [ocupado, setOcupado] = useState(false)
   async function cargar() {
     const [e, m] = await Promise.all([listarEquipo(), listarMovimientos()])

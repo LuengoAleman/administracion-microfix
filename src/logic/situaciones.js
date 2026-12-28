@@ -37,14 +37,3 @@ export const SITUACIONES = [
   S("mensajero", "Tuve un accidente o me robaron", "accidente choque robo asalto lastimado", ["Primero vos: 911 por robo, 107 por una ambulancia. No te resistas.", "Cuando estés a salvo, llamá al taller.", "El taller les avisa a los clientes. Vos no tenés que hacerlo."]),
   S("mensajero", "El proveedor me dio otro repuesto", "proveedor repuesto equivocado otro modelo buscar compra", ["Compará el modelo con el que dice el viaje, antes de salir del local.", "Mandale una foto a quien lo pidió.", "Si no es, no lo traigas: pedí el cambio ahí."], "envios"),
 ]
-const VACIAS = new Set("que como con para por los las una uno del mis tengo muy hay esta este esto cuando donde porque mucho mucha hago hacer puedo quiero necesito sobre".split(" "))
-const limpio = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-// Raíz simple: "tornillos", "tornillo" y "demoro", "demora" cuentan como lo mismo
-const palabras = t => (limpio(t).match(/[a-z0-9]{3,}/g) || []).filter(p => !VACIAS.has(p)).map(p => p.length > 5 ? p.slice(0, 5) : p.replace(/s$/, ""))
-export function buscarAyuda(texto, lista, puesto) {
-  const b = [...new Set(palabras(texto))]; if (!b.length) return []
-  return lista.map(s => { const t = new Set(palabras(s.titulo)), c = new Set(palabras(`${s.claves || ""} ${s.detalle || ""}`)); const n = b.reduce((a, p) => a + (t.has(p) ? 3 : c.has(p) ? 1.5 : 0), 0); return { s, n: n && n + (s.puesto === puesto ? .7 : 0) + (s.votos ? Math.min(1, s.votos / 5) : 0) } }).filter(x => x.n >= Math.min(1.5, b.length * 1.5)).sort((a, b) => b.n - a.n).map(x => x.s)
-}
-const ORDEN = r => r.sirvio?.length || 0
-// Lo que subió el equipo, con la misma forma que la base
-export const delEquipo = consultas => consultas.map(c => { const r = [...(c.respuestas || [])].sort((a, b) => ORDEN(b) - ORDEN(a) || new Date(a.created_at) - new Date(b.created_at)); return { id: c.id, c, puesto: puestoDe(c.rol), titulo: c.titulo, detalle: `${c.detalle} ${r.map(x => x.texto).join(" ")}`, respuestas: r, votos: r.reduce((a, x) => a + ORDEN(x), 0) } })

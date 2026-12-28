@@ -1,4 +1,4 @@
--- Traslados con mensajero y fotos, y centro de asistencia. Va DESPUÉS de express.sql.
+-- Traslados con mensajero y fotos, y Pepe (ayuda del taller). Va DESPUÉS de express.sql.
 begin;
 -- 1) Rol y permiso de mensajero: ve solo los traslados, no las órdenes ni los clientes
 alter table public.equipo drop constraint if exists equipo_rol_check;
@@ -297,48 +297,47 @@ begin
   return jsonb_build_object('codigo', v_cod);
 end $$;
 
--- 3) Asistencia: consultas y soluciones del equipo
+-- 3) Pepe: lo que pregunta y aporta el equipo. Se publica recién cuando lo acepta quien administra
+create or replace function privado.modera() returns boolean language sql stable security definer set search_path = '' as $$ select privado.es_gerente() or privado.puede('administrar') $$;
 create table if not exists public.consultas (
-  id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id), autor uuid not null, autor_nombre text not null, rol text, titulo text not null check (length(titulo) between 5 and 160), detalle text not null default '' check (length(detalle) <= 1500), resuelta boolean not null default false, created_at timestamptz not null default now()
+  id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id), autor uuid not null, autor_nombre text not null, tipo text not null check (tipo in ('pregunta','solucion','termino')),
+  titulo text not null check (length(titulo) between 2 and 160), detalle text not null default '' check (length(detalle) <= 1500), respuesta text check (length(respuesta) <= 2000),
+  seccion text check (seccion in ('tareas','ingreso','agenda','envios','guardia','dashboard','reps','compras','caja','clients','ops','stock','finanzas','versiones','empresa','config','equipo','cuenta','guia')), puesto text check (puesto in ('administrador','asistente','tecnico','mensajero')),
+  estado text not null default 'Pendiente' check (estado in ('Pendiente','Publicada','Descartada')), motivo text check (length(motivo) <= 300), revisada_por text, revisada_el timestamptz, sirvio uuid[] not null default '{}', created_at timestamptz not null default now()
 );
-create table if not exists public.respuestas (
-  id uuid primary key default gen_random_uuid(), consulta_id uuid not null references public.consultas(id) on delete cascade, user_id uuid not null references auth.users(id), autor uuid not null, autor_nombre text not null, texto text not null check (length(texto) between 3 and 2000), sirvio uuid[] not null default '{}', created_at timestamptz not null default now()
-);
-create index if not exists consultas_lista on public.consultas (user_id, created_at desc);
-create index if not exists respuestas_consulta on public.respuestas (consulta_id);
-do $$ declare t text; begin foreach t in array array['consultas','respuestas'] loop
-  execute format('alter table public.%I enable row level security', t); execute format('revoke all on public.%I from anon, authenticated', t); execute format('grant select on public.%I to authenticated', t);
-  execute format('drop policy if exists "ver" on public.%I', t); execute format('create policy "ver" on public.%I for select to authenticated using (user_id = (select privado.negocio()))', t);
-end loop; end $$;
-create or replace function public.crear_consulta(p_titulo text, p_detalle text, p_solucion text default null) returns uuid language plpgsql security definer set search_path = '' as $$
-declare v uuid; a public.equipo := privado.acceso(); s text := nullif(trim(p_solucion),'');
+create index if not exists consultas_lista on public.consultas (user_id, estado, created_at desc);
+alter table public.consultas enable row level security;
+revoke all on public.consultas from anon, authenticated;
+grant select on public.consultas to authenticated;
+drop policy if exists "ver" on public.consultas;
+create policy "ver" on public.consultas for select to authenticated using (user_id = (select privado.negocio()) and (estado = 'Publicada' or autor = (select auth.uid()) or (select privado.modera())));
+create or replace function public.enviar_consulta(p jsonb) returns text language plpgsql security definer set search_path = '' as $$
+declare v public.consultas; a public.equipo := privado.acceso(); r text := nullif(left(trim(coalesce(p->>'respuesta','')),2000),''); directo boolean;
 begin
   if a.id is null then raise exception 'No tenés acceso.'; end if;
-  if (select count(*) from public.consultas where autor = auth.uid() and created_at > now() - interval '1 hour') >= 20 then raise exception 'Hiciste muchas consultas seguidas. Esperá un rato.'; end if;
-  insert into public.consultas(user_id, autor, autor_nombre, rol, titulo, detalle, resuelta) values (a.dueno_id, auth.uid(), privado.mi_nombre(), a.rol, left(trim(p_titulo),160), left(trim(coalesce(p_detalle,'')),1500), s is not null) returning id into v;
-  if s is not null then insert into public.respuestas(consulta_id, user_id, autor, autor_nombre, texto) values (v, a.dueno_id, auth.uid(), privado.mi_nombre(), left(s,2000));
-  else perform privado.avisar_a(a.dueno_id, 'general', 'info', privado.mi_nombre() || ' pide una mano', left(trim(p_titulo),160), 'ayuda', 'consulta-' || v); end if;
-  return v;
+  if (select count(*) from public.consultas where autor = auth.uid() and created_at > now() - interval '1 hour') >= 20 then raise exception 'Mandaste muchas seguidas. Esperá un rato.'; end if;
+  if p->>'tipo' <> 'pregunta' and r is null then raise exception 'Falta la respuesta.'; end if;
+  directo := privado.modera() and r is not null;
+  insert into public.consultas(user_id, autor, autor_nombre, tipo, titulo, detalle, respuesta, seccion, puesto, estado, revisada_por, revisada_el)
+    values (a.dueno_id, auth.uid(), privado.mi_nombre(), p->>'tipo', left(trim(p->>'titulo'),160), left(trim(coalesce(p->>'detalle','')),1500), r, nullif(p->>'seccion',''), nullif(p->>'puesto',''), case when directo then 'Publicada' else 'Pendiente' end, case when directo then privado.mi_nombre() end, case when directo then now() end) returning * into v;
+  if not directo then perform privado.avisar_a(a.dueno_id, 'administrar', 'tarea', case when r is null then '🙋 ' || privado.mi_nombre() || ' le preguntó a Pepe' else '💡 ' || privado.mi_nombre() || ' le enseñó algo a Pepe' end, v.titulo || ': revisalo para publicarlo', 'ayuda', 'consulta-' || v.id); end if;
+  return v.estado;
 end $$;
-create or replace function public.responder_consulta(p_consulta uuid, p_texto text) returns void language plpgsql security definer set search_path = '' as $$
-declare c public.consultas;
+create or replace function public.revisar_consulta(p jsonb) returns void language plpgsql security definer set search_path = '' as $$
+declare v public.consultas; ok boolean := (p->>'publicar') = 'true'; r text := nullif(left(trim(coalesce(p->>'respuesta','')),2000),'');
 begin
-  select * into c from public.consultas where id = p_consulta and user_id = privado.negocio();
-  if c.id is null then raise exception 'No encontramos esa consulta.'; end if;
-  insert into public.respuestas(consulta_id, user_id, autor, autor_nombre, texto) values (c.id, c.user_id, auth.uid(), privado.mi_nombre(), left(trim(p_texto),2000));
-  perform privado.avisar(c.user_id, c.autor, 'tarea', privado.mi_nombre() || ' respondió tu consulta', c.titulo, 'ayuda', 'respuesta-' || c.id || '-' || to_char(now(),'YYYYMMDDHH24MISS'));
+  if not privado.modera() then raise exception 'Lo acepta el gerente o quien administra.'; end if;
+  if ok and (r is null or nullif(p->>'seccion','') is null) then raise exception 'Para publicar faltan la respuesta y la sección.'; end if;
+  update public.consultas set estado = case when ok then 'Publicada' else 'Descartada' end, titulo = case when ok then left(trim(p->>'titulo'),160) else titulo end, respuesta = case when ok then r else respuesta end, seccion = case when ok then p->>'seccion' else seccion end, puesto = case when ok then nullif(p->>'puesto','') else puesto end,
+    motivo = case when ok then null else left(nullif(trim(p->>'motivo'),''),300) end, revisada_por = privado.mi_nombre(), revisada_el = now() where id = (p->>'id')::uuid and user_id = privado.negocio() returning * into v;
+  if v.id is null then raise exception 'No encontramos esa consulta.'; end if;
+  perform privado.avisar(v.user_id, v.autor, case when ok then 'tarea' else 'info' end, case when not ok then 'Pepe no publicó tu aporte' when v.tipo = 'pregunta' then 'Pepe ya tiene tu respuesta' else 'Publicamos tu aporte: gracias' end, v.titulo || coalesce(': ' || v.motivo, ''), 'ayuda', 'revisada-' || v.id || '-' || to_char(now(),'YYYYMMDDHH24MISS'));
 end $$;
-create or replace function public.me_sirvio(p_respuesta uuid) returns void language plpgsql security definer set search_path = '' as $$
-declare r public.respuestas; yo uuid := auth.uid();
-begin
-  select * into r from public.respuestas where id = p_respuesta and user_id = privado.negocio() for update;
-  if r.id is null or r.autor = yo then return; end if;
-  update public.respuestas set sirvio = case when yo = any(sirvio) then array_remove(sirvio, yo) else sirvio || yo end where id = r.id;
-  update public.consultas set resuelta = true where id = r.consulta_id and autor = yo and not (yo = any(r.sirvio));
-end $$;
-create or replace function public.borrar_consulta(p_consulta uuid) returns void language sql security definer set search_path = '' as $$ delete from public.consultas where id = p_consulta and user_id = privado.negocio() and (autor = auth.uid() or privado.es_gerente()) $$;
-revoke execute on function public.crear_consulta(text, text, text), public.responder_consulta(uuid, text), public.me_sirvio(uuid), public.borrar_consulta(uuid) from public, anon;
-grant execute on function public.crear_consulta(text, text, text), public.responder_consulta(uuid, text), public.me_sirvio(uuid), public.borrar_consulta(uuid) to authenticated;
+create or replace function public.me_sirvio(p_consulta uuid) returns void language sql security definer set search_path = '' as $$
+  update public.consultas set sirvio = case when auth.uid() = any(sirvio) then array_remove(sirvio, auth.uid()) else sirvio || auth.uid() end where id = p_consulta and user_id = privado.negocio() and estado = 'Publicada' and autor <> auth.uid() $$;
+revoke execute on function public.enviar_consulta(jsonb), public.revisar_consulta(jsonb), public.me_sirvio(uuid) from public, anon;
+grant execute on function public.enviar_consulta(jsonb), public.revisar_consulta(jsonb), public.me_sirvio(uuid) to authenticated;
+revoke execute on function privado.modera() from public; grant execute on function privado.modera() to authenticated;
 revoke execute on function privado.viaje_de_turno(), privado.viaje_de_orden(), privado.avisos_viaje(), privado.viaje_mio(text, boolean) from public;
 grant execute on function privado.viaje_mio(text, boolean) to authenticated;
 notify pgrst, 'reload schema';
