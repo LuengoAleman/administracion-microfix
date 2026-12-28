@@ -20,8 +20,10 @@ import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
 import { EMPTY_REPARACION, filterRepairs, nextOrderNumber, updateRepairForm } from "../logic/reparaciones.js"
 import { AREA, AREAS } from "../config/areas.js"
+import { falta, nombreCon } from "../logic/presencia.js"
 import { VISTAS, vistaDe } from "../logic/vistas.js"
 import { areaAlCambiarEstado, areaDe, areaPorTipo, elegirOperario, enTrabajo, estaActiva, estadosPara, textoCierre } from "../logic/areas.js"
+import { NoSeGuardo } from "../components/common/NoSeGuardo.jsx"
 import { ElegirTecnico } from "../components/common/ElegirTecnico.jsx"
 import { compraAbierta } from "../logic/compras.js"
 import { Ficha } from "./MisTareas.jsx"
@@ -44,12 +46,13 @@ export function Reparaciones(props){
   const cambiar=async(r,e)=>{const d=await cambiarEstado(r,e);if(d)setMovida({id:r.id,estado:d.estado})}
   const [search,setSearch]=useState("")
   const [saving,setSaving]=useState(false)
+  const [fallo,setFallo]=useState("")
   const [abierta,setAbierta]=useState(null)
   const [cobrando,setCobrando]=useState(null)
   const [urge,setUrge]=useState(null)
   const nextNro=()=>nextOrderNumber(reps)
-  function openNew(){setForm({...empty,nro_orden:nextNro(),fecha:today()});setEditId(null);setShow(true)}
-  function openEdit(r){setForm({...r});setEditId(r.id);setShow(true)}
+  function openNew(){setFallo("");setForm({...empty,nro_orden:nextNro(),fecha:today()});setEditId(null);setShow(true)}
+  function openEdit(r){setFallo("");setForm({...r});setEditId(r.id);setShow(true)}
   function f(k,v,area){
     setForm(current=>{
       const next=updateRepairForm(current,k,v,clients)
@@ -63,11 +66,12 @@ export function Reparaciones(props){
   }
   const repuesto=consultarRepuesto({...form,id:editId},stock,reps)
   async function save(){
-    if(!form.cliente_nombre||!form.modelo||!form.tipo){toast("Completá cliente, modelo y tipo","err");return}
-    setSaving(true)
+    const faltan=[["cliente_nombre","el nombre del cliente"],["modelo","el modelo"],["tipo","el tipo de reparación"]].filter(([k])=>!String(form[k]||"").trim()).map(x=>x[1])
+    if(faltan.length){setFallo(`Falta completar ${faltan.join(", ")}.`);return}
+    setSaving(true);setFallo("")
     const{error,errorCompra,comprar}=await guardarOrden(form,editId||undefined)
     setSaving(false)
-    if(error){toast(textoError(error),"err");return}
+    if(error){setFallo(textoError(error));return}
     setShow(false)
     if(errorCompra)toast(`La orden se guardó, pero la compra no. ${textoError(errorCompra)}`,"err")
     else toast(comprar?"Orden guardada y repuesto enviado a Compras":editId?"Orden actualizada":"Orden ingresada")
@@ -118,7 +122,7 @@ export function Reparaciones(props){
             <FieldGroup label="Mano de obra ($)"><NumInput value={form.precio_mo} onChange={v=>f("precio_mo",v)}/></FieldGroup>
             <FieldGroup label="Total a cobrar ($)"><NumInput value={form.precio_total} onChange={v=>f("precio_total",v)} style={{borderColor:C.accent,color:C.accent,fontWeight:700}}/></FieldGroup>
             <FieldGroup label="Área"><select value={AREA[form.area]?form.area:areaDe(form)} onChange={e=>f("area",e.target.value)} style={{...inputStyle,color:AREA[areaDe(form)].color,fontWeight:700}}>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></FieldGroup>
-            <FieldGroup label="Operario"><select value={form.operario_id||""} onChange={e=>f("operario_id",e.target.value)} style={inputStyle}><option value="">Sin asignar</option>{ops.map(o=><option key={o.id} value={o.id}>{o.nombre}</option>)}</select></FieldGroup>
+            <FieldGroup label="Operario"><select value={form.operario_id||""} onChange={e=>f("operario_id",e.target.value)} style={inputStyle}><option value="">Sin asignar</option>{ops.map(o=><option key={o.id} value={o.id} disabled={falta(o)}>{nombreCon(o)}</option>)}</select></FieldGroup>
           </div>
           <div style={{margin:"4px 0 14px"}}><EstadoEquipo key={editId||"nueva"} valor={form.estado_equipo} onCambio={v=>f("estado_equipo",v)}/></div>
           <AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v=>f("sin_repuesto",v)}/>
@@ -126,6 +130,7 @@ export function Reparaciones(props){
             <FieldGroup label="Descripción del problema"><textarea value={form.descripcion||""} onChange={e=>f("descripcion",e.target.value)} style={{...inputStyle,minHeight:70,resize:"vertical"}} placeholder="Qué reporta el cliente..."/></FieldGroup>
             <FieldGroup label="Notas internas"><textarea value={form.notas||""} onChange={e=>f("notas",e.target.value)} style={{...inputStyle,minHeight:70,resize:"vertical"}} placeholder="Observaciones del técnico..."/></FieldGroup>
           </div>
+          <div style={{marginBottom:12}}><NoSeGuardo motivo={fallo}/></div>
           <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>
             <button style={ghostButtonStyle} onClick={()=>setShow(false)}>Cancelar</button>
             <button data-principal style={primaryButtonStyle} onClick={save} disabled={saving}>{saving?"Guardando...":"Guardar orden"}</button>
@@ -144,7 +149,7 @@ export function Reparaciones(props){
                   <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4,flexWrap:"wrap"}}>
                     <span style={{fontWeight:800,fontSize:14}}>{r.nro_orden}</span>
                     <span style={badgeStyle(st)}>{estadoTexto(r.estado)}</span>{ordenUrgente(r)&&<Urgente x={r}/>}{r.irreparable&&r.estado!=="Sin solución"&&<span style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Irreparable</span>}{r.sin_reparacion&&<span title={r.motivo_cancelacion} style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Sin reparación</span>}
-                    {op&&<span style={{fontSize:11,color:C.accent3,background:"color-mix(in srgb, var(--c-accent3,#a58bff) 10%, transparent)",padding:"2px 8px",borderRadius:20}}>👤 {op.nombre}</span>}
+                    {op&&<span style={{fontSize:11,color:C.accent3,background:"color-mix(in srgb, var(--c-accent3,#a58bff) 10%, transparent)",padding:"2px 8px",borderRadius:20}}>👤 {op.nombre}</span>}{op&&enTrabajo(r)&&falta(op)&&<span style={{fontSize:12,color:C.warn,fontWeight:700}}>⚠️ {op.motivo||"no está viniendo"}: elegí otro técnico</span>}
                   </div>
                   <div style={{fontWeight:700,fontSize:15}}>{r.cliente_nombre||"—"}{r.gremio&&<span style={{color:C.warn,fontSize:12}}> · Gremio</span>}</div>
                   <div style={{fontSize:12,color:C.muted,marginTop:2}}>{r.marca} {r.modelo} · {r.tipo}</div>

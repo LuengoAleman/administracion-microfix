@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { demorado, sinCerrar } from "../../logic/cierre.js"
+import { falta, nombreCon } from "../../logic/presencia.js"
 import { diasDesde, enTrabajo } from "../../logic/areas.js"
 import { cerrarRepuesto, entregarStock, recibirDevolucion } from "../../services/cajaService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
@@ -21,7 +22,7 @@ export function ControlRepuestos({ entregas, reps, ops, stock, reload, toast }) 
     <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><b style={{ flex: 1 }}>🔁 Repuestos en manos de los técnicos ({devolver.length + abiertos.length}){tarde > 0 && <span style={{ color: "#ff8fa3" }}> · ⚠️ {tarde} sin aclarar hace 2 días o más</span>}</b><button style={{ ...ghostButtonStyle, color: C.text }} onClick={() => setF(f ? null : { stock: "", operario: "", rep: "" })}>Entregar otro repuesto</button></div>
     {f && <div style={{ ...fila, border: "none" }}>
       <select aria-label="Repuesto a entregar" value={f.stock} onChange={e => setF({ ...f, stock: e.target.value })} style={{ ...inputStyle, flex: 1, minWidth: 180 }}><option value="">¿Qué repuesto?</option>{stock.filter(s => s.cantidad > 0).map(s => <option key={s.id} value={s.id}>{s.nombre} ({s.cantidad})</option>)}</select>
-      <select aria-label="Técnico que recibe" value={f.operario} onChange={e => setF({ ...f, operario: e.target.value })} style={{ ...inputStyle, width: 160 }}><option value="">¿A quién?</option>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre}</option>)}</select>
+      <select aria-label="Técnico que recibe" value={f.operario} onChange={e => setF({ ...f, operario: e.target.value })} style={{ ...inputStyle, width: 160 }}><option value="">¿A quién?</option>{ops.map(o => <option key={o.id} value={o.id} disabled={falta(o)}>{nombreCon(o)}</option>)}</select>
       <select aria-label="Orden del repuesto" value={f.rep} onChange={e => setF({ ...f, rep: e.target.value })} style={{ ...inputStyle, width: 190 }}><option value="">Sin orden</option>{reps.filter(enTrabajo).map(r => <option key={r.id} value={r.id}>{r.nro_orden} · {r.modelo}</option>)}</select>
       <button style={primaryButtonStyle} disabled={ocupado || !f.stock || !f.operario} onClick={async () => { if (await hacer(() => entregarStock(f.stock, f.operario, f.rep), "Entregado: queda a nombre del técnico")) setF(null) }}>Entregar</button><button style={ghostButtonStyle} aria-label="Cerrar entrega" onClick={() => setF(null)}>Cancelar</button></div>}
     {devolver.map(e => <div key={e.id} style={fila}><div style={{ flex: 1, minWidth: 220 }}>↩️ <b>{e.repuesto}</b> · lo devuelve {quien(e)}<div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)" }}>{orden(e)} · {e.motivo}</div></div>

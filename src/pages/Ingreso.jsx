@@ -11,11 +11,13 @@ import { EstadoEquipo } from "../components/equipo/EstadoEquipo.jsx"
 import { FotoConMarcas } from "../components/equipo/FotoConMarcas.jsx"
 import { SIN_MODELO } from "../logic/compras.js"
 import { CARA, resumenMarcas } from "../logic/marcas.js"
+import { NoSeGuardo } from "../components/common/NoSeGuardo.jsx"
 import { OrdenServicio } from "../components/orden/OrdenServicio.jsx"
 import { AREA } from "../config/areas.js"
 import { OtroTipo } from "../components/equipo/OtroTipo.jsx"
 import { clienteMarcado, conMouse, flechasEntreBotones } from "../logic/teclado.js"
 import { areaPorTipo, elegirOperario, estaActiva } from "../logic/areas.js"
+import { falta, nombreCon } from "../logic/presencia.js"
 import { EMPTY_REPARACION, nextOrderNumber } from "../logic/reparaciones.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
 import { buscarClientes } from "../logic/taller.js"
@@ -39,7 +41,7 @@ const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(2
 // Ingreso guiado para la asistente: cliente, equipo, falla y orden lista.
 export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab, guia, repTypes }) {
   const vacia = () => ({ ...EMPTY_REPARACION, fecha: today() })
-  const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", turno_id: turno.id, marca: turno.marca || "", modelo: turno.modelo === SIN_MODELO ? "" : turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: turno.operario_id || "", descripcion: turno.detalle || "", notas: notaEntrega(turno.retiro), sena: turno.comprobante || turno.mp_pagado ? turno.sena : 0, precio_total: (Number(turno.precio_inicial) || 0) + (Number(turno.express_costo) || 0), precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "", urgente: !!turno.express, urgente_motivo: turno.express ? "Pagó el servicio express" : "", urgente_hasta: turno.express ? turno.entrega_desde || new Date(new Date(turno.inicio).getTime() + turno.minutos * 60000).toISOString() : null, recargo: Number(turno.express_costo) || 0 } }
+  const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", turno_id: turno.id, marca: turno.marca || "", modelo: turno.modelo === SIN_MODELO ? "" : turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: elegirOperario(ops, reps, areaPorTipo(turno.tipo), turno.operario_id) || "", descripcion: turno.detalle || "", notas: notaEntrega(turno.retiro), sena: turno.comprobante || turno.mp_pagado ? turno.sena : 0, precio_total: (Number(turno.precio_inicial) || 0) + (Number(turno.express_costo) || 0), precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "", urgente: !!turno.express, urgente_motivo: turno.express ? "Pagó el servicio express" : "", urgente_hasta: turno.express ? turno.entrega_desde || new Date(new Date(turno.inicio).getTime() + turno.minutos * 60000).toISOString() : null, recargo: Number(turno.express_costo) || 0 } }
   const [medio, setMedio] = useState("Efectivo")
   const [explicado, setExplicado] = useState(!!turno)
   const [paso, setPaso] = useState(turno ? 1 : 0)
@@ -61,6 +63,11 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   const deja = [form.accesorios, otro?.trim()].filter(Boolean).join(", ")
   const danos = resumenMarcas(Object.entries(fotos).map(([cara, f]) => ({ cara, marcas: f?.marcas })))
   const [guardando, setGuardando] = useState(false)
+  const [fallo, setFallo] = useState("")
+  const [lento, setLento] = useState(false)
+  // Lo que falta se marca en rojo si igual tocan el botón
+  const [insiste, setInsiste] = useState(false)
+  useEffect(() => { if (!guardando) return setLento(false); const t = setTimeout(() => setLento(true), 8000); return () => clearTimeout(t) }, [guardando])
   const [hecha, setHecha] = useState(null)
   const poner = cambios => setForm(f => ({ ...f, ...cambios }))
   const campo = k => ({ "aria-label": k, value: form[k] || "", onChange: e => poner({ [k]: e.target.value }), style: grande })
@@ -92,14 +99,17 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   function elegirTipo(tipo, area) { const a = area || areaPorTipo(tipo); setOtroTipo(false); const s = servicios.find(x => x.activo && x.tipo === tipo); setExplicado(false)
     poner({ tipo, area: a, operario_id: elegirOperario(ops, reps, a) || "", condiciones: s?.condiciones || "", ...conPrecio(tipo, form) }) }
   const alternar = x => { const l = (form.accesorios || "").split(", ").filter(Boolean); poner({ accesorios: (l.includes(x) ? l.filter(y => y !== x) : [...l, x]).join(", ") }) }
-  const falta = [
+  const pendiente = [
     !form.cliente_nombre?.trim() ? "Falta el nombre" : !form.cliente_dni && !form.cliente_tel ? "Falta el DNI o el teléfono" : "",
     !(fotos.frente && fotos.dorso) && !sinFoto ? "Faltan las fotos de los dos lados" : !form.modelo ? "Falta el modelo" : otro !== null && !otro.trim() ? "Escribí qué otra cosa deja" : "", !form.tipo ? "Elegí la falla" : "", form.condiciones && !explicado ? "Falta explicar las condiciones" : "",
   ][paso]
+  useEffect(() => setInsiste(false), [paso, pendiente])
   async function confirmar() {
-    setGuardando(true)
+    setGuardando(true); setFallo("")
     const { data, error, errorCompra, comprar } = await guardarOrden({ ...form, accesorios: deja, notas: [form.notas, sinFoto && `Ingresó sin las dos fotos: ${sinFoto.toLowerCase()}.`].filter(Boolean).join("\n"), area, nro_orden: nextOrderNumber(reps) })
-    if (error) { setGuardando(false); return toast(textoError(error), "err") }
+    if (error) { setGuardando(false); return setFallo(textoError(error)) }
+    // Desde acá la orden ya existe: si algo más falla se avisa, pero no se vuelve a cargar
+    try {
     for (const [cara, f] of Object.entries(fotos)) {
       if (!f) continue
       const { error: e } = await subirFoto({ blob: f.blob, marcas: f.marcas, cara, negocio: uid, reparacion_id: data.id, momento: "ingreso" })
@@ -115,6 +125,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
       if (e) toast("La orden se guardó, pero el turno sigue abierto. Marcalo en Turnos.", "err"); else setTurnos(ts => ts.map(x => x.id === t.id ? t : x))
     }
     if (turno || Number(form.sena) > 0) reload()
+    } catch (e) { console.error(e); toast(`La orden ${data.nro_orden} se guardó, pero algo quedó a medias. Revisá las fotos y la seña en Reparaciones.`, "err") }
     setGuardando(false); setHecha({ ...data, comprar })
   }
   function otra() { setForm(vacia()); setPaso(0); setBusca(""); setNuevo(false); setFotos({ frente: null, dorso: null }); setOtro(null); setHecha(null); setExplicado(false); setSinFoto(""); setEtiqueta(false); setMarcado(null); setOtroTipo(false) }
@@ -189,7 +200,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
         {form.tipo && (urge ? <MarcarUrgente orden={form} reps={reps} conRecargo onCerrar={() => setUrge(false)} onGuardar={c => { poner({ ...c, recargo: c.recargo || 0, precio_total: (Number(form.precio_mo) || 0) + (c.recargo || 0) }); setUrge(false) }} /> : form.urgente ? <div style={{ marginTop: 12 }}><Urgente x={form} /> <button type="button" style={{ ...ghostButtonStyle, padding: "4px 10px", marginLeft: 6 }} onClick={() => setUrge(true)}>Cambiar</button><DatoUrgente x={form} /></div> : <button type="button" style={{ ...ghostButtonStyle, marginTop: 12, color: ROJO, borderColor: ROJO }} onClick={() => setUrge(true)}>🔥 Es urgente</button>)}
         {form.tipo && <div style={{ marginTop: 12 }}>{form.precio_total > 0 && <div style={{ marginBottom: 12 }}><div style={{ fontWeight: 700, marginBottom: 6 }}>Valor para el cliente: <span style={{ color: C.accent }}>{fmtMoney(form.precio_total)}</span>{pct > 0 && <span style={{ color: C.warn, fontSize: 13 }}> · Gremio, {pct}% menos</span>}</div>{lista?.precio_mejor && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[["Compatible", conDescuento(lista.precio, pct)], ["Calidad superior", conDescuento(lista.precio_mejor, pct)]].map(([n, v]) => <button key={n} type="button" aria-pressed={form.precio_mo === Number(v)} onClick={() => poner({ precio_mo: Number(v), precio_total: Number(v) + (Number(form.recargo) || 0) })} style={{ ...ghostButtonStyle, color: C.text, ...(form.precio_mo === Number(v) ? { borderColor: C.accent, background: C.surface2 } : {}) }}>{n}: {fmtMoney(v)}</button>)}</div>}</div>}<AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v => poner({ sin_repuesto: v })} />
           <div style={grilla}>
-            <FieldGroup label={`Lo repara · ${AREA[area].label}`}><select aria-label="Operario" value={form.operario_id || ""} onChange={e => poner({ operario_id: e.target.value })} style={grande}><option value="">Sin asignar</option>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre} ({carga(o)} en curso)</option>)}</select></FieldGroup>
+            <FieldGroup label={`Lo repara · ${AREA[area].label}`}><select aria-label="Operario" value={form.operario_id || ""} onChange={e => poner({ operario_id: e.target.value })} style={grande}><option value="">Sin asignar</option>{ops.map(o => <option key={o.id} value={o.id} disabled={falta(o)}>{nombreCon(o)} ({carga(o)} en curso)</option>)}</select>{ops.some(o => o.area === area) && ops.filter(o => o.area === area).every(falta) && <div style={{ color: C.warn, fontSize: 13, marginTop: 4 }}>Hoy no está nadie de {AREA[area].label}.{form.operario_id ? " Te proponemos a quien está más libre." : " Entra sin técnico y lo asignás después."}</div>}</FieldGroup>
             {!turno && puede(perfil, "caja") && <FieldGroup label="Seña ($)"><div style={{ display: "flex", gap: 6 }}><NumInput aria-label="Seña" value={form.sena} onChange={v => poner({ sena: v })} style={grande} />{Number(form.sena) > 0 && <select aria-label="Medio de la seña" value={medio} onChange={e => setMedio(e.target.value)} style={grande}>{MEDIOS.map(m => <option key={m}>{m}</option>)}</select>}</div></FieldGroup>}
           </div></div>}
       </>}
@@ -205,10 +216,12 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
         </div>}
       </>}
     </div>
+    <NoSeGuardo motivo={fallo} />
+    {lento && <p role="status" style={{ color: C.warn, fontWeight: 700 }}>Está tardando más de lo normal. No cierres esta página: te avisamos si se guardó.</p>}
     <div style={{ display: "flex", gap: 10, marginTop: 14, alignItems: "center" }}>
       {paso > 0 && <button style={{ ...ghostButtonStyle, padding: "14px 18px" }} onClick={() => setPaso(p => p - 1)}>Atrás</button>}
-      <div style={{ flex: 1, textAlign: "right", color: C.warn, fontSize: 13 }}>{(paso > 0 || nuevo) && falta}</div>
-      {(paso > 0 || nuevo) && <button data-principal={paso === 3 ? "guarda" : "avanza"} data-primero={paso === 3 && (!form.condiciones || explicado) || undefined} style={{ ...primaryButtonStyle, padding: "14px 28px", fontSize: 16, opacity: falta || guardando ? .5 : 1 }} disabled={!!falta || guardando} onClick={() => paso === 3 ? confirmar() : setPaso(p => p + 1)}>{paso === 3 ? guardando ? "Guardando..." : "Crear orden" : "Siguiente"}</button>}
+      <div role={insiste ? "alert" : undefined} style={{ flex: 1, textAlign: "right", color: insiste ? "#ff8fa3" : C.warn, fontSize: insiste ? 17 : 14, fontWeight: 700 }}>{(paso > 0 || nuevo) && pendiente && (insiste ? `👉 No podés seguir: ${pendiente[0].toLowerCase()}${pendiente.slice(1)}` : pendiente)}</div>
+      {(paso > 0 || nuevo) && <button data-principal={paso === 3 ? "guarda" : "avanza"} data-primero={paso === 3 && (!form.condiciones || explicado) || undefined} style={{ ...primaryButtonStyle, padding: "14px 28px", fontSize: 16, opacity: pendiente || guardando ? .5 : 1 }} disabled={guardando} onClick={() => pendiente ? setInsiste(true) : paso === 3 ? confirmar() : setPaso(p => p + 1)}>{paso === 3 ? guardando ? "Guardando..." : "Crear orden" : "Siguiente"}</button>}
     </div></div>
   </div>
 }

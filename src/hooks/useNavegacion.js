@@ -21,5 +21,5 @@ export function useNavegacion(inicio, alCambiar) {
     window.addEventListener("popstate", atras)
     return () => window.removeEventListener("popstate", atras)
   }, [])
-  return { tab: lugar.tab, abrir, volver: lugar.n > 0 ? () => window.history.back() : null, avisarAlSalir: t => { aviso.current = t } }
+  return { tab: lugar.tab, abrir, volver: lugar.n > 0 ? () => window.history.back() : null, avisarAlSalir: t => { aviso.current = t }, pendiente: () => !!aviso.current }
 }

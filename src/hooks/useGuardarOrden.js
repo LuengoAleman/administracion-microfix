@@ -12,7 +12,14 @@ const OPCIONALES = ["imei", "condiciones", "accesorios", "estado_equipo", "urgen
 
 // Guarda cliente, orden y pedido de compra. La usan el ingreso, la edición y el técnico.
 export function useGuardarOrden({ reps, setReps, clients, setClients, stock, compras, setCompras, reload, uid, recepcion, repuestos = true }) {
+  // Pase lo que pase, quien llama recibe la orden guardada o el motivo por el que no se guardó
   async function guardarOrden(form, id) {
+    try {
+      const res = await intentar(form, id)
+      return res.data || res.error ? res : { error: { message: "la base no confirmó la orden" } }
+    } catch (error) { console.error(error); return { error } }
+  }
+  async function intentar(form, id) {
     const repuesto = consultarRepuesto({ ...form, id }, stock, reps)
     const datos = { nombre: form.cliente_nombre?.trim(), telefono: form.cliente_tel || "", email: form.cliente_email || "", dni: form.cliente_dni || null }
     if (form.cliente_tipo) datos.tipo = form.cliente_tipo

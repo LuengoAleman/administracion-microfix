@@ -7,6 +7,7 @@ import { AccionesCompra } from "../components/compras/AccionesCompra.jsx"
 import { Proveedores } from "../components/compras/Proveedores.jsx"
 import { ControlRepuestos } from "../components/repuestos/ControlRepuestos.jsx"
 import { DIAS_ALERTA } from "../config/areas.js"
+import { falta } from "../logic/presencia.js"
 import { puede } from "../logic/acceso.js"
 import { diasDesde } from "../logic/areas.js"
 import { comprasOrdenadas, cuandoHaceFalta, ESTADO_COMPRA, llegadaDe, motivoCompra } from "../logic/compras.js"
@@ -30,6 +31,8 @@ export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, 
   const [proveedores, setProveedores] = useState([])
   const [verProv, setVerProv] = useState(foco === "proveedores")
   useEffect(() => { if (gestiona) leerProveedores().then(({ data, error }) => { if (error) toast(textoError(error), "err"); else setProveedores(data) }) }, [gestiona])
+  // Si quien tenía la orden no está, hay que elegir a otro
+  const recibe = r => para[r.id] ?? (falta(ops.find(o => o.id === r.operario_id)) ? "" : r.operario_id)
   const datos = { reps, turnos, pagos }, prueba = FILTROS.find(f => f[0] === filtro)[2], cerradas = filtro === "historial"
   const filas = cerradas ? compras.filter(prueba).map(c => ({ c, ...motivoCompra(c, datos) })).sort((a, b) => new Date(b.c.recibido_el || b.c.created_at) - new Date(a.c.recibido_el || a.c.created_at)).slice(0, 100) : comprasOrdenadas(compras, datos).filter(f => prueba(f.c))
   async function hacer(c, accion, aviso) {
@@ -56,8 +59,8 @@ export function Compras({ compras, setCompras, reps, ops, stock, reload, toast, 
       <div style={{ fontWeight: 800, marginBottom: 8 }}>📦 Para entregarle al técnico ({entregas.length})</div>
       {entregas.map(r => <div key={r.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0", borderTop: `1px solid ${C.border}`, flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: 200 }}><b>{stock.find(s => s.id === r.stock_id)?.nombre || "Repuesto"}</b><div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)" }}>{r.nro_orden} · {r.marca} {r.modelo}</div></div>
-        <ElegirTecnico aria-label={`Técnico para ${r.nro_orden}`} {...{ ops, reps }} valor={para[r.id] ?? r.operario_id} actual={r.operario_id} onCambio={v => setPara(p => ({ ...p, [r.id]: v }))} style={{ width: 210 }} />
-        <button style={primaryButtonStyle} disabled={ocupada === r.id || !(para[r.id] ?? r.operario_id)} onClick={async () => { if (await hacer(r, () => entregarRepuesto(r.id, para[r.id] ?? r.operario_id), "Entregado y descontado del stock")) await reload() }}>Entregar</button>
+        <ElegirTecnico aria-label={`Técnico para ${r.nro_orden}`} {...{ ops, reps }} valor={recibe(r)} actual={r.operario_id} onCambio={v => setPara(p => ({ ...p, [r.id]: v }))} style={{ width: 210 }} />
+        <button style={primaryButtonStyle} disabled={ocupada === r.id || !(recibe(r))} onClick={async () => { if (await hacer(r, () => entregarRepuesto(r.id, recibe(r)), "Entregado y descontado del stock")) await reload() }}>Entregar</button>
       </div>)}
     </section>}
     <div role="group" aria-label="Filtrar compras" style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>{FILTROS.map(([id, t, f]) => <button key={id} aria-pressed={filtro === id} onClick={() => { setFiltro(id); setAbierta(null) }} style={{ ...ghostButtonStyle, padding: "8px 13px", ...(filtro === id ? { color: C.accent, borderColor: C.accent } : {}) }}>{t}{id !== "historial" && ` (${compras.filter(f).length})`}</button>)}</div>

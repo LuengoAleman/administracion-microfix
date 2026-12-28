@@ -1,7 +1,8 @@
 import { supabase } from "../supabase.js"
+import { conPresencia, enUso } from "../logic/presencia.js"
 const hace = dias => new Date(Date.now() - dias * 86400000).toISOString()
 export async function loadAdminData(uid) {
-  const [reparaciones, clientes, operarios, stock, gastos, compras, servicios, turnos, reservas, entregas, pagos, precios, registros, arrepentimientos, tiposPropios, modelosPropios, trabajos, avances, tiempos, viajes, consultas] = await Promise.all([
+  const [reparaciones, clientes, operarios, stock, gastos, compras, servicios, turnos, reservas, entregas, pagos, precios, registros, arrepentimientos, tiposPropios, modelosPropios, trabajos, avances, tiempos, viajes, consultas, presentes] = await Promise.all([
     supabase.from("reparaciones").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
     supabase.from("clientes").select("*").eq("user_id", uid).order("created_at", { ascending: false }),
     supabase.from("operarios").select("*").eq("user_id", uid),
@@ -23,7 +24,9 @@ export async function loadAdminData(uid) {
     supabase.rpc("tiempos_reales"),
     supabase.from("viajes").select("*").eq("user_id", uid).neq("estado", "Cancelado").or(`estado.in.(Pendiente,"En camino","Por aceptar",Objetado),created_at.gte.${hace(30)}`).order("created_at", { ascending: false }).limit(300),
     supabase.from("consultas").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(500),
+    supabase.rpc("presencia", { p_activo: enUso() }),
   ])
+  if (operarios.data) operarios.data = conPresencia(operarios.data, presentes.data)
   // Total reservado en el taller, aunque la persona no vea esas órdenes
   if (stock.data && reservas.data) stock.data.forEach(s => { s.reservado_total = Number(reservas.data.find(r => r.stock_id === s.id)?.cantidad || 0) })
   return { reparaciones, clientes, operarios, stock, gastos, compras, servicios, turnos, reservas, entregas, pagos, precios, registros, arrepentimientos, tiposPropios, modelosPropios, trabajos, avances, tiempos, viajes, consultas }

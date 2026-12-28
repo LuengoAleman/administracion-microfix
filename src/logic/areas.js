@@ -1,5 +1,6 @@
 import { ESTADOS } from "../config/catalogs.js"
 import { puede } from "./acceso.js"
+import { falta } from "./presencia.js"
 import { AREA, DIAS_ALERTA, PALABRAS_TIPO, REGLAS_TIPO } from "../config/areas.js"
 const DIA = 86400000
 // Activa: el equipo sigue en el local. En trabajo: todavía lo tiene el técnico.
@@ -48,11 +49,14 @@ export function areaAlCambiarEstado(r, estado) {
   return actual
 }
 
-// Elige a la persona del área con menos trabajo. Los asistentes solo si no hay nadie más.
+// Elige, entre quienes están, a la persona del área con menos trabajo. Si toda el área falta, al más libre de los demás. Los asistentes solo si no hay nadie más.
 export function elegirOperario(ops, reps, area, actualId = null) {
-  if (ops.length === 1) return ops[0].id
-  const delArea = ops.filter(o => o.area === area && !o.externo)
-  if (!delArea.length || delArea.some(o => o.id === actualId)) return actualId || null
+  const estan = ops.filter(o => !falta(o)), propio = ops.some(o => o.id === actualId && falta(o)) ? null : actualId || null
+  if (ops.length === 1) return estan[0]?.id || null
+  const esDel = o => o.area === area && !o.externo
+  let delArea = estan.filter(esDel)
+  if (delArea.some(o => o.id === propio)) return propio
+  if (!delArea.length) { if (propio || !ops.some(esDel)) return propio; delArea = estan.filter(o => !o.externo); if (!delArea.length) return null }
   const titulares = delArea.filter(o => o.rol !== "Asistente")
   const carga = o => reps.filter(r => r.operario_id === o.id && enTrabajo(r)).length
   return [...(titulares.length ? titulares : delArea)].sort((a, b) => carga(a) - carga(b))[0].id

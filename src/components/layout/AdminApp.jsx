@@ -38,9 +38,10 @@ import { Ayuda } from "../guia/Ayuda.jsx"
 import { Catalogos } from "../common/Catalogos.jsx"
 import { useCatalogosTaller } from "../../hooks/useCatalogosTaller.js"
 import { alTeclear } from "../../logic/teclado.js"
+import { useVersionNueva } from "../../hooks/useVersionNueva.js"
 import { useToast } from "../../hooks/useToast.js"
 import { signOut } from "../../services/authService.js"
-import { C, dangerButtonStyle, ghostButtonStyle } from "../../styles/theme.js"
+import { primaryButtonStyle, C, dangerButtonStyle, ghostButtonStyle } from "../../styles/theme.js"
 import { ToastContainer } from "../common/ToastContainer.jsx"
 import { Dashboard } from "../../pages/Dashboard.jsx"
 import { Reparaciones } from "../../pages/Reparaciones.jsx"
@@ -55,10 +56,11 @@ import { MiCuenta } from "../../pages/MiCuenta.jsx"
 import { Finanzas } from "../../pages/Finanzas.jsx"
 
 export function AdminApp({ session }) {
-    const { toasts, add: toast } = useToast()
+    const { toasts, add: toast, cerrar } = useToast()
   const persona = usePerfil()
   const [turnoIngreso, setTurnoIngreso] = useState(null)
-  const { tab: abierta, abrir, volver, avisarAlSalir } = useNavegacion(inicioDe(persona), () => setTurnoIngreso(null))
+  const { tab: abierta, abrir, volver, avisarAlSalir, pendiente } = useNavegacion(inicioDe(persona), () => setTurnoIngreso(null))
+  const hayNueva = useVersionNueva(pendiente)
   const { guia, cambiarNivel, cambiarAyuda, recargarGuia } = useGuia(abierta, toast)
   // La versión elegida por el gerente define qué pantallas existen para todo el equipo
   const perfil = { ...persona, user_id: session.user.id, modulos: guia?.modulos || undefined }
@@ -121,6 +123,7 @@ export function AdminApp({ session }) {
     </header>
     <Catalogos.Provider value={catalogos}><main onKeyDown={alTeclear} style={{ padding: "20px 20px 100px", maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
       {volver && <button onClick={volver} style={{ ...ghostButtonStyle, color: C.text, marginBottom: 14, padding: "9px 16px" }}>← Volver</button>}
+      {hayNueva && <div role="status" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", border: `2px solid ${C.warn}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}><span style={{ flex: 1, minWidth: 220 }}><b>🔄 Hay una versión nueva del sistema.</b> Terminá lo que estás cargando y actualizá.</span><button style={primaryButtonStyle} onClick={() => (!pendiente() || confirm("Hay algo sin guardar. ¿Actualizar igual?")) && window.location.reload()}>Actualizar ahora</button></div>}
       {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
       {analizar && <Analisis perfil={perfil} onListo={async n => { await cambiarNivel(n); setTab("guia") }} onDespues={() => setDespues(true)} />}
       {!analizar && <>
@@ -151,6 +154,6 @@ export function AdminApp({ session }) {
       </>}
     </main></Catalogos.Provider>
     {!analizar && <Pepe {...{ consultas: data.consultas, perfil, reload: data.reload }} ir={setTab} abrirAyuda={abrirAyuda} />}
-    <ToastContainer toasts={toasts} />
+    <ToastContainer toasts={toasts} cerrar={cerrar} />
   </div>
 }

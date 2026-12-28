@@ -1,6 +1,7 @@
 import { enlace } from "../config/taller.js"
 import { useState } from "react"
 import { areaPorTipo, elegirOperario } from "../logic/areas.js"
+import { paraFecha } from "../logic/presencia.js"
 import { compraDe, repuestoTurno } from "../logic/compras.js"
 import { saveCompra } from "../services/comprasService.js"
 import { updateTurno, verComprobante } from "../services/turnosService.js"
@@ -11,7 +12,7 @@ import { fmtTurno, waLink } from "../utils/formatters.js"
 export function useTurnos({ turnos, setTurnos, ops, reps, stock, compras, setCompras, toast, uid }) {
   const [elegido, setElegido] = useState({})
   const [ocupado, setOcupado] = useState(null)
-  const operarioDe = t => elegido[t.id] ?? t.operario_id ?? elegirOperario(ops, reps, areaPorTipo(t.tipo)) ?? ""
+  const operarioDe = t => elegido[t.id] ?? (t.estado === "Confirmado" ? t.operario_id : elegirOperario(paraFecha(ops, t.inicio), reps, areaPorTipo(t.tipo), t.operario_id)) ?? ""
   const elegirTecnico = (t, id) => setElegido(x => ({ ...x, [t.id]: id }))
   async function cambiar(t, cambios, aviso) {
     setOcupado(t.id)

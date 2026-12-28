@@ -6,7 +6,8 @@ const inicio = () => `${window.location.origin}/`
 export const getSession = () => supabase.auth.getSession()
 export const onAuthStateChange = callback => supabase.auth.onAuthStateChange(callback)
 export const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password })
-export const signOut = () => supabase.auth.signOut({ scope: "local" })
+// Al salir deja de recibir trabajo. Si el aviso falla, igual sale
+export async function signOut() { try { await supabase.rpc("marcar_salida") } catch { /* sin internet */ } return supabase.auth.signOut({ scope: "local" }) }
 export const cerrarTodas = () => supabase.auth.signOut({ scope: "global" })
 export const miPerfil = () => supabase.rpc("mi_perfil").maybeSingle()
 export const misPermisos = () => supabase.rpc("mis_permisos")
