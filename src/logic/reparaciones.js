@@ -1,7 +1,7 @@
 export const EMPTY_REPARACION = {
   nro_orden: "", cliente_nombre: "", cliente_tel: "", cliente_email: "", cliente_dni: "", cliente_id: "",
   marca: "", modelo: "", tipo: "", descripcion: "", estado: "Ingresado", operario_id: "",
-  costo_pieza: 0, precio_mo: 0, precio_total: 0, fecha: "", notas: "", area: "", sin_repuesto: false, stock_id: null, imei: "", accesorios: "", sena: 0,
+  costo_pieza: 0, precio_mo: 0, precio_total: 0, fecha: "", notas: "", area: "", sin_repuesto: false, stock_id: null, imei: "", accesorios: "", estado_equipo: "", sena: 0,
 }
 
 // Sigue al número más alto usado, así borrar una orden no repite números.

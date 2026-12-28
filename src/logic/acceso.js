@@ -23,7 +23,7 @@ export function puedeVer(tab, perfil) {
   if (MODULO_DE[tab] && !usa(perfil, MODULO_DE[tab])) return false
   if (tab === "versiones") return perfil.rol === "gerente"
   if (tab === "cuenta" || tab === "stock" || tab === "guia") return true // el stock se ve; cambiarlo necesita permiso
-  if (tab === "config" || tab === "equipo") return perfil.rol === "gerente"
+  if (tab === "config" || tab === "equipo" || tab === "empresa") return perfil.rol === "gerente"
   if (tab === "tareas") return !!perfil.operario_id || perfil.rol === "tecnico" || puede(perfil, "general")
   if (tab === "caja") return puede(perfil, "caja") || puede(perfil, "finanzas")
   return puede(perfil, PESTANA[tab])

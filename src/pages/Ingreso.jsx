@@ -6,6 +6,7 @@ import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { BuscadorModelo } from "../components/equipo/BuscadorModelo.jsx"
 import { Reconocer } from "../components/equipo/Reconocer.jsx"
+import { EstadoEquipo } from "../components/equipo/EstadoEquipo.jsx"
 import { FotoConMarcas } from "../components/equipo/FotoConMarcas.jsx"
 import { SIN_MODELO } from "../logic/compras.js"
 import { CARA, resumenMarcas } from "../logic/marcas.js"
@@ -163,7 +164,8 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
         </div>
         {foto && <Reconocer key={foto.size} foto={foto} reps={reps} modelo={form.modelo} onElegir={elegirModelo} />}
         {!(fotos.frente && fotos.dorso) && <div style={{ marginTop: 12 }}><FieldGroup label="¿No podés sacar las dos fotos?"><select aria-label="Motivo sin foto" value={sinFoto} onChange={e => setSinFoto(e.target.value)} style={grande}><option value="">Elegí el motivo para seguir</option><option>La cámara no funciona</option><option>El equipo vino desarmado</option><option>El cliente no quiso</option></select></FieldGroup></div>}
-        <div style={{ marginTop: 14 }}><BuscadorModelo data-primero marca={form.marca} modelo={form.modelo === SIN_MODELO ? "" : form.modelo} onElegir={elegirModelo} /></div>
+        <div style={{ marginTop: 16 }}><EstadoEquipo valor={form.estado_equipo} onCambio={estado_equipo => poner({ estado_equipo })} /></div>
+        <div style={{ marginTop: 16 }}><BuscadorModelo data-primero marca={form.marca} modelo={form.modelo === SIN_MODELO ? "" : form.modelo} onElegir={elegirModelo} /></div>
         <details style={{ marginTop: 10 }}><summary style={{ cursor: "pointer", color: C.accent }}>No sé qué modelo es</summary><ol style={{ lineHeight: 1.75, paddingLeft: 22 }}><li><b>Si enciende:</b> iPhone, en Configuración, General, Información. Android, en Ajustes, Acerca del teléfono.</li><li><b>Si no enciende:</b> mirá atrás, en letra chica, o en la bandeja del chip.</li><li><b>Con la foto del dorso:</b> usá el botón para buscar parecidos.</li><li>Preguntale al cliente si tiene la caja o la factura.</li></ol>
           <button type="button" style={{ ...ghostButtonStyle, color: C.text }} onClick={() => elegirModelo({ marca: form.marca, modelo: SIN_MODELO })}>Dejarlo para que lo identifique el técnico</button></details>
         {form.modelo === SIN_MODELO && <p style={{ color: C.warn, margin: "8px 0 0" }}>Queda como «{SIN_MODELO}» y aparece en las órdenes para completar.</p>}
@@ -191,7 +193,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
       {paso === 3 && <>
         <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 10 }}>¿Está todo bien?</div>
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-          <div style={{ lineHeight: 1.8 }}><div><b>{form.cliente_nombre}</b>{gremio && usa(perfil, "gremio") && " · Gremio"} · {[form.cliente_dni && `DNI ${form.cliente_dni}`, form.cliente_tel].filter(Boolean).join(" · ")}</div><div><b>{form.marca} {form.modelo}</b>{deja && ` · deja: ${deja}`}</div>{danos ? <div style={{ color: C.warn }}>⚠️ {danos}</div> : (!fotos.frente || !fotos.dorso) && <div style={{ color: C.muted, fontSize: 13 }}>Falta la foto de {!fotos.frente && !fotos.dorso ? "frente y dorso" : !fotos.frente ? "frente" : "dorso"}. Te respalda si después hay un reclamo.</div>}<div>{form.tipo}{form.descripcion && ` · ${form.descripcion}`}</div><div style={{ color: AREA[area].color, fontWeight: 700 }}>{AREA[area].icon} {AREA[area].label} · {ops.find(o => o.id === form.operario_id)?.nombre || "Sin asignar"}</div>{form.precio_total > 0 && <div>Valor inicial: <b>{fmtMoney(form.precio_total)}</b></div>}{form.sena > 0 && <div>Seña: <b>{fmtMoney(form.sena)}</b></div>}</div>
+          <div style={{ lineHeight: 1.8 }}><div><b>{form.cliente_nombre}</b>{gremio && usa(perfil, "gremio") && " · Gremio"} · {[form.cliente_dni && `DNI ${form.cliente_dni}`, form.cliente_tel].filter(Boolean).join(" · ")}</div><div><b>{form.marca} {form.modelo}</b>{deja && ` · deja: ${deja}`}</div>{form.estado_equipo && <div>Llega: <b>{form.estado_equipo}</b></div>}{danos ? <div style={{ color: C.warn }}>⚠️ {danos}</div> : (!fotos.frente || !fotos.dorso) && <div style={{ color: C.muted, fontSize: 13 }}>Falta la foto de {!fotos.frente && !fotos.dorso ? "frente y dorso" : !fotos.frente ? "frente" : "dorso"}. Te respalda si después hay un reclamo.</div>}<div>{form.tipo}{form.descripcion && ` · ${form.descripcion}`}</div><div style={{ color: AREA[area].color, fontWeight: 700 }}>{AREA[area].icon} {AREA[area].label} · {ops.find(o => o.id === form.operario_id)?.nombre || "Sin asignar"}</div>{form.precio_total > 0 && <div>Valor inicial: <b>{fmtMoney(form.precio_total)}</b></div>}{form.sena > 0 && <div>Seña: <b>{fmtMoney(form.sena)}</b></div>}</div>
         </div>
         {form.condiciones && <div style={{ marginTop: 14, border: `1px solid ${C.warn}`, borderRadius: 10, padding: 14 }}>
           <b>Explicale al cliente:</b><Condiciones texto={form.condiciones} style={{ lineHeight: 1.7 }} />

@@ -4,6 +4,7 @@ import { opcionesGuardia } from "../services/guardiaService.js"
 import { TALLER } from "../config/taller.js"
 import { tallerPublico } from "../services/versionesService.js"
 import { opcionesTurno } from "../services/turnosService.js"
+import { linkRed } from "../logic/empresa.js"
 import { waLink } from "../utils/formatters.js"
 import "@fontsource-variable/archivo/wdth.css"
 import "../styles/inicio.css"
@@ -28,7 +29,7 @@ function Telefono({ activa, setActiva, ir }) {
 export function Inicio() {
   const [op, setOp] = useState(null)
   const [t, setT] = useState(null)
-  const turnos = !t?.modulos || t.modulos.includes("turnos"), nombre = t?.nombre || (TALLER ? "" : "Microfix"), instagram = TALLER ? t?.instagram : "microfix_ar"
+  const turnos = !t?.modulos || t.modulos.includes("turnos"), nombre = t?.nombre || (TALLER ? "" : "Microfix"), redes = ["instagram", "facebook", "tiktok"].map(k => [k, linkRed(k, t?.[k] || (k === "instagram" && !TALLER ? "microfix_ar" : ""))]).filter(([, l]) => l)
   const [guardia, setGuardia] = useState(null)
   const [activa, setActiva] = useState("")
   const [dato, setDato] = useState("")
@@ -38,7 +39,7 @@ export function Inicio() {
   const fallas = op?.servicios?.length ? FALLAS.filter(([t]) => op.servicios.some(s => s.tipo === t)) : FALLAS
   function consultar(e) { e.preventDefault(); try { sessionStorage.setItem("microfix-consulta", dato.trim()) } catch { /* sin almacenamiento: lo escribe de nuevo */ } window.location.href = "/?estado" }
   return <div className="inicio">
-    <header className="barra"><a href="/?inicio" className="marca">{nombre}</a><nav aria-label="Principal"><a href="#estado">Estado de mi reparación</a>{turnos && <a href="/?turno" className="fuerte">Sacar turno</a>}</nav></header>
+    <header className="barra"><a href="/?inicio" className="marca">{t?.logo ? <img src={t.logo} alt={nombre} style={{ height: 42, maxWidth: 170, objectFit: "contain", background: "#fff", borderRadius: 8, padding: 4, boxSizing: "border-box", display: "block" }} /> : nombre}</a><nav aria-label="Principal"><a href="#estado">Estado de mi reparación</a>{turnos && <a href="/?turno" className="fuerte">Sacar turno</a>}</nav></header>
     <main>
       {guardia?.activa && <a href="/?guardia" className="guardia"><b>¿Se te mojó el teléfono?</b><span>Guardia 24 horas con retiro en zona sur y parte de CABA</span><strong>Pedir la guardia</strong></a>}
       {turnos && <section className="portada">
@@ -54,7 +55,7 @@ export function Inicio() {
       {!TALLER && <section className="garantia"><h2>Con garantía por escrito</h2><p>Antes de empezar te decimos qué le vamos a cambiar, cuánto sale y qué cubre la garantía. Si aparece otra falla, te avisamos: no avanzamos sin tu OK.</p></section>}
     </main>
     <footer><div><b>{nombre}</b>{op?.direccion && <span>{op.direccion}</span>}{op?.horario && <span>{op.horario}</span>}{guardia?.cuit && <span>{[guardia.titular_legal, `CUIT ${guardia.cuit}`].filter(Boolean).join(", ")}</span>}</div>
-      <div>{tel && <a href={wa} target="_blank" rel="noreferrer">WhatsApp</a>}{!TALLER && <a href="https://www.google.com/maps?cid=8560965956431165949" target="_blank" rel="noreferrer">Cómo llegar</a>}{instagram && <a href={`https://www.instagram.com/${instagram}`} target="_blank" rel="noreferrer">Instagram</a>}{!TALLER && <a href="/celular-mojado/">Celular mojado: qué hacer</a>}<a href="/?arrepentimiento">BOTÓN DE ARREPENTIMIENTO</a><a href="/?panel" className="equipo">Ingreso del equipo</a></div></footer>
+      <div>{tel && <a href={wa} target="_blank" rel="noreferrer">WhatsApp</a>}{!TALLER && <a href="https://www.google.com/maps?cid=8560965956431165949" target="_blank" rel="noreferrer">Cómo llegar</a>}{redes.map(([k, l]) => <a key={k} href={l} target="_blank" rel="noreferrer">{{ instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok" }[k]}</a>)}{!TALLER && <a href="/celular-mojado/">Celular mojado: qué hacer</a>}<a href="/?arrepentimiento">BOTÓN DE ARREPENTIMIENTO</a><a href="/?panel" className="equipo">Ingreso del equipo</a></div></footer>
     {tel && <a href={wa} target="_blank" rel="noreferrer" className="flotante" aria-label="Escribinos por WhatsApp">💬 WhatsApp</a>}
   </div>
 }

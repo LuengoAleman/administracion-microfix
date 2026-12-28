@@ -1,5 +1,7 @@
+import { Logo, useEmpresa } from "../components/common/Logo.jsx"
 import { Condiciones } from "../components/common/Condiciones.jsx"
 import { useEffect, useState } from "react"
+import { DescargarOrden } from "../components/orden/DescargarOrden.jsx"
 import { VerPrecio } from "../components/orden/VerPrecio.jsx"
 import { consultarEstado, responderPresupuesto, verOrden } from "../services/consultaService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
@@ -46,11 +48,13 @@ function OrdenCliente({ codigo }) {
       <button disabled={ocupado} onClick={() => responder(false)} style={{ background: "none", border: `1px solid ${C.border}`, borderRadius: 7, color: C.text, padding: 12, cursor: "pointer" }}>No, gracias</button>
     </div>}
     {error && <p role="alert" style={{ color: "#ff8fa3" }}>{error}</p>}
+    <DescargarOrden codigo={codigo} />
     {o.ingreso && <div style={{ fontSize: 12, color: "#a3a9bf", marginTop: 12 }}>Ingresó el {fmtDate(o.ingreso)}</div>}
   </div>
 }
 // Página pública: el cliente entra con el link, sin usuario ni contraseña.
 export function ConsultaEstado({ codigo }) {
+  const empresa = useEmpresa()
   const [dato, setDato] = useState("")
   const [res, setRes] = useState(null)
   const [error, setError] = useState("")
@@ -67,7 +71,7 @@ export function ConsultaEstado({ codigo }) {
   return <main style={{ minHeight: "100vh", background: C.bg, color: C.text, fontFamily: "system-ui,'Segoe UI',sans-serif", display: "flex", justifyContent: "center", padding: "40px 20px" }}>
     <div style={{ width: "100%", maxWidth: 420 }}>
       <div style={{ textAlign: "center", marginBottom: 24 }}>
-        <div style={{ width: 60, height: 60, background: C.accent, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 24, color: C.bg, margin: "0 auto 14px" }}>MX</div>
+        <Logo empresa={empresa} alto={60} style={{ margin: "0 auto 14px" }} />
         <h1 style={{ fontSize: 24, margin: 0 }}>¿Cómo va mi reparación?</h1>
         {!codigo && <p style={{ color: "#a3a9bf", fontSize: 14, margin: "8px 0 0" }}>Ingresá tu DNI o el número de orden.</p>}
       </div>

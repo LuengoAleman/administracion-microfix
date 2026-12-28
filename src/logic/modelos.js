@@ -10,7 +10,7 @@ export function buscarModelos(lista, texto, max = 12) {
     .map(m => {
       const completo = limpiar(`${m.marca} ${m.modelo}`)
       const corto = m.nombre.replace(/^galaxy /, "").replace(/ [45]g$/, "")
-      const exacto = [m.nombre, completo, corto, limpiar(`${m.marca} ${corto}`)].includes(q) ? 40 : 0
+      const exacto = [m.nombre, m.nombre.replace(/^galaxy /, ""), completo, corto, limpiar(`${m.marca} ${corto}`)].includes(q) ? 40 : 0
       const partes = m.clave.split(/[\s]+/)
       const enteras = palabras.filter(p => partes.includes(p)).length * 8
       return { m, p: exacto + enteras + (m.nombre.startsWith(palabras[0]) ? 4 : 0) + (PESO[m.marca] || 0) * 2 - m.modelo.length / 12 }

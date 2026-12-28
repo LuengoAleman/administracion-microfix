@@ -1,3 +1,4 @@
+import { Logo, useEmpresa } from "../components/common/Logo.jsx"
 import { Condiciones } from "../components/common/Condiciones.jsx"
 import { useEffect, useMemo, useState } from "react"
 import { Solucion } from "../components/turnos/Solucion.jsx"
@@ -19,14 +20,15 @@ const boton = { ...primaryButtonStyle, width: "100%", padding: 15, fontSize: 16 
 const suave = "#a3a9bf"
 const franja = si => ({ ...ghostButtonStyle, textAlign: "left", padding: 13, fontSize: 15, color: C.text, ...(si ? { borderColor: C.accent, background: C.surface2, fontWeight: 800 } : {}) })
 const Error = ({ children }) => children ? <p role="alert" style={{ color: "#ff8fa3", textAlign: "center" }}>{children}</p> : null
-const Marco = ({ titulo, volver, children }) => <main style={{ minHeight: "100vh", background: C.bg, color: C.text, fontFamily: "system-ui,'Segoe UI',sans-serif", padding: "28px 18px" }}><div style={{ maxWidth: 480, margin: "0 auto" }}>
+const Marco = ({ titulo, volver, children }) => { const empresa = useEmpresa(); return <main style={{ minHeight: "100vh", background: C.bg, color: C.text, fontFamily: "system-ui,'Segoe UI',sans-serif", padding: "28px 18px" }}><div style={{ maxWidth: 480, margin: "0 auto" }}>
   {volver && <button type="button" onClick={volver} style={{ ...ghostButtonStyle, color: C.text, padding: "9px 16px" }}>← Volver</button>}
-  <div style={{ width: 52, height: 52, background: C.accent, borderRadius: 13, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 20, color: C.bg, margin: "0 auto 12px" }}>MX</div>
-  <h1 style={{ fontSize: 23, textAlign: "center", margin: "0 0 18px" }}>{titulo}</h1>{children}</div></main>
+  <Logo empresa={empresa} alto={52} style={{ margin: "0 auto 14px" }} />
+  <h1 style={{ fontSize: 23, textAlign: "center", margin: "0 0 18px" }}>{titulo}</h1>{children}</div></main> }
 
 const Paso = ({ n, children }) => <div style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 800, fontSize: 17 }}><span style={{ background: C.accent, color: C.bg, borderRadius: "50%", width: 26, height: 26, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 14, flexShrink: 0 }}>{n}</span>{children}</div>
 
 function Turno({ codigo, aviso }) {
+  const empresa = useEmpresa()
   const [t, setT] = useState(undefined)
   const [viendo, setViendo] = useState(new URLSearchParams(window.location.search).has("pago"))
   const cargar = () => verTurno(codigo).then(({ data }) => setT(data || null))
@@ -44,7 +46,7 @@ function Turno({ codigo, aviso }) {
     <div style={{ fontSize: 17, fontWeight: 700, color: C.accent }}>{t.retira_desde ? `📤 Lo buscamos: ${fmtFranja(t.retira_desde, t.retira_hasta)}` : fmtTurno(t.inicio)}</div>{t.entrega_desde && <div style={{ fontWeight: 700 }}>📥 Te lo llevamos: {fmtFranja(t.entrega_desde, t.entrega_hasta)}</div>}
     <div>{t.servicio} · {t.equipo}</div>{t.precio_inicial > 0 && <div style={{ fontSize: 14 }}>Valor aproximado, todo incluido: <b>{fmtMoney(t.precio_inicial)}</b></div>}<div style={{ color: suave, fontSize: 13 }}>{t.retira_desde ? "Tené el equipo a mano y apagado" : `Lleva unos ${t.minutos} minutos`}{t.direccion && ` · ${t.direccion}`}</div>
     {t.retiro && <div style={{ fontSize: 14, marginTop: 8 }}>🛵 {leerEnvio(t.retiro).que}: <b>{leerEnvio(t.retiro).direccion}</b><div style={{ color: suave, fontSize: 13 }}>Sin costo hasta {Number(t.retiro_km)} km. Si es más lejos, te avisamos el costo antes de ir.</div></div>}
-    {viendo ? <p role="status">🔎 Confirmando tu pago con Mercado Pago...</p> : t.estado === "Reservado" && <Pagar codigo={codigo} monto={t.sena} alias={t.alias} titular={t.titular} mp={t.mp} mandar={mandarComprobante} onListo={cargar} />}
+    {viendo ? <p role="status">🔎 Confirmando tu pago con Mercado Pago...</p> : t.estado === "Reservado" && <Pagar codigo={codigo} monto={t.sena} alias={t.alias} titular={t.titular} link={empresa?.link_sena} mp={t.mp} mandar={mandarComprobante} onListo={cargar} />}
     {t.pagado && <p style={{ color: C.accent, fontWeight: 700 }}>✓ Seña pagada con Mercado Pago</p>}
     {t.condiciones && <details style={{ marginTop: 14, fontSize: 14 }}><summary style={{ cursor: "pointer" }}>Condiciones que aceptaste</summary><Condiciones texto={t.condiciones} style={{ marginTop: 8 }} /></details>}
     {["Reservado", "A confirmar", "Confirmado"].includes(t.estado) && <a href={`/?arrepentimiento=${codigo}`} style={{ display: "block", textAlign: "center", color: "#a3a9bf", fontSize: 13, padding: 16 }}>BOTÓN DE ARREPENTIMIENTO</a>}

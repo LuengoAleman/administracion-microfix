@@ -7,7 +7,6 @@ import { ListaPrecios } from "../components/equipo/ListaPrecios.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { Zonas } from "../components/turnos/Zonas.jsx"
-import { DatosNegocio } from "../components/equipo/DatosNegocio.jsx"
 import { TIPO_REP } from "../config/catalogs.js"
 import { borrarServicio, guardarAgenda, guardarServicio, leerAgenda } from "../services/turnosService.js"
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
@@ -54,7 +53,7 @@ export function Configuracion({ perfil, precios, setPrecios, reload, servicios, 
     if ([...Object.values(a.horario).flat(), ...(a.franjas_envio || [])].some(([x, y]) => !x || !y || x >= y)) return toast("Revisá los horarios: la hora de cierre va después de la de apertura", "err")
     if ((a.guardias || []).some(g => !g.nombre.trim() || g.telefono.replace(/\D/g, "").length < 10)) return toast("Completá nombre y teléfono de cada guardia", "err")
     if (a.guardia_activa && !(a.guardias || []).some(g => g.telefono === a.guardia_telefono)) return toast("Marcá quién está de turno", "err")
-    const { data, error } = await guardarAgenda({ ...a, user_id: uid, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios", "guardia_precio", "guardia_salida", "gremio_descuento"].map(k => [k, Number(a[k]) || 0])) })
+    const { data, error } = await guardarAgenda({ ...a, user_id: uid, alias_pago: undefined, titular: undefined, garantia_dias: Number(a.garantia_dias) || null, ...Object.fromEntries(["puestos", "anticipacion_horas", "dias", "minutos_espera", "retiro_km", "cupo_envios", "guardia_precio", "guardia_salida", "gremio_descuento"].map(k => [k, Number(a[k]) || 0])) })
     if (error) return toast(textoError(error), "err"); setA(data); toast("Turnos guardados")
   }
   return <div style={{ maxWidth: 1000, margin: "0 auto" }}>
@@ -79,7 +78,7 @@ export function Configuracion({ perfil, precios, setPrecios, reload, servicios, 
         {(a.franjas_envio || []).map((f, i) => <FieldGroup key={i} label={`Retiros y entregas ${i + 1}`}><div style={{ display: "flex", gap: 4 }}>{[0, 1].map(j => <input key={j} type="time" aria-label={`Franja ${i + 1} ${j ? "hasta" : "desde"}`} value={f[j]} onChange={e => setA(x => ({ ...x, franjas_envio: x.franjas_envio.map((y, k) => k === i ? y.map((z, l) => l === j ? e.target.value : z) : y) }))} style={{ ...inputStyle, minWidth: 0, padding: "9px 6px" }} />)}</div></FieldGroup>)}
         <FieldGroup label="Envíos por franja"><NumInput value={a.cupo_envios ?? 4} onChange={poner("cupo_envios")} /></FieldGroup>
         <FieldGroup label="Garantía (días)"><input type="number" min="1" max="730" aria-label="Días de garantía" value={a.garantia_dias || ""} onChange={poner("garantia_dias")} style={inputStyle} placeholder="Ej: 90" /></FieldGroup>
-        <FieldGroup label="Alias para la seña"><input aria-label="Alias" value={a.alias_pago || ""} onChange={poner("alias_pago")} style={inputStyle} /></FieldGroup><FieldGroup label="Titular"><input value={a.titular || ""} onChange={poner("titular")} style={inputStyle} /></FieldGroup>
+        
       </div>
       <div style={{ margin: "12px 0" }}><FieldGroup label="Modelos con tapa a presión, separados por coma"><textarea aria-label="Modelos a presión" value={a.modelos_presion || ""} onChange={poner("modelos_presion")} style={{ ...inputStyle, minHeight: 60 }} placeholder="Los que no estén acá se toman como tapa pegada" /></FieldGroup></div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>Días cerrados: {(a.dias_cerrados || []).map(d => <button key={d} style={{ ...ghostButtonStyle, padding: "5px 10px" }} onClick={() => setA(x => ({ ...x, dias_cerrados: x.dias_cerrados.filter(y => y !== d) }))}>{d.split("-").reverse().join("/")} ✕</button>)}<input type="date" aria-label="Agregar día cerrado" value="" onChange={e => e.target.value && setA(x => ({ ...x, dias_cerrados: [...new Set([...(x.dias_cerrados || []), e.target.value])].sort() }))} style={{ ...inputStyle, width: 150 }} /></div>
@@ -103,6 +102,5 @@ export function Configuracion({ perfil, precios, setPrecios, reload, servicios, 
       <button style={primaryButtonStyle} onClick={guardar}>Guardar guardia</button>
     </div>}
     {a && usa(perfil, "gremio") && <div style={{ ...cardStyle, marginBottom: 20 }}><b>🤝 Precio para el gremio</b><div style={{ display: "flex", gap: 12, alignItems: "end", flexWrap: "wrap", marginTop: 10 }}><FieldGroup label="Descuento sobre la lista (%)"><NumInput aria-label="Descuento gremio" value={a.gremio_descuento ?? 0} onChange={poner("gremio_descuento")} /></FieldGroup><button style={primaryButtonStyle} onClick={guardar}>Guardar</button></div><p style={{ fontSize: 13, color: C.muted, marginBottom: 0 }}>Se aplica solo al ingresar un equipo o confirmar un turno de un cliente marcado como gremio. Las órdenes ya cargadas no cambian.</p></div>}
-    <DatosNegocio uid={uid} toast={toast} />
   </div>
 }

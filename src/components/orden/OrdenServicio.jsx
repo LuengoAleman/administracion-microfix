@@ -8,13 +8,14 @@ import { marcasDe } from "../../services/fotosService.js"
 import { guardarImpresoras, hayImpresoras, leerImpresoras, lugarEtiqueta } from "../../utils/impresoras.js"
 import { Impresoras } from "./Impresoras.jsx"
 import { condicionesDe, datosOrden, pdfOrden, qr } from "../../utils/comprobante.js"
-import { fmtDate, linkOrden, waLink } from "../../utils/formatters.js"
+import { contactoDe, fiscalDe, redesDe } from "../../logic/empresa.js"
+import { fmtDate, linkConsulta, linkOrden, waLink } from "../../utils/formatters.js"
 
 function Hoja({ r, negocio, img, termica, copia }) {
   const linea = { borderTop: "1px dashed #000", margin: "6px 0" }
   return <div style={{ color: "#000", background: "#fff", fontFamily: "Arial,sans-serif", fontSize: termica ? 11 : 13, lineHeight: 1.35, overflowWrap: "anywhere" }}>
     <div style={{ textAlign: termica ? "center" : "left", display: termica ? "block" : "flex", justifyContent: "space-between" }}>
-      <div><div style={{ fontSize: termica ? 18 : 22, fontWeight: 900 }}>{negocio.nombre}</div><div>{[negocio.direccion, negocio.telefono, negocio.horario].filter(Boolean).join(" · ")}</div></div>
+      <div>{negocio.logo && <img src={negocio.logo} alt="" style={{ maxHeight: termica ? "16mm" : "18mm", maxWidth: termica ? "90%" : "60mm", display: "block", margin: termica ? "0 auto 4px" : "0 0 4px" }} />}<div style={{ fontSize: termica ? 18 : negocio.logo ? 15 : 22, fontWeight: 900 }}>{negocio.nombre}</div><div>{contactoDe(negocio).join(" · ")}</div></div>
       <div style={{ textAlign: termica ? "center" : "right" }}><div style={{ fontSize: termica ? 20 : 22, fontWeight: 900 }}>{r.nro_orden}</div><div>{fmtDate(r.fecha)}{copia && ` · ${copia}`}</div></div>
     </div>
     <div style={linea} />
@@ -24,6 +25,7 @@ function Hoja({ r, negocio, img, termica, copia }) {
     </div>
     {condicionesDe(r, negocio) && <><div style={linea} /><div style={{ fontSize: termica ? 9 : 10, whiteSpace: "pre-wrap" }}>{condicionesDe(r, negocio)}</div></>}
     <div style={{ marginTop: termica ? 26 : 34, borderTop: "1px solid #000", paddingTop: 2, textAlign: "center", width: termica ? "100%" : 220 }}>Firma del cliente</div>
+    {[redesDe(negocio), fiscalDe(negocio)].filter(l => l.length).map((l, i) => <div key={i} style={{ fontSize: termica ? 9 : 10, marginTop: i ? 0 : 8, textAlign: termica ? "center" : "left" }}>{l.join(" · ")}</div>)}
   </div>
 }
 
@@ -53,14 +55,20 @@ export function OrdenServicio({ r: orden, toast, onCerrar, children }) {
     const t = setTimeout(() => window.print(), 200)
     return () => { clearTimeout(t); window.removeEventListener("afterprint", fin) }
   }, [imprimir])
-  const mensaje = `Hola ${r.cliente_nombre}! Recibimos tu ${r.marca} ${r.modelo}.\nOrden: ${r.nro_orden}\nSeguí tu reparación acá: ${linkOrden(r)}`
-  async function pdf(compartir) {
+  const mensaje = `Hola ${r.cliente_nombre}! Recibimos tu ${r.marca} ${r.modelo} ✅\nOrden: *${r.nro_orden}*\n\nSeguí tu reparación y descargá tu orden en PDF acá:\n${linkOrden(r)}\n\nSi perdés el link, consultá con tu DNI en ${linkConsulta()}\n\n${[negocio.nombre, ...contactoDe(negocio)].filter(Boolean).join("\n")}`
+  const enCelular = /Android|iPhone|iPad/i.test(navigator.userAgent)
+  // WhatsApp Web no deja adjuntar desde otra página: se abre el chat y el PDF queda descargado para arrastrarlo
+  function pdfPorWhatsapp() {
+    if (enCelular) return pdf(true)
+    window.open(waLink(r.cliente_tel, mensaje), "_blank"); pdf(false, "PDF descargado: arrastralo al chat de WhatsApp")
+  }
+  async function pdf(compartir, aviso = "PDF descargado") {
     try {
       const archivo = await pdfOrden(r, negocio)
       if (compartir && navigator.canShare?.({ files: [archivo] })) return await navigator.share({ files: [archivo], text: mensaje })
       const a = document.createElement("a"); a.href = URL.createObjectURL(archivo); a.download = archivo.name; a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-      toast("PDF descargado")
+      toast(aviso)
     } catch (e) { if (e.name !== "AbortError") toast("No se pudo armar el PDF", "err") }
   }
   const [imp, setImp] = useState(leerImpresoras)
@@ -84,8 +92,9 @@ export function OrdenServicio({ r: orden, toast, onCerrar, children }) {
       {etiqueta.tipo !== "mano" && <button style={{ ...boton, borderColor: C.accent, color: C.accent }} onClick={() => pedir("etiqueta")}>🏷️ Imprimir etiqueta</button>}
       <button style={boton} aria-expanded={ajustar} onClick={() => setAjustar(!ajustar)}>⚙️ Mis impresoras</button>
       <button style={boton} onClick={() => setQrGrande(true)}>🔳 QR en pantalla</button>
-      <button style={boton} onClick={() => pdf(true)}>📄 PDF</button>
-      {r.cliente_tel && <button style={{ ...boton, color: "#25d366", borderColor: "#25d366" }} onClick={() => window.open(waLink(r.cliente_tel, mensaje), "_blank")}>📲 WhatsApp</button>}
+      <button style={boton} onClick={() => pdf(false)}>📄 Descargar PDF</button>
+      {r.cliente_tel && <button style={{ ...boton, color: "#25d366", borderColor: "#25d366" }} onClick={() => window.open(waLink(r.cliente_tel, mensaje), "_blank")}>📲 Enviar por WhatsApp</button>}
+      {r.cliente_tel && <button style={{ ...boton, color: "#25d366", borderColor: "#25d366" }} onClick={pdfPorWhatsapp}>📎 WhatsApp con PDF adjunto</button>}
     </div>
     {ajustar && <div style={{ borderTop: `1px solid ${C.border}`, marginTop: 16, paddingTop: 16 }}><Impresoras valor={imp} onCambio={setImp} /><button style={{ ...boton, borderColor: C.accent, color: C.accent, marginTop: 14 }} onClick={() => { guardarImpresoras(imp); setAjustar(false) }}>Listo</button></div>}
     {qrGrande && <div role="dialog" aria-label="Código QR" onClick={() => setQrGrande(false)} style={{ position: "fixed", inset: 0, background: "#fff", color: "#000", zIndex: 300, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>

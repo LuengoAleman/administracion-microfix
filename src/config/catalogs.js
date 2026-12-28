@@ -36,6 +36,7 @@ export const TABS = [
   { id: "stock", icon: "📦", label: "Stock" },
   { id: "finanzas", icon: "💰", label: "Finanzas" },
   { id: "versiones", icon: "🧩", label: "Versión" },
+  { id: "empresa", icon: "🏢", label: "Mi empresa" },
   { id: "config", icon: "⚙️", label: "Precios y turnos" },
   { id: "equipo", icon: "🛡️", label: "Usuarios" },
   { id: "cuenta", icon: "🔐", label: "Mi cuenta" },

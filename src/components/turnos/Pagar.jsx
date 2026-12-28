@@ -6,7 +6,7 @@ import { achicar } from "../../utils/imagen.js"
 
 const boton = { ...primaryButtonStyle, width: "100%", padding: 15, fontSize: 16 }
 // Mercado Pago si está conectado, o transferencia con comprobante
-export function Pagar({ codigo, monto, alias, titular, mp, mandar, onListo, concepto = "la seña" }) {
+export function Pagar({ codigo, monto, alias, titular, link, mp, mandar, onListo, concepto = "la seña" }) {
   const [medio, setMedio] = useState(mp ? "tarjeta" : "alias")
   const [ocupado, setOcupado] = useState("")
   const [error, setError] = useState("")
@@ -33,8 +33,9 @@ export function Pagar({ codigo, monto, alias, titular, mp, mandar, onListo, conc
       {opcion("tarjeta", "💳", "Tarjeta de débito o crédito", "También con dinero en Mercado Pago. Se confirma solo.")}
       {opcion("alias", "🏦", "Transferencia al alias", "Después adjuntás el comprobante.")}</div>}
     {medio === "tarjeta" && <><button type="button" style={{ ...boton, background: "#009ee3", color: "#fff" }} disabled={!!ocupado} onClick={conMp}>{ocupado === "mp" ? "Abriendo..." : `Pagar ${fmtMoney(monto)}`}</button><p style={{ fontSize: 13, color: "#a3a9bf", textAlign: "center", margin: "8px 0 0" }}>Los datos de tu tarjeta los cargás en la página de Mercado Pago. El taller no los ve.</p></>}
-    {medio === "alias" && <><div>1. Transferí {concepto}: <b style={{ fontSize: 20 }}>{fmtMoney(monto)}</b></div>
-    {alias ? <button type="button" onClick={() => navigator.clipboard?.writeText(alias).then(() => setCopiado(true))} style={{ ...ghostButtonStyle, width: "100%", color: C.text, margin: "8px 0", fontSize: 16 }}>Alias: <b>{alias}</b> {copiado ? "✓ copiado" : "📋"}</button> : <p>Pedinos el alias por WhatsApp.</p>}
+    {medio === "alias" && <><div>1. {link ? "Pagá" : "Transferí"} {concepto}: <b style={{ fontSize: 20 }}>{fmtMoney(monto)}</b></div>
+    {link && <a href={link} target="_blank" rel="noreferrer" style={{ ...boton, display: "block", boxSizing: "border-box", textAlign: "center", textDecoration: "none", margin: "10px 0" }}>Pagar con link</a>}{link && <div style={{ fontSize: 13, color: "#a3a9bf" }}>Si te pide el monto, poné {fmtMoney(monto)}. {alias && "También podés transferir al alias:"}</div>}
+    {alias ? <button type="button" onClick={() => navigator.clipboard?.writeText(alias).then(() => setCopiado(true))} style={{ ...ghostButtonStyle, width: "100%", color: C.text, margin: "8px 0", fontSize: 16 }}>Alias: <b>{alias}</b> {copiado ? "✓ copiado" : "📋"}</button> : !link && <p>Pedinos el alias por WhatsApp.</p>}
     {titular && <div style={{ color: "#a3a9bf", fontSize: 14 }}>A nombre de <b style={{ color: C.text }}>{titular}</b>. Fijate que coincida antes de confirmar.</div>}
     <div style={{ margin: "14px 0 8px" }}>2. Adjuntá el comprobante (PDF o captura)</div>
     <input ref={archivo} type="file" aria-label="Comprobante" accept="image/*,application/pdf" hidden onChange={e => { const f = e.target.files[0]; e.target.value = ""; if (f) subir(f) }} />

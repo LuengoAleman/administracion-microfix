@@ -68,7 +68,7 @@ function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guardarCamb
   })
   return <div style={{ ...cardStyle, borderColor: AREA[areaDe(r)].color, marginBottom: 16 }}>
     <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-      <div style={{ flex: 1 }}><div style={{ fontSize: 20, fontWeight: 800 }}>{r.marca} {r.modelo}</div><div style={{ color: "#a3a9bf", fontSize: 13 }}>{r.nro_orden} · {r.cliente_nombre} · {r.tipo}{r.accesorios && ` · deja: ${r.accesorios}`}</div></div>
+      <div style={{ flex: 1 }}><div style={{ fontSize: 20, fontWeight: 800 }}>{r.marca} {r.modelo}</div><div style={{ color: "#a3a9bf", fontSize: 13 }}>{r.nro_orden} · {r.cliente_nombre} · {r.tipo}{r.accesorios && ` · deja: ${r.accesorios}`}</div>{r.estado_equipo && <div style={{ fontSize: 13, color: C.warn }}>Llegó: {r.estado_equipo}</div>}</div>
       <button style={ghostButtonStyle} onClick={onCerrar}>Cerrar</button>
     </div>
     {r.descripcion && <p style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14 }}>🗣️ {r.descripcion}</p>}

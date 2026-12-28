@@ -4,6 +4,7 @@ import { useState } from "react"
 import { BuscadorModelo } from "../components/equipo/BuscadorModelo.jsx"
 import { SelectorTipo } from "../components/equipo/OtroTipo.jsx"
 import { AutoInput } from "../components/common/AutoInput.jsx"
+import { EstadoEquipo } from "../components/equipo/EstadoEquipo.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { usa } from "../logic/versiones.js"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
@@ -104,6 +105,7 @@ export function Reparaciones({guia,cancelarOrden,pagos,perfil,guardarCambios,rel
             <FieldGroup label="Área"><select value={AREA[form.area]?form.area:areaDe(form)} onChange={e=>f("area",e.target.value)} style={{...inputStyle,color:AREA[areaDe(form)].color,fontWeight:700}}>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></FieldGroup>
             <FieldGroup label="Operario"><select value={form.operario_id||""} onChange={e=>f("operario_id",e.target.value)} style={inputStyle}><option value="">Sin asignar</option>{ops.map(o=><option key={o.id} value={o.id}>{o.nombre}</option>)}</select></FieldGroup>
           </div>
+          <div style={{margin:"4px 0 14px"}}><EstadoEquipo key={editId||"nueva"} valor={form.estado_equipo} onCambio={v=>f("estado_equipo",v)}/></div>
           <AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v=>f("sin_repuesto",v)}/>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>
             <FieldGroup label="Descripción del problema"><textarea value={form.descripcion||""} onChange={e=>f("descripcion",e.target.value)} style={{...inputStyle,minHeight:70,resize:"vertical"}} placeholder="Qué reporta el cliente..."/></FieldGroup>

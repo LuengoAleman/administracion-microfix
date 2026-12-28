@@ -1,4 +1,7 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { Logo } from "../common/Logo.jsx"
+import { MiEmpresa } from "../../pages/MiEmpresa.jsx"
+import { leerNegocio } from "../../services/negocioService.js"
 import { TABS } from "../../config/catalogs.js"
 import { useAdminData } from "../../hooks/useAdminData.js"
 import { useOrdenes } from "../../hooks/useOrdenes.js"
@@ -49,6 +52,8 @@ export function AdminApp({ session }) {
   const tab = puedeVer(abierta, perfil) ? abierta : inicioDe(perfil) || "guia"
   usarTaller(guia && !guia.principal ? guia.slug : "")
   const [despues, setDespues] = useState(false)
+  const [negocio, setNegocio] = useState(null)
+  useEffect(() => { leerNegocio().then(({ data }) => data && setNegocio(data)) }, [])
   const [verTodo, setVerTodo] = useState(false)
   const lados = ladosDe(perfil)
   const analizar = guia && !despues && lados.length > 0 && lados.every(l => !guia[l])
@@ -65,7 +70,7 @@ export function AdminApp({ session }) {
   const { loading, errorCarga, ...sharedData } = data
   const acciones = useOrdenes({ ...sharedData, toast, asigna: puede(perfil, "recepcion") })
   const guardarOrden = useGuardarOrden({ ...sharedData, uid, recepcion: puede(perfil, "recepcion"), repuestos: usa(perfil, "repuestos") })
-  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel, cambiarAyuda, recargarGuia }
+  const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel, cambiarAyuda, recargarGuia, setNegocio }
   const catalogos = useCatalogosTaller({ ...sharedData, toast })
   const repuestosAbiertos = sinCerrar(data.entregas).length
   const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar").length + data.registros.length
@@ -76,7 +81,7 @@ export function AdminApp({ session }) {
   return <div style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "system-ui,'Segoe UI',sans-serif", fontSize: 14 }}>
     <header style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "0 16px", display: "flex", alignItems: "center", gap: 10, position: "sticky", top: 0, zIndex: 100, height: 52 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-        <div style={{ width: 32, height: 32, background: C.accent, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 900, fontSize: 13, color: C.bg }}>MX</div>{guia?.taller && !guia.principal && <b style={{ fontSize: 13 }}>{guia.taller}</b>}
+        <Logo empresa={negocio} alto={34} />{guia?.taller && !guia.principal && <b style={{ fontSize: 13 }}>{guia.taller}</b>}
       </div>
       <nav style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, scrollbarWidth: "none" }}>
         {visibles.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
@@ -97,6 +102,7 @@ export function AdminApp({ session }) {
       {tab === "ingreso" && <Ingreso key={turnoIngreso?.id || "nuevo"} {...shared} turno={turnoIngreso} />}
       {tab === "caja" && <Caja {...shared} session={session} />}
       {tab === "agenda" && <Agenda {...shared} />}
+      {tab === "empresa" && perfil.rol === "gerente" && <MiEmpresa {...shared} />}
       {tab === "config" && perfil.rol === "gerente" && <Configuracion {...shared} />}
       {tab === "tareas" && <MisTareas {...shared} />}
       {tab === "reps" && <Reparaciones {...shared} />}
