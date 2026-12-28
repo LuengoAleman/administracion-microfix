@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Logo } from "../common/Logo.jsx"
+import { Campana, PedirPermiso } from "../avisos/Campana.jsx"
+import { useAvisos } from "../../hooks/useAvisos.js"
+import { soltarPush } from "../../services/avisosService.js"
+import { GuardiaPanel } from "../../pages/GuardiaPanel.jsx"
+import { compraAbierta } from "../../logic/compras.js"
 import { MiEmpresa } from "../../pages/MiEmpresa.jsx"
 import { leerNegocio } from "../../services/negocioService.js"
 import { TABS } from "../../config/catalogs.js"
@@ -73,8 +78,15 @@ export function AdminApp({ session }) {
   const shared = { ...sharedData, ...acciones, guardarOrden, setTab, ingresarTurno, avisarAlSalir, toast, uid, perfil, admin, guia, cambiarNivel, cambiarAyuda, recargarGuia, setNegocio }
   const catalogos = useCatalogosTaller({ ...sharedData, toast })
   const repuestosAbiertos = sinCerrar(data.entregas).length
-  const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar").length + data.registros.length
-  const comprasAbiertas = !usa(perfil, "repuestos") ? 0 : data.compras.filter(c => c.estado !== "Recibido").length
+  const porConfirmar = data.turnos.filter(t => t.estado === "A confirmar" && !t.guardia).length + data.registros.length
+  const guardias = data.turnos.filter(t => t.guardia && ["A confirmar", "Confirmado"].includes(t.estado)).length
+  const avisos = useAvisos({ toast, ir: setTab, reload: data.reload })
+  // Quien toca un aviso con la app cerrada entra directo a esa pantalla
+  const pedida = useRef(new URLSearchParams(window.location.search).get("ir"))
+  useEffect(() => { if (guia === undefined || loading || !pedida.current) return; const t = pedida.current; pedida.current = null; window.history.replaceState(window.history.state, "", "/?panel"); setTab(t) }, [guia, loading])
+  // Datos para instalar el panel como app. No van en las páginas de los clientes
+  useEffect(() => { const l = [["manifest", "/panel.webmanifest"], ["apple-touch-icon", "/icono-192.png"]].map(([rel, href]) => { const x = document.createElement("link"); x.rel = rel; x.href = href; if (rel === "manifest") x.crossOrigin = "use-credentials"; document.head.append(x); return x }); return () => l.forEach(x => x.remove()) }, [])
+  const comprasAbiertas = !usa(perfil, "repuestos") ? 0 : data.compras.filter(compraAbierta).length
 
   if (loading || guia === undefined) return <div style={{ minHeight: "100vh", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", color: C.muted, fontSize: 14 }}>Cargando datos...</div>
 
@@ -84,16 +96,18 @@ export function AdminApp({ session }) {
         <Logo empresa={negocio} alto={34} />{guia?.taller && !guia.principal && <b style={{ fontSize: 13 }}>{guia.taller}</b>}
       </div>
       <nav style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, scrollbarWidth: "none" }}>
-        {visibles.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
+        {visibles.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "guardia" && guardias > 0 && <b style={{ marginLeft: 6, background: "#ff6b35", color: "#1d0a02", borderRadius: 20, padding: "1px 7px" }}>{guardias}</b>}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
         {simple && pestanas.some(t => !basicas.includes(t.id)) && <button onClick={() => setVerTodo(!verTodo)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12 }}>{verTodo ? "Ver menos" : "Ver todo"}</button>}
       </nav>
-      <button onClick={() => signOut()} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
+      <Campana a={avisos} ir={setTab} toast={toast} />
+      <button onClick={async () => { await soltarPush(); signOut() }} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
     </header>
     <Catalogos.Provider value={catalogos}><main onKeyDown={alTeclear} style={{ padding: 20, maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
       {volver && <button onClick={volver} style={{ ...ghostButtonStyle, color: C.text, marginBottom: 14, padding: "9px 16px" }}>← Volver</button>}
       {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
       {analizar && <Analisis perfil={perfil} onListo={async n => { await cambiarNivel(n); setTab("guia") }} onDespues={() => setDespues(true)} />}
       {!analizar && <>
+      <PedirPermiso a={avisos} toast={toast} />
       <Ayuda key={tab} tab={tab} perfil={perfil} guia={guia} cambiarAyuda={cambiarAyuda} />
       {puede(perfil, "recepcion") && ["guia", "ingreso", "reps", "dashboard"].includes(tab) && <PorAvisar {...shared} />}
       {tab === "versiones" && <Versiones {...shared} />}
@@ -103,6 +117,7 @@ export function AdminApp({ session }) {
       {tab === "caja" && <Caja {...shared} session={session} />}
       {tab === "agenda" && <Agenda {...shared} />}
       {tab === "empresa" && perfil.rol === "gerente" && <MiEmpresa {...shared} />}
+      {tab === "guardia" && <GuardiaPanel {...shared} />}
       {tab === "config" && perfil.rol === "gerente" && <Configuracion {...shared} />}
       {tab === "tareas" && <MisTareas {...shared} />}
       {tab === "reps" && <Reparaciones {...shared} />}

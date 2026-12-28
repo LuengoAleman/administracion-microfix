@@ -1,3 +1,4 @@
+import { compraAbierta } from "../../logic/compras.js"
 import { AREAS, DIAS_ALERTA } from "../../config/areas.js"
 import { estadoTexto } from "../../config/catalogs.js"
 import { areaDe, diasDesde, diasEnArea, estaActiva, estaDemorada, estadosPara } from "../../logic/areas.js"
@@ -42,7 +43,7 @@ function Tarjeta({ r, op, compra, cambiarArea, cambiarEstado, perfil }) {
 const Vacia = () => <div style={{ color: C.muted, fontSize: 12, textAlign: "center", padding: "18px 0" }}>Sin pendientes</div>
 
 export function Tablero({ reps, ops, compras, setTab, cambiarArea, cambiarEstado, perfil }) {
-  const abiertas = compras.filter(c => c.estado !== "Recibido")
+  const abiertas = compras.filter(compraAbierta)
   const tarde = c => diasDesde(c.created_at) >= DIAS_ALERTA
   const columnas = AREAS.map(a => {
     const ordenes = reps.filter(r => estaActiva(r) && areaDe(r) === a.id).sort((x, y) => diasEnArea(y) - diasEnArea(x))

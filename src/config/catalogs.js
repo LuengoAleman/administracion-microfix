@@ -27,6 +27,7 @@ export const TABS = [
   { id: "tareas", icon: "🛠️", label: "Mis tareas" },
   { id: "ingreso", icon: "➕", label: "Ingresar equipo" },
   { id: "agenda", icon: "📅", label: "Turnos" },
+  { id: "guardia", icon: "🚨", label: "Guardia 24 h" },
   { id: "dashboard", icon: "⚡", label: "General" },
   { id: "reps", icon: "🔧", label: "Reparaciones" },
   { id: "compras", icon: "🛒", label: "Compras" },

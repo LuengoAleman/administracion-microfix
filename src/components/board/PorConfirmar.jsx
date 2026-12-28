@@ -19,7 +19,7 @@ export function PorConfirmar(props) {
   const hoy = today(), manana = today(new Date(Date.now() + 86400000))
   const guardias = turnos.filter(t => t.guardia && ["A confirmar", "Confirmado"].includes(t.estado))
   const revisar = turnos.filter(t => t.estado === "A confirmar" && !t.guardia)
-  const esperan = turnos.filter(t => t.estado === "Reservado" && Date.now() - new Date(t.created_at) < 86400000).length
+  const esperan = turnos.filter(t => t.estado === "Reservado" && !t.guardia && Date.now() - new Date(t.created_at) < 86400000).length
   const proximos = turnos.filter(t => t.estado === "Confirmado" && !t.guardia && diaDe(t.inicio) >= hoy && diaDe(t.inicio) <= manana)
   const filas = comprasOrdenadas(compras, { reps, turnos, pagos })
   const comprar = filas.filter(f => f.c.estado === "Pendiente" && f.grupo === "comprar")
@@ -37,7 +37,7 @@ export function PorConfirmar(props) {
       {revisar.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}
       <Recorrido {...props} />
       {proximos.length > 0 && <><h3 style={{ fontSize: 13, margin: "14px 0 8px" }}>Confirmados para hoy y mañana ({proximos.length})</h3>{proximos.map(t => <TarjetaTurno key={t.id} t={t} {...props} acciones={acciones} breve />)}</>}
-      <button style={{ ...ghostButtonStyle, marginTop: 6 }} onClick={() => setTab("agenda")}>Ver todos los turnos{esperan > 0 && ` · ${esperan} sin mandar la seña`}</button>
+      <button style={{ ...ghostButtonStyle, marginTop: 6 }} onClick={() => setTab("agenda")}>Ver los turnos del local{esperan > 0 && ` · ${esperan} sin mandar la seña`}</button>
     </section>}
     {puede(perfil, "compras") && <section style={{ ...cardStyle, borderColor: comprar.length ? C.accent : C.border }}>
       <Titulo n={comprar.length} color={C.accent}>🛒 Comprar a primera hora</Titulo>

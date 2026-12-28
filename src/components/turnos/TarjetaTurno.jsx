@@ -6,7 +6,7 @@ import { diaDe, fmtFranja, fmtMoney, fmtTurno, today } from "../../utils/formatt
 import { FotosTurno } from "./FotosTurno.jsx"
 
 const STOCK = { hay: ["🟢 Hay repuesto", "#35d07f"], ultima: ["🟡 Última unidad", C.warn], comprar: ["🔴 Falta el repuesto", "#ff8fa3"], faltan_datos: ["❓ Confirmá el modelo con las fotos", C.warn] }
-const COMPRA = { Pendiente: "en la lista de Compras", Pedido: "ya pedido, en camino", "No se consigue": "no se consigue" }
+const COMPRA = { Pendiente: "en la lista de Compras", Pedido: "ya pedido, en camino", "No se consigue": "no se consigue por ahora", Cancelada: "compra cancelada: no se consigue" }
 
 export function TarjetaTurno({ t, acciones: a, ops, reps, stock, compras, ingresarTurno, toast, breve }) {
   const [fotos, setFotos] = useState(false)

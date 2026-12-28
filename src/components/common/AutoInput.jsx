@@ -19,7 +19,7 @@ export function AutoInput({ value, onChange, options = [], placeholder, type = "
       {abierto && (
         <div role="listbox" style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#1e2330", border: "1px solid #2a2f3e", borderRadius: 8, zIndex: 50, maxHeight: 220, overflowY: "auto", boxShadow: "0 8px 24px rgba(0,0,0,.5)" }}>
           {filtered.map((o, i) => (
-            <div key={o} role="option" aria-selected={i === activo} onMouseDown={() => elegir(o)} onMouseEnter={() => setActivo(i)}
+            <div key={o} role="option" aria-selected={i === activo} onMouseDown={() => elegir(o)} onMouseMove={e => { if (e.movementX || e.movementY) setActivo(i) }}
               style={{ padding: "9px 12px", cursor: "pointer", fontSize: 13, color: "#e8ecf4", borderBottom: "1px solid #2a2f3e", background: i === activo ? "#2a2f3e" : "none", boxShadow: i === activo ? "inset 3px 0 #00e5b4" : "none" }}>{o}</div>
           ))}
         </div>

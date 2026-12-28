@@ -1,9 +1,19 @@
 import { consultarRepuesto, esCompatible } from "./repuestos.js"
 import { reglaTipo } from "./areas.js"
-import { diaDe, today } from "../utils/formatters.js"
+import { diaDe, fmtDate, today } from "../utils/formatters.js"
 
 export const SIN_MODELO = "Modelo a confirmar"
-const abierta = c => c.estado !== "Recibido"
+export const compraAbierta = c => !["Recibido", "Cancelada"].includes(c.estado)
+const abierta = compraAbierta
+export const ESTADO_COMPRA = {
+  Pendiente: { icono: "🛒", texto: "Falta comprar", color: "#ffb347" }, Pedido: { icono: "🚚", texto: "En camino", color: "#7fb0ff" }, "No se consigue": { icono: "🚫", texto: "Sin conseguir", color: "#ff8fa3" },
+  Recibido: { icono: "✓", texto: "Recibido", color: "#35d07f" }, Cancelada: { icono: "✕", texto: "Cancelada", color: "#a3a9bf" },
+}
+export function llegadaDe(c, hoy = today()) {
+  if (c.estado !== "Pedido") return { texto: "—" }
+  if (!c.llega_el) return { texto: "Sin fecha", color: "#ffb347" }
+  return c.llega_el < hoy ? { texto: `Atrasado: ${fmtDate(c.llega_el)}`, color: "#ff8fa3" } : c.llega_el === hoy ? { texto: "Llega hoy", color: "#35d07f" } : { texto: fmtDate(c.llega_el) }
+}
 export const compraDe = (t, compras) => compras.find(c => c.turno_id === t.id)
 export const repuestoTurno = (t, stock, reps) => t.modelo === SIN_MODELO ? { estado: "faltan_datos" } : consultarRepuesto({ tipo: t.tipo, marca: t.marca, modelo: t.modelo, turno_id: t.id }, stock, reps)
 

@@ -1,6 +1,7 @@
 import { supabase } from "../supabase.js"
 export const opcionesGuardia = () => supabase.rpc("opciones_guardia")
 export const pedirGuardia = p => supabase.rpc("pedir_guardia", { p })
+export const completarGuardia = p => supabase.rpc("completar_guardia", { p })
 export const verGuardia = codigo => supabase.rpc("ver_guardia", { p_codigo: codigo })
 export async function mandarPagoGuardia(codigo, blob) {
   const ruta = `${codigo}/${crypto.randomUUID()}.${blob.type === "application/pdf" ? "pdf" : "jpg"}`

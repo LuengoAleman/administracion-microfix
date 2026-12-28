@@ -1,3 +1,4 @@
+import { compraAbierta } from "../logic/compras.js"
 import { areaDe, enTrabajo } from "../logic/areas.js"
 import { buscarCliente } from "../logic/clientes.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
@@ -61,7 +62,7 @@ export function useGuardarOrden({ reps, setReps, clients, setClients, stock, com
       if (error) return error
       setCompras(cs => cs.filter(c => c.id !== previa.id))
     }
-    if (repuesto.estado === "ultima" && !compras.some(c => c.stock_id === repuesto.item.id && c.estado !== "Recibido")) {
+    if (repuesto.estado === "ultima" && !compras.some(c => c.stock_id === repuesto.item.id && compraAbierta(c))) {
       const { data, error } = await saveCompra({ user_id: uid, stock_id: repuesto.item.id, descripcion: `Reponer: ${repuesto.item.nombre}`, categoria: repuesto.categoria, modelo: repuesto.modelo })
       if (error) return error
       setCompras(cs => [...cs, data])

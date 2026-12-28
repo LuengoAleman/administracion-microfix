@@ -1,3 +1,4 @@
+import { compraAbierta } from "../logic/compras.js"
 import { useEffect, useState } from "react"
 import { usa } from "../logic/versiones.js"
 import { SelectorTipo } from "../components/equipo/OtroTipo.jsx"
@@ -129,7 +130,7 @@ export function MisTareas(props) {
       {puede(perfil, "general") && <select aria-label="Técnico" value={quien} onChange={e => { setQuien(e.target.value); setAbierta(null) }} style={{ ...inputStyle, width: 200 }}>{ops.map(o => <option key={o.id} value={o.id}>{o.nombre}</option>)}</select>}
     </div>
     {!quien && <Empty icon="🔗" text="Tu usuario no está vinculado a un operario. Pedíselo al gerente." />}
-    {actual && <Ficha key={actual.id + actual.estado} {...props} r={actual} compra={compras.find(c => c.reparacion_id === actual.id && c.estado !== "Recibido")} onCerrar={() => setAbierta(null)} />}
+    {actual && <Ficha key={actual.id + actual.estado} {...props} r={actual} compra={compras.find(c => c.reparacion_id === actual.id && compraAbierta(c))} onCerrar={() => setAbierta(null)} />}
     {!actual && quien && <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.operario_id === quien)} reps={reps} reload={reload} toast={toast} />}
     {quien && !tareas.length && <Empty icon="🎉" text="No hay tareas pendientes" />}
     {misTurnos.length > 0 && <section style={{ marginBottom: 20 }}><h2 style={{ fontSize: 14, margin: "0 0 8px" }}>📅 Turnos que vienen ({misTurnos.length})</h2>
