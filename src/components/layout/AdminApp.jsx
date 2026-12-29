@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Logo } from "../common/Logo.jsx"
+import { BarraAbajo, BarraArriba, PanelMenu } from "./Menu.jsx"
+import { useCelular } from "../../hooks/useCelular.js"
+import { tituloDe } from "../../logic/menu.js"
 import { Pepe } from "../ayuda/Pepe.jsx"
 import { Asistencia } from "../../pages/Asistencia.jsx"
 import { Envios } from "../../pages/Envios.jsx"
@@ -70,13 +73,13 @@ export function AdminApp({ session }) {
   const [negocio, setNegocio] = useState(null)
   useEffect(() => { leerNegocio().then(({ data, error }) => { if (data) setNegocio(data); else if (!error) aplicarTema(null, "panel") }) }, [])
   useEffect(() => { if (negocio) aplicarTema(negocio.tema, "panel") }, [negocio?.tema])
-  const [verTodo, setVerTodo] = useState(false)
+  const celular = useCelular(), [menu, setMenu] = useState(false)
   const lados = ladosDe(perfil)
   const analizar = guia && !despues && lados.length > 0 && lados.every(l => !guia[l])
-  // En nivel inicial el menú muestra solo las pantallas de sus tareas; el resto queda a un toque
+  // En nivel inicial la barra muestra solo las pantallas de sus tareas; el resto está en el botón Menú
   const simple = !!guia && lados.length > 0 && lados.every(l => nivelDe(guia, l) === 1) && perfil.rol !== "gerente"
   const basicas = ["guia", "ayuda", "cuenta", ...(perfil.rol === "mensajero" ? ["envios"] : []), tab, ...tareasDe(perfil).map(t => t.tab)]
-  const pestanas = TABS.filter(t => puedeVer(t.id, perfil)), visibles = simple && !verTodo ? pestanas.filter(t => basicas.includes(t.id)) : pestanas
+  const pestanas = TABS.filter(t => puedeVer(t.id, perfil)), visibles = simple ? pestanas.filter(t => basicas.includes(t.id)) : pestanas
   // Quien hace un viaje sin tener el permiso (técnico de guardia) lo ve en Mis tareas
   const [foco, setFoco] = useState({ n: 0 })
   // Pepe puede abrir una parte de la pantalla (por ejemplo, Proveedores dentro de Compras)
@@ -107,6 +110,18 @@ export function AdminApp({ session }) {
   useEffect(() => { const l = [["manifest", "/panel.webmanifest"], ["apple-touch-icon", "/icono-192.png"]].map(([rel, href]) => { const x = document.createElement("link"); x.rel = rel; x.href = href; if (rel === "manifest") x.crossOrigin = "use-credentials"; document.head.append(x); return x }); return () => l.forEach(x => x.remove()) }, [])
   const comprasAbiertas = !usa(perfil, "repuestos") ? 0 : data.compras.filter(compraAbierta).length
 
+  // Números de pendientes al lado de cada pantalla
+  const avisosMenu = {}
+  const contar = (id, cantidad, color, texto, que, n = cantidad) => { if (cantidad > 0) (avisosMenu[id] ||= []).push({ cantidad, color, texto, que, n }) }
+  contar("ayuda", porRevisar, C.warn, C.bg, "Para revisar")
+  contar("envios", viajes, C.warn, C.bg, "Viajes pendientes")
+  contar("guardia", guardias, "var(--c-accent2,#ff6b35)", "#1d0a02", "Guardias abiertas")
+  contar("agenda", porConfirmar, C.danger, "#fff", "Por confirmar")
+  contar(puede(perfil, "compras") ? "compras" : "tareas", repuestosAbiertos, C.warn, C.bg, "Repuestos sin aclarar", `🔁${repuestosAbiertos}`)
+  contar("compras", comprasAbiertas, C.text, C.bg, "Compras abiertas")
+  const salir = async () => { await soltarPush(); signOut() }
+  const barra = { tabs: visibles, tab, inicio: inicioDe(perfil), avisos: avisosMenu, abierto: menu, abrir: () => setMenu(!menu), ir: t => { setMenu(false); setTab(t) } }
+
   if (loading || guia === undefined) return <div style={{ minHeight: "100vh", background: C.bg, display: "flex", alignItems: "center", justifyContent: "center", color: C.muted, fontSize: 14 }}>Cargando datos...</div>
 
   return <div style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "system-ui,'Segoe UI',sans-serif", fontSize: 14 }}>
@@ -114,14 +129,11 @@ export function AdminApp({ session }) {
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
         <Logo empresa={negocio} alto={34} />{guia?.taller && !guia.principal && <b style={{ fontSize: 13 }}>{guia.taller}</b>}
       </div>
-      <nav style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, scrollbarWidth: "none" }}>
-        {visibles.map(t => <button key={t.id} onClick={() => setTab(t.id)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12, ...(tab === t.id ? { background: C.surface2, color: C.accent, borderColor: C.accent } : {}) }}><span style={{ marginRight: 4 }}>{t.icon}</span>{t.label}{t.id === "ayuda" && porRevisar > 0 && <b title="Para revisar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{porRevisar}</b>}{t.id === "envios" && viajes > 0 && <b style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{viajes}</b>}{t.id === "guardia" && guardias > 0 && <b style={{ marginLeft: 6, background: "var(--c-accent2,#ff6b35)", color: "#1d0a02", borderRadius: 20, padding: "1px 7px" }}>{guardias}</b>}{t.id === "agenda" && porConfirmar > 0 && <b style={{ marginLeft: 6, background: C.danger, color: "#fff", borderRadius: 20, padding: "1px 7px" }}>{porConfirmar}</b>}{t.id === (puede(perfil, "compras") ? "compras" : "tareas") && repuestosAbiertos > 0 && <b title="Repuestos sin aclarar" style={{ marginLeft: 6, background: C.warn, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>🔁{repuestosAbiertos}</b>}{t.id === "compras" && comprasAbiertas > 0 && <b style={{ marginLeft: 6, background: C.text, color: C.bg, borderRadius: 20, padding: "1px 7px" }}>{comprasAbiertas}</b>}</button>)}
-        {simple && pestanas.some(t => !basicas.includes(t.id)) && <button onClick={() => setVerTodo(!verTodo)} style={{ ...ghostButtonStyle, whiteSpace: "nowrap", padding: "6px 12px", fontSize: 12 }}>{verTodo ? "Ver menos" : "Ver todo"}</button>}
-      </nav>
+      {celular ? <b style={{ flex: 1, minWidth: 0, fontSize: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tituloDe(tab)}</b> : <BarraArriba {...barra} />}
       <Campana a={avisos} ir={setTab} toast={toast} />
-      <button onClick={async () => { await soltarPush(); signOut() }} style={{ ...dangerButtonStyle, fontSize: 11, padding: "5px 10px" }}>Salir</button>
+      {!celular && <button onClick={salir} style={{ ...dangerButtonStyle, fontSize: 12, padding: "7px 12px", flexShrink: 0 }}>Salir</button>}
     </header>
-    <Catalogos.Provider value={catalogos}><main onKeyDown={alTeclear} style={{ padding: "20px 20px 100px", maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
+    <Catalogos.Provider value={catalogos}><main onKeyDown={alTeclear} style={{ padding: celular ? "14px 12px 150px" : "20px 20px 100px", maxWidth: tab === "dashboard" ? 1800 : 1300, margin: "0 auto" }}>
       {volver && <button onClick={volver} style={{ ...ghostButtonStyle, color: C.text, marginBottom: 14, padding: "9px 16px" }}>← Volver</button>}
       {hayNueva && <div role="status" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", border: `2px solid ${C.warn}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}><span style={{ flex: 1, minWidth: 220 }}><b>🔄 Hay una versión nueva del sistema.</b> Terminá lo que estás cargando y actualizá.</span><button style={primaryButtonStyle} onClick={() => (!pendiente() || confirm("Hay algo sin guardar. ¿Actualizar igual?")) && window.location.reload()}>Actualizar ahora</button></div>}
       {errorCarga && <div role="alert" style={{ background: "rgba(255,77,109,.12)", border: `1px solid ${C.danger}`, borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>⚠️ {errorCarga}</div>}
@@ -154,6 +166,8 @@ export function AdminApp({ session }) {
       </>}
     </main></Catalogos.Provider>
     {!analizar && <Pepe {...{ consultas: data.consultas, perfil, reload: data.reload }} ir={setTab} abrirAyuda={abrirAyuda} />}
+    {celular && <BarraAbajo {...barra} />}
+    {menu && <PanelMenu {...barra} tabs={pestanas} celular={celular} cerrar={() => setMenu(false)} salir={salir} />}
     <ToastContainer toasts={toasts} cerrar={cerrar} />
   </div>
 }

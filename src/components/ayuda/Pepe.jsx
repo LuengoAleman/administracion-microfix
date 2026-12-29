@@ -4,12 +4,15 @@ import { puestoDe } from "../../logic/situaciones.js"
 import { preguntarAsistente } from "../../services/trabajoService.js"
 import { C, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
 import { Ficha } from "./Ficha.jsx"
+import { ALTO_BARRA, esCelular } from "../../hooks/useCelular.js"
 const CLAVE = "taller-pepe", LADO = 62, CHICO = 30, MARGEN = 10
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {} } catch { return {} } }
 const anotar = v => { try { localStorage.setItem(CLAVE, JSON.stringify(v)) } catch { /* vale hasta cerrar */ } }
+// En el teléfono no tapa la barra de abajo
+const pie = () => esCelular() ? ALTO_BARRA : 0
 // El lugar se guarda en proporción, así sirve igual en el celular y en la compu
-const enPantalla = (p, l) => ({ left: Math.round(MARGEN + p.x * Math.max(0, window.innerWidth - l - MARGEN * 2)), top: Math.round(60 + p.y * Math.max(0, window.innerHeight - l - 60 - MARGEN)) })
-const proporcion = (left, top, l) => { const e = (v, t) => Math.min(1, Math.max(0, t > 0 ? v / t : 0)); return { x: e(left - MARGEN, window.innerWidth - l - MARGEN * 2), y: e(top - 60, window.innerHeight - l - 60 - MARGEN) } }
+const enPantalla = (p, l) => ({ left: Math.round(MARGEN + p.x * Math.max(0, window.innerWidth - l - MARGEN * 2)), top: Math.round(60 + p.y * Math.max(0, window.innerHeight - l - 60 - MARGEN - pie())) })
+const proporcion = (left, top, l) => { const e = (v, t) => Math.min(1, Math.max(0, t > 0 ? v / t : 0)); return { x: e(left - MARGEN, window.innerWidth - l - MARGEN * 2), y: e(top - 60, window.innerHeight - l - 60 - MARGEN - pie()) } }
 
 // Personaje flotante: se arrastra a donde no moleste, se achica y abre la ayuda
 export function Pepe({ consultas, perfil, ir, abrirAyuda, reload }) {
