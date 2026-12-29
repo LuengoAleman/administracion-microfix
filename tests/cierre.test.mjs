@@ -15,3 +15,11 @@ test("repuesto sin aclarar llama la atención a los 2 días", () => {
   assert.equal(demorado({ estado: "A devolver", created_at: h(3) }), true)
   assert.equal(demorado({ estado: "Usado", created_at: h(9) }), false)
 })
+
+test("el monto escrito a mano se entiende con o sin puntos", async () => {
+  const { leerMonto, conMonto, sinPrecio } = await import("../src/logic/cierre.js")
+  assert.deepEqual(["45000", "45.000", "$ 45.000,50", "0", "", "hola", null].map(leerMonto), [45000, 45000, 45000, 0, null, null, null])
+  assert.deepEqual(conMonto({ recargo: 5000, costo_pieza: 15000 }, 60000), { precio_mo: 45000, precio_total: 65000 })
+  assert.ok(sinPrecio({ precio_total: 0 }) && sinPrecio({}))
+  for (const r of [{ precio_total: 1 }, { sin_reparacion: true }, { irreparable: true }, { presupuesto_estado: "Rechazado" }]) assert.ok(!sinPrecio(r))
+})

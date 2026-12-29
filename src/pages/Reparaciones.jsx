@@ -13,7 +13,8 @@ import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
 import { Cobrar } from "../components/caja/Cobrar.jsx"
 import { puede } from "../logic/acceso.js"
-import { saldoDe } from "../logic/cierre.js"
+import { saldoDe, sinPrecio } from "../logic/cierre.js"
+import { PonerPrecio } from "../components/orden/PonerPrecio.jsx"
 import { Fotos } from "../components/equipo/Fotos.jsx"
 import { OrdenServicio } from "../components/orden/OrdenServicio.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
@@ -159,7 +160,7 @@ export function Reparaciones(props){
                   {r.descripcion&&<div style={{fontSize:12,color:C.muted,marginTop:4,fontStyle:"italic"}}>"{r.descripcion.slice(0,80)}{r.descripcion.length>80?"...":""}"</div>}
                 </div>
                 <div style={{textAlign:"right",flexShrink:0}}>
-                  <div style={{fontSize:22,fontWeight:800,color:C.accent}}>{fmtMoney(r.precio_total)}</div>
+                  {sinPrecio(r)&&estaActiva(r)&&puede(perfil,"recepcion")?<PonerPrecio r={r} guardarCambios={guardarCambios}/>:<div style={{fontSize:22,fontWeight:800,color:C.accent}}>{fmtMoney(r.precio_total)}</div>}
                   <div style={{fontSize:11,color:C.muted}}>Rep: {fmtMoney(r.costo_pieza)} · MO: {fmtMoney(r.precio_mo)}</div>
                   <div style={{fontSize:11,color:C.muted,marginTop:2}}>{fmtDate(r.fecha)}{pagos[r.id]>0&&(saldoDe(r,pagos)>0?` · saldo ${fmtMoney(saldoDe(r,pagos))}`:" · pagado ✓")}</div>
                 </div>

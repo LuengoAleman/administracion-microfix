@@ -5,6 +5,12 @@ export const DIAS_REPUESTO = 2
 export const sinCerrar = entregas => entregas.filter(e => e.estado === "Entregado" || e.estado === "A devolver")
 export const demorado = (e, ahora) => (e.estado === "Entregado" || e.estado === "A devolver") && diasDesde(e.created_at, ahora) >= DIAS_REPUESTO
 export const saldoDe = (r, pagos) => Math.max(0, (Number(r.precio_total) || 0) - (pagos[r.id] || 0))
+// «45.000», «$ 45000» o «45.000,50» son plata en pesos enteros. Vacío o sin números: null
+export function leerMonto(texto) { const d = String(texto ?? "").split(",")[0].replace(/\D/g, "").slice(0, 9); return d ? Number(d) : null }
+// El monto es lo que paga el cliente por la reparación, con el repuesto incluido; el recargo por urgencia va aparte
+export const conMonto = (r, monto) => ({ precio_mo: Math.max(0, monto - (Number(r.costo_pieza) || 0)), precio_total: monto + (Number(r.recargo) || 0) })
+// Orden que debería tener precio y no lo tiene
+export const sinPrecio = r => !(Number(r.precio_total) > 0) && !r.sin_reparacion && !r.irreparable && r.presupuesto_estado !== "Rechazado"
 export const conDeuda = (reps, pagos) => reps.filter(r => r.estado === "Entregado" && pagos[r.id] > 0 && saldoDe(r, pagos) > 0)
 export function totalesCaja(movs) {
   const porMedio = {}

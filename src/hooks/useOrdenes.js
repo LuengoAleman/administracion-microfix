@@ -1,7 +1,7 @@
 import { AREA } from "../config/areas.js"
 import { estadoTexto } from "../config/catalogs.js"
 import { areaAlCambiarEstado, intervieneEn } from "../logic/areas.js"
-import { saldoDe } from "../logic/cierre.js"
+import { conMonto, leerMonto, saldoDe, sinPrecio } from "../logic/cierre.js"
 import { registrarCaja } from "../services/cajaService.js"
 import { updateReparacion } from "../services/reparacionesService.js"
 import { textoError } from "../utils/errores.js"
@@ -20,14 +20,26 @@ export function useOrdenes({ reps, setReps, ops, reload, toast, asigna, perfil, 
   // El técnico no cambia solo: ni por el estado ni por el área. Lo elige una persona
   const cambiarArea = (r, area) => guardar(r, { area }, `${r.nro_orden} pasó a ${AREA[area].label}`)
   const cambiarTecnico = (r, id) => guardar(r, { operario_id: id || null }, id ? `${r.nro_orden}: ahora la tiene ${ops.find(o => o.id === id)?.nombre}` : `${r.nro_orden} quedó sin técnico`)
-  function cambiarEstado(r, estado, cobrado) {
+  // Nada sale del local en $0 sin que alguien lo decida
+  async function pedirPrecio(r) {
+    const texto = prompt(`${r.nro_orden} no tiene precio cargado.\n\n¿Cuánto vale la reparación? Si va sin cargo, escribí 0.`, "")
+    if (texto === null) return null
+    const monto = leerMonto(texto)
+    if (monto === null) { toast("No se entregó: escribí el monto, o 0 si va sin cargo", "err"); return null }
+    if (monto > 0) return guardar(r, conMonto(r, monto), `${r.nro_orden}: precio ${fmtMoney(monto)}`)
+    const motivo = prompt("¿Por qué va sin cargo?", "Garantía")?.trim()
+    if (!motivo) { toast("No se entregó: falta el motivo del sin cargo", "err"); return null }
+    return guardar(r, { notas: [r.notas, `Entregado sin cargo: ${motivo.slice(0, 200)}.`].filter(Boolean).join("\n") }, `${r.nro_orden}: sin cargo`)
+  }
+  async function cambiarEstado(r, estado, cobrado) {
+    if (estado === "Entregado" && !cobrado && sinPrecio(r)) { r = await pedirPrecio(r); if (!r) return null }
     const saldo = saldoDe(r, pagos), ajena = intervieneEn(r, estado, perfil)
     let motivo
     if (ajena) {
       motivo = prompt(`Esta orden la tiene ${ops.find(o => o.id === r.operario_id)?.nombre || "otro técnico"}. Queda registrado que la cerraste vos.\n\n¿Por qué la cerrás?`, "El técnico no está")?.trim()
       if (motivo === undefined) return null
     }
-    if (estado === "Entregado" && !cobrado && saldo > 0 && !confirm(`Falta cobrar ${fmtMoney(saldo)}. ¿Entregar igual?`)) return null
+    if (estado === "Entregado" && !cobrado && saldo > 0 && !confirm(`Falta cobrar ${fmtMoney(saldo)}. ¿Entregar igual?\n\nSi lo cobrás ahora, tocá Cancelar y usá «Cobrar».`)) return null
     return guardar(r, { estado, area: areaAlCambiarEstado(r, estado), ...(ajena ? { asistencia_motivo: motivo.slice(0, 200) } : {}) }, `${r.nro_orden}: ${estadoTexto(estado)}`)
   }
   // Si el equipo espera en el mostrador, avisarle lo pasa a "Cliente notificado"
