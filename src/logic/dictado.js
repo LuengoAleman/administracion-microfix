@@ -11,6 +11,14 @@ export const juntarFrases = (antes, ahora) => {
   if (!a || !b) return a || b
   return `${a}${/[.,;:!?…]$/.test(a) ? "" : "."} ${/[,;:]$/.test(a) ? b : b[0].toUpperCase() + b.slice(1)}`
 }
+// Comas que en castellano van casi siempre. Es gratis y anda sin internet
+const INICIO = /(^|[.!?]\s+)(en este caso|por ahora|además|por último|por lo tanto|una vez (?:finalizado|terminado|reparado|cambiado|listo))\s+(?=[\p{L}\d])/giu
+const MEDIO = /\s*,?\s+(mejor dicho|es decir|o sea|por ejemplo)\s*,?\s+(?=[\p{L}\d])/giu
+const ANTES = /(?<=[\p{L}\d])\s+(pero|aunque|así que)\s+/giu
+export const comasComunes = t => String(t || "").replace(INICIO, "$1$2, ").replace(MEDIO, ", $1, ").replace(ANTES, ", $1 ")
+// La puntuación puede cambiar; las palabras, los números y las unidades, no
+const palabras = t => (String(t || "").toLowerCase().replace(/(\d)[.,](?=\d)/g, "$1_").match(/[\p{L}\d_%°/+-]+/gu) || []).join(" ")
+export const mismasPalabras = (a, b) => palabras(a) === palabras(b)
 export const juntar = (...partes) => partes.map(p => String(p || "").trim()).filter(Boolean).join(" ")
 // La base guarda hasta 500 letras por novedad: una más larga se guarda en partes, sin cortar palabras
 export function enPartes(texto, max = 500) {
