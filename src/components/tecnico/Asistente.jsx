@@ -1,11 +1,11 @@
 import { useState } from "react"
-import { guiaDe } from "../../logic/guiaTecnica.js"
+import { guiaDe, tipoGuia } from "../../logic/guiaTecnica.js"
 import { Microfono } from "./Dictado.jsx"
 import { preguntarAsistente } from "../../services/trabajoService.js"
 import { C, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
 // Primero la guía escrita, que está siempre. Después, el asistente para lo que no está en la guía
 export function Asistente({ r, onTrabado }) {
-  const g = guiaDe(r.tipo)
+  const g = guiaDe(tipoGuia(r))
   const [traba, setTraba] = useState(null), [texto, setTexto] = useState(""), [charla, setCharla] = useState([]), [estado, setEstado] = useState(""), [sinClave, setSinClave] = useState(false)
   async function preguntar(e) {
     e.preventDefault(); const p = texto.trim(); if (p.length < 3) return

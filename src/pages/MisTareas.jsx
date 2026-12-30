@@ -7,7 +7,7 @@ import { textoNovedades } from "../logic/dictado.js"
 import { Avance } from "../components/tecnico/Avance.jsx"
 import { DatoUrgente, ROJO, Urgente } from "../components/urgente/Urgente.jsx"
 import { ordenUrgente } from "../logic/urgencia.js"
-import { progreso } from "../logic/guiaTecnica.js"
+import { progreso, tipoGuia } from "../logic/guiaTecnica.js"
 import { duracion, enCurso, estimadoDe, faltaInforme, miDia, minutosDe, trabajaEn } from "../logic/trabajo.js"
 import { momentosDe } from "../services/fotosService.js"
 import { pedirPrioridad } from "../services/trabajoService.js"
@@ -30,7 +30,7 @@ import { falta } from "../logic/presencia.js"
 import { puede } from "../logic/acceso.js"
 import { sinReparar, textoPrueba } from "../logic/recepcion.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
-import { paso, tareasDe } from "../logic/taller.js"
+import { buscarTareas, paso, tareasDe } from "../logic/taller.js"
 import { badgeStyle, C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
 import { textoError } from "../utils/errores.js"
 import { saveCompra } from "../services/comprasService.js"
@@ -104,7 +104,7 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
     <AccesoOrden key={`a${r.id}`} r={r} puedeVer={perfil.operario_id === r.operario_id || puede(perfil, "administrar")} toast={toast} />
     {(textoPrueba(r.recepcion) || r.recepcion?.nota) && <div style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14, marginTop: 10, lineHeight: 1.5 }}>{textoPrueba(r.recepcion) && <div>🔌 <b>Recepción probó:</b> {textoPrueba(r.recepcion)}</div>}{r.recepcion?.nota && <div>👀 <b>Recepción vio:</b> {r.recepcion.nota}</div>}</div>}
     {sinReparar(r.estado_equipo, r.tipo).length > 0 && r.recepcion && <p style={{ fontSize: 14, color: C.warn }}>No pidió reparar: {sinReparar(r.estado_equipo, r.tipo).join(", ").toLowerCase()}.</p>}
-    {(diag || rep) && <Avance {...{ r, trabajos, avances, tiempos, trabajo }} mio={trabajaEn(r, perfil)} yo={perfil.operario_id} />}
+    {(diag || rep) && <Avance {...{ r, trabajos, avances, tiempos, trabajo }} mio={trabajaEn(r, perfil)} yo={perfil.operario_id} cambiarTrabajo={(tipo, a) => { const c = { tipo, area: a || areaPorTipo(tipo) }; poner(c); return guardar(c, `Ahora es: ${tipo}`) }} />}
     <div style={{ margin: "14px 0" }}><Fotos rep={r} momento={diag ? "diagnostico" : rep ? "final" : null} toast={toast} /></div>
 
     <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.reparacion_id === r.id)} reps={reps} reload={reload} toast={toast} titulo="📦 Repuesto de esta orden: ¿lo usaste?" />
@@ -145,7 +145,10 @@ export function MisTareas(props) {
   const [quien, setQuien] = useState(veTodo ? "todos" : perfil.operario_id || "")
   const todos = quien === "todos", nombreDe = id => ops.find(o => o.id === id)?.nombre || "Sin técnico"
   const [abierta, setAbierta] = useState(null)
+  const [busca, setBusca] = useState(""), buscando = !!busca.trim()
   const tareas = tareasDe(reps, quien, compras)
+  // Al buscar se mira en todo lo que la persona puede ver, sin importar de quién es
+  const lista = buscando ? buscarTareas(tareasDe(reps, "todos", compras), busca) : tareas
   const misTurnos = turnos.filter(t => t.estado === "Confirmado" && (todos || t.operario_id === quien) && new Date(t.inicio) > Date.now() - 3600000)
   async function necesito() {
     const descripcion = prompt("¿Qué necesitás? Ej: flux, pantalla A32, estaño")?.trim()
@@ -165,7 +168,7 @@ export function MisTareas(props) {
       if (!await cambiarEstado(t.r, "Diagnosticando")) return
       await props.trabajo.empezar(t.r, estimadoDe(t.r.tipo, props.tiempos))
     }
-    setAbierta(t.r.id)
+    setBusca(""); setAbierta(t.r.id)
   }
   const grupos = [["hacer", "🔥 Para hacer ahora"], ["espera", "⏳ En espera"], ["listo", "✅ Terminadas, para entregar"]]
   return <div style={{ maxWidth: 900, margin: "0 auto" }}>
@@ -175,19 +178,21 @@ export function MisTareas(props) {
       {usa(perfil, "repuestos") && <button style={{ ...ghostButtonStyle, color: C.text }} onClick={necesito}>🙋 Necesito un repuesto</button>}
       {puede(perfil, "general") && <select aria-label="Técnico" value={quien} onChange={e => { setQuien(e.target.value); setAbierta(null) }} style={{ ...inputStyle, width: 200 }}><option value="todos">Todo el taller</option>{ops.map(o => <option key={o.id} value={o.id}>{o.id === perfil.operario_id ? "Solo lo mío" : o.nombre}</option>)}</select>}
     </div>
-    {!todos && puede(perfil, "recepcion") && <p style={{ margin: "-8px 0 14px", color: C.sub }}>Acá están solo los equipos asignados a {perfil.operario_id === quien ? "vos" : ops.find(o => o.id === quien)?.nombre || "esa persona"}. Los de todo el taller están en Reparaciones.</p>}
-    {quien && !todos && <section aria-label="Mi día" style={{ ...cardStyle, padding: 14, marginBottom: 16, display: "flex", gap: 22, flexWrap: "wrap" }}>{[["Trabajado hoy", duracion(dia.minutos)], ["Equipos", dia.equipos], ["Terminados", dia.terminados], ["Pedidos de ayuda", dia.trabas]].map(([t, v]) => <div key={t}><div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)" }}>{t}</div><b style={{ fontSize: 19 }}>{v}</b></div>)}</section>}
-    {!actual && <Envios {...props} soloMios />}
+    <div style={{ display: "flex", gap: 8, marginBottom: 14 }}><input type="search" aria-label="Buscar en las tareas" value={busca} onChange={e => setBusca(e.target.value)} placeholder="🔍 Buscar: S21, cliente, orden o falla" autoComplete="off" style={{ ...inputStyle, fontSize: 16, padding: 13 }} />{buscando && <button type="button" style={ghostButtonStyle} onClick={() => setBusca("")}>Borrar</button>}</div>
+    {buscando && <p role="status" style={{ margin: "0 0 12px", color: C.sub }}>{lista.length ? `${lista.length} en el taller` : "No hay ningún equipo en el taller con eso."}{!lista.length && puede(perfil, "recepcion") && " Los entregados están en Reparaciones."}</p>}
+    {!todos && !buscando && puede(perfil, "recepcion") && <p style={{ margin: "-8px 0 14px", color: C.sub }}>Acá están solo los equipos asignados a {perfil.operario_id === quien ? "vos" : ops.find(o => o.id === quien)?.nombre || "esa persona"}. Los de todo el taller están en Reparaciones.</p>}
+    {quien && !todos && !buscando && <section aria-label="Mi día" style={{ ...cardStyle, padding: 14, marginBottom: 16, display: "flex", gap: 22, flexWrap: "wrap" }}>{[["Trabajado hoy", duracion(dia.minutos)], ["Equipos", dia.equipos], ["Terminados", dia.terminados], ["Pedidos de ayuda", dia.trabas]].map(([t, v]) => <div key={t}><div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)" }}>{t}</div><b style={{ fontSize: 19 }}>{v}</b></div>)}</section>}
+    {!actual && !buscando && <Envios {...props} soloMios />}
     {!quien && <Empty icon="🔗" text="Tu usuario no está vinculado a un operario. Pedíselo al gerente." />}
-    {actual && <Ficha key={actual.id + actual.estado} {...props} r={actual} compra={compras.find(c => c.reparacion_id === actual.id && compraAbierta(c))} onCerrar={() => setAbierta(null)} />}
-    {!actual && quien && <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.operario_id === quien)} reps={reps} reload={reload} toast={toast} />}
-    {quien && !tareas.length && <Empty icon="🎉" text="No hay tareas pendientes" />}
-    {misTurnos.length > 0 && <section style={{ marginBottom: 20 }}><h2 style={{ fontSize: 14, margin: "0 0 8px" }}>📅 Turnos que vienen ({misTurnos.length})</h2>
+    {actual && !buscando && <Ficha key={actual.id + actual.estado} {...props} r={actual} compra={compras.find(c => c.reparacion_id === actual.id && compraAbierta(c))} onCerrar={() => setAbierta(null)} />}
+    {!actual && !buscando && quien && <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.operario_id === quien)} reps={reps} reload={reload} toast={toast} />}
+    {quien && !tareas.length && !buscando && <Empty icon="🎉" text="No hay tareas pendientes" />}
+    {misTurnos.length > 0 && !buscando && <section style={{ marginBottom: 20 }}><h2 style={{ fontSize: 14, margin: "0 0 8px" }}>📅 Turnos que vienen ({misTurnos.length})</h2>
       {misTurnos.map(t => <div key={t.id} style={{ ...cardStyle, padding: 12, marginBottom: 6 }}><b style={{ color: C.accent }}>{fmtTurno(t.inicio)}</b> · {t.minutos} min<div>{t.marca} {t.modelo} · {t.servicio}</div>{t.detalle && <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)" }}>{t.detalle}</div>}</div>)}</section>}
-    {grupos.map(([g, titulo]) => { const lista = tareas.filter(t => t.grupo === g); return lista.length > 0 && <section key={g} style={{ marginBottom: 20 }}>
-      <h2 style={{ fontSize: 14, margin: "0 0 8px" }}>{titulo} ({lista.length})</h2>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{lista.map(t => { const tarde = estaDemorada(t.r), d = diasEnArea(t.r); return <div key={t.r.id} style={{ ...cardStyle, padding: 14, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", borderLeft: `4px solid ${ordenUrgente(t.r) ? ROJO : AREA[areaDe(t.r)].color}`, ...(tarde ? { background: "rgba(255,77,109,.12)" } : {}) }}>
-        <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 800, fontSize: 15 }}>{t.r.marca} {t.r.modelo} <span style={badgeStyle(ESTADO_COLOR[t.r.estado])}>{estadoTexto(t.r.estado)}</span> {ordenUrgente(t.r) && <Urgente x={t.r} />}</div><div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)" }}>{todos && <b style={{ color: t.r.operario_id ? C.text : C.warn }}>👤 {nombreDe(t.r.operario_id)}{g !== "listo" && falta(ops.find(o => o.id === t.r.operario_id)) && <span style={{ color: C.warn }}> (hoy no está)</span>} · </b>}<b style={{ color: C.text }}>{t.r.cliente_nombre || "Sin nombre"}</b> · {t.r.nro_orden} · {t.r.tipo} · {d ? `${d} día${d > 1 ? "s" : ""}` : "hoy"}{tarde && " ⏰"}</div>{t.nota && <div style={{ fontSize: 12, fontWeight: 700, marginTop: 3 }}>{t.nota}</div>}{g === "hacer" && (() => { const p = progreso(t.r.tipo, avances, t.r.id), m = minutosDe(trabajos.filter(x => x.reparacion_id === t.r.id)); return (p.hechos > 0 || m > 0) && <div style={{ fontSize: 12, marginTop: 3, color: curso?.reparacion_id === t.r.id ? C.accent : "var(--c-sub,#a3a9bf)" }}>{curso?.reparacion_id === t.r.id ? "⏱ En marcha" : "⏸ En pausa"} · {duracion(m)} · paso {p.hechos} de {p.total}</div> })()}</div>
+    {grupos.map(([g, titulo]) => { const l = lista.filter(t => t.grupo === g); return l.length > 0 && <section key={g} style={{ marginBottom: 20 }}>
+      <h2 style={{ fontSize: 14, margin: "0 0 8px" }}>{titulo} ({l.length})</h2>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{l.map(t => { const tarde = estaDemorada(t.r), d = diasEnArea(t.r); return <div key={t.r.id} style={{ ...cardStyle, padding: 14, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", borderLeft: `4px solid ${ordenUrgente(t.r) ? ROJO : AREA[areaDe(t.r)].color}`, ...(tarde ? { background: "rgba(255,77,109,.12)" } : {}) }}>
+        <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 800, fontSize: 15 }}>{t.r.marca} {t.r.modelo} <span style={badgeStyle(ESTADO_COLOR[t.r.estado])}>{estadoTexto(t.r.estado)}</span> {ordenUrgente(t.r) && <Urgente x={t.r} />}</div><div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)" }}>{(todos || buscando) && <b style={{ color: t.r.operario_id ? C.text : C.warn }}>👤 {nombreDe(t.r.operario_id)}{g !== "listo" && falta(ops.find(o => o.id === t.r.operario_id)) && <span style={{ color: C.warn }}> (hoy no está)</span>} · </b>}<b style={{ color: C.text }}>{t.r.cliente_nombre || "Sin nombre"}</b> · {t.r.nro_orden} · {t.r.tipo} · {d ? `${d} día${d > 1 ? "s" : ""}` : "hoy"}{tarde && " ⏰"}</div>{t.nota && <div style={{ fontSize: 12, fontWeight: 700, marginTop: 3 }}>{t.nota}</div>}{g === "hacer" && (() => { const p = progreso(tipoGuia(t.r), avances, t.r.id), m = minutosDe(trabajos.filter(x => x.reparacion_id === t.r.id)); return (p.hechos > 0 || m > 0) && <div style={{ fontSize: 12, marginTop: 3, color: curso?.reparacion_id === t.r.id ? C.accent : "var(--c-sub,#a3a9bf)" }}>{curso?.reparacion_id === t.r.id ? "⏱ En marcha" : "⏸ En pausa"} · {duracion(m)} · paso {p.hechos} de {p.total}</div> })()}</div>
         {g === "hacer" && !t.r.urgente && perfil.operario_id === t.r.operario_id && !puede(perfil, "recepcion") && <button style={{ ...ghostButtonStyle, padding: "8px 11px" }} title="Pedir prioridad" aria-label={`Pedir prioridad para ${t.r.nro_orden}`} onClick={() => prioridad(t.r)}>🔥</button>}
         {g === "listo" && ["Listo", "Sin solución"].includes(t.r.estado) && estadosPara(t.r, perfil).includes("Listo para retirar") && <button style={primaryButtonStyle} onClick={() => cambiarEstado(t.r, "Listo para retirar")}>Listo para retirar</button>}
         {g === "listo" && puede(perfil, "recepcion") && t.r.cliente_tel && <button style={{ ...ghostButtonStyle, color: "#25d366", borderColor: "#25d366" }} onClick={() => props.avisarCliente(t.r)}>📲 Avisarle</button>}

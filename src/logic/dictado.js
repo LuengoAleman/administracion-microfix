@@ -1,9 +1,15 @@
 // Palabras del taller que el dictado suele escribir separadas o mal
-const TALLER = [[/pe eme i ce|pe eme y ce|p ?m ?i ?c|pemic|pe mic|pi mic/, "PMIC"], [/ve bus|v bus|be bus|vebus|vbus/, "VBUS"], [/efe pe ce|f ?p ?c/, "FPC"], [/be ge a|b ?g ?a/, "BGA"], [/de efe u|d ?f ?u/, "DFU"], [/i ce de carga|y ce de carga|i ?c de carga/, "IC de carga"], [/escrap/, "scrap"]]
+const TALLER = [[/pe eme i ce|pe eme y ce|p ?m ?i ?c|pemic|pe mic|pi mic/, "PMIC"], [/ve bus|v bus|be bus|vebus|vbus/, "VBUS"], [/efe pe ce|f ?p ?c/, "FPC"], [/be ge a|b ?g ?a/, "BGA"], [/de efe u|d ?f ?u/, "DFU"], [/i ce de carga|y ce de carga|i ?c de carga/, "IC de carga"], [/ic|y ce|i ce/, "IC"], [/escrap/, "scrap"], [/usb|u ese be/, "USB"], [/imei|i mei/, "IMEI"], [/aifon|ai fon|iphone/, "iPhone"]]
   .map(([r, a]) => [new RegExp(`(?<![\\p{L}\\d])(?:${r.source})(?![\\p{L}\\d])`, "giu"), a])
 export function corregirDictado(texto) {
   const t = TALLER.reduce((x, [r, a]) => x.replace(r, a), String(texto || "").replace(/\s+/g, " ").trim())
   return t && t[0].toUpperCase() + t.slice(1)
+}
+// Cada pausa al hablar cierra una frase: queda con punto y la siguiente arranca con mayúscula
+export const juntarFrases = (antes, ahora) => {
+  const a = String(antes || "").trim(), b = String(ahora || "").trim()
+  if (!a || !b) return a || b
+  return `${a}${/[.,;:!?…]$/.test(a) ? "" : "."} ${/[,;:]$/.test(a) ? b : b[0].toUpperCase() + b.slice(1)}`
 }
 export const juntar = (...partes) => partes.map(p => String(p || "").trim()).filter(Boolean).join(" ")
 // La base guarda hasta 500 letras por novedad: una más larga se guarda en partes, sin cortar palabras

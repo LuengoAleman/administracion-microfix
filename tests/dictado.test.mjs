@@ -1,12 +1,17 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
-import { corregirDictado, enPartes, juntar, textoNovedades } from "../src/logic/dictado.js"
+import { corregirDictado, enPartes, juntar, juntarFrases, textoNovedades } from "../src/logic/dictado.js"
 test("el dictado reconoce las palabras del taller sin romper otras", () => {
   assert.equal(corregirDictado("se le reemplazó el pe eme i ce por un donante"), "Se le reemplazó el PMIC por un donante")
   assert.equal(corregirDictado("corto en  ve bus y el i c de carga"), "Corto en VBUS y el IC de carga")
   assert.equal(corregirDictado("cambié el clip micrófono"), "Cambié el clip micrófono"); assert.equal(corregirDictado(""), "")
   assert.equal(juntar("hola ", "", " chau"), "hola chau")
+})
+test("cada pausa cierra una frase y las siglas quedan bien", () => {
+  assert.equal(juntarFrases("se cambió el PMIC", "medí consumo"), "se cambió el PMIC. Medí consumo"); assert.equal(juntarFrases("Listo.", "sigo"), "Listo. Sigo")
+  assert.equal(juntarFrases("primero,", "después"), "primero, después"); assert.equal(juntarFrases("", "hola"), "hola")
+  assert.equal(corregirDictado("cambié el ic del usb en el iphone"), "Cambié el IC del USB en el iPhone"); assert.equal(corregirDictado("cinc y cebolla"), "Cinc y cebolla")
 })
 test("una novedad larga se guarda entera, en partes", () => {
   const largo = "palabra ".repeat(200).trim(), p = enPartes(largo)

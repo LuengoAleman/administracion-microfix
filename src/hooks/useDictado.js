@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { corregirDictado, ERROR_MICROFONO, juntar, SIN_DICTADO } from "../logic/dictado.js"
+import { corregirDictado, ERROR_MICROFONO, juntar, juntarFrases, SIN_DICTADO } from "../logic/dictado.js"
 const Motor = () => window.SpeechRecognition || window.webkitSpeechRecognition
 const LIMITE = 10 * 60000
 let cortarOtro = null // un solo micrófono por vez
@@ -21,11 +21,11 @@ export function useDictado(onTexto) {
     m.cortar = cortarOtro = () => { m.activo = false; cerrar(m) }
     rec.lang = "es-AR"; rec.interimResults = true
     rec.continuous = !/Android/i.test(navigator.userAgent) // en Android repite palabras: se escucha de a frases
-    rec.onresult = e => { m.vacios = 0; m.tramo = juntar(...Array.from(e.results, r => r[0].transcript)); avisar.current(corregirDictado(juntar(m.fijo, m.tramo))) }
+    rec.onresult = e => { m.vacios = 0; m.tramo = Array.from(e.results).reduce((t, r, i, l) => i && l[i - 1].isFinal ? juntarFrases(t, r[0].transcript) : juntar(t, r[0].transcript), ""); avisar.current(corregirDictado(juntarFrases(m.fijo, m.tramo))) }
     rec.onerror = e => { if (e.error === "no-speech" || e.error === "aborted") return; m.activo = false; setError(ERROR_MICROFONO[e.error] || "Se cortó el dictado. Probá de nuevo.") }
     rec.onend = () => {
       if (x.current !== m) return
-      m.fijo = juntar(m.fijo, m.tramo); m.tramo = ""
+      m.fijo = juntarFrases(m.fijo, m.tramo); m.tramo = ""
       if (!m.activo) return cerrar(m)
       if (++m.vacios > 40) { m.activo = false; return cerrar(m) } // mucho tiempo sin que nadie hable
       setTimeout(() => { if (m.activo && m.rec) try { rec.start() } catch { cerrar(m) } }, 200)

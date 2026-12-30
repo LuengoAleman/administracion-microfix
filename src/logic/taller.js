@@ -33,6 +33,11 @@ export const tareasDe = (reps, operarioId, compras) => reps.filter(r => (operari
   .map(x => ({ ...x, ...paso(x.r, x.compra) }))
   .sort((a, b) => primeroUrgente(ordenUrgente, t => t.r)(a, b) || new Date(a.r.area_desde || a.r.created_at) - new Date(b.r.area_desde || b.r.created_at))
 
+// Cada palabra tiene que estar en algún dato de la orden: «s21» encuentra el s21fe y «perez a15» también sirve
+export function buscarTareas(tareas, texto) {
+  const p = limpiar(texto).split(/\s+/).filter(Boolean)
+  return !p.length ? tareas : tareas.filter(({ r }) => { const d = limpiar([r.nro_orden, r.marca, r.modelo, r.cliente_nombre, r.tipo, r.descripcion].join(" ")); return p.every(x => d.includes(x)) })
+}
 // Repuestos reservados que recepción tiene que darle al técnico
 export const paraEntregar = reps => reps.filter(r => r.stock_id && !r.stock_descontado && r.estado === "En reparación")
 
