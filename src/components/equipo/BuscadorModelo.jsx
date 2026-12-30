@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { aplanar, buscarModelos, semejantes } from "../../logic/modelos.js"
+import { aplanar, buscarModelos } from "../../logic/modelos.js"
 import { conMouse } from "../../logic/teclado.js"
 import { C, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
 import { useCatalogos } from "../common/Catalogos.jsx"
@@ -40,6 +40,7 @@ export function BuscadorModelo({ marca, modelo, onElegir, ...resto }) {
   const [texto, setTexto] = useState("")
   const [activo, setActivo] = useState(0)
   const [nuevo, setNuevo] = useState(null)
+  const [cambiando, setCambiando] = useState(false)
   const buscador = useRef(null)
   useEffect(() => { cargarModelos().then(setLista) }, [])
   const lista = useMemo(() => {
@@ -49,8 +50,7 @@ export function BuscadorModelo({ marca, modelo, onElegir, ...resto }) {
   }, [general, modelos])
   const marcas = useMemo(() => [...new Set(lista.map(m => m.marca))].sort((a, b) => a.localeCompare(b)), [lista])
   const res = useMemo(() => buscarModelos(lista, texto), [lista, texto])
-  const parecidos = useMemo(() => semejantes(lista, marca, modelo), [lista, marca, modelo])
-  const elegir = m => { onElegir(m); setTexto(""); setActivo(0); setNuevo(null) }
+  const elegir = m => { onElegir(m); setCambiando(false); setTexto(""); setActivo(0); setNuevo(null) }
   // Quien atiende lo agrega a la lista; en la página pública solo se usa lo escrito
   const libre = () => { if (agregarModelo) return setNuevo(separarMarca(texto, marcas, marca)); const [a, ...b] = texto.trim().split(/\s+/); elegir(b.length ? { marca: a, modelo: b.join(" ") } : { marca: marca || "", modelo: a }) }
   const tecla = e => {
@@ -59,11 +59,10 @@ export function BuscadorModelo({ marca, modelo, onElegir, ...resto }) {
     if (e.key === "Escape" && texto) { e.preventDefault(); setTexto("") }
     if (e.key === "Enter" && texto.trim()) { e.preventDefault(); res[activo] ? elegir(res[activo]) : libre() }
   }
+  // Ya elegido, queda solo el modelo. Tocándolo se vuelve a buscar
+  if (modelo && !cambiando) return <button type="button" title="Tocalo para elegir otro" onClick={() => setCambiando(true)} style={{ width: "100%", textAlign: "left", padding: "12px 14px", border: `1px solid ${C.accent}`, borderRadius: 8, fontWeight: 800, fontSize: 16, background: "none", color: C.text, cursor: "pointer", fontFamily: "inherit" }}>📱 {marca} {modelo}</button>
   return <div>
-    {modelo && <div style={{ marginBottom: 8, padding: "10px 14px", border: `1px solid ${C.accent}`, borderRadius: 8, fontWeight: 800, fontSize: 16 }}>📱 {marca} {modelo}</div>}
-    {parecidos.length > 0 && !texto && <div style={{ marginBottom: 10 }}><div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginBottom: 6 }}>¿Seguro que es ese? Estos se parecen:</div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{parecidos.map(m => <button key={m.modelo} type="button" onClick={() => elegir(m)} style={{ ...ghostButtonStyle, padding: "7px 11px", color: C.text }}>{m.modelo}</button>)}</div></div>}
-    <input ref={buscador} {...resto} aria-label="Buscar modelo" value={texto} onChange={e => { setTexto(e.target.value); setActivo(0); setNuevo(null) }} onKeyDown={tecla} placeholder={modelo ? "Cambiar modelo..." : "Escribí el modelo o el código: a54, moto g32, SM-A546E"} style={{ ...inputStyle, fontSize: 16, padding: 12 }} autoComplete="off" />
+    <input ref={buscador} autoFocus={cambiando} {...resto} aria-label="Buscar modelo" value={texto} onChange={e => { setTexto(e.target.value); setActivo(0); setNuevo(null) }} onKeyDown={tecla} placeholder="Escribí el modelo o el código: a54, moto g32, SM-A546E" style={{ ...inputStyle, fontSize: 16, padding: 12 }} autoComplete="off" />
     {general.length > 0 && !texto && !modelo && <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginTop: 5 }}>Buscá entre {lista.length.toLocaleString("es-AR")} modelos de {marcas.length} marcas. Con ↑ ↓ elegís y con Enter aceptás.</div>}
     {nuevo ? <ModeloNuevo key={nuevo.marca + nuevo.modelo} inicial={nuevo} marcas={marcas} onListo={m => { elegir(m); if (conMouse()) buscador.current?.focus() }} onCancelar={() => { setNuevo(null); if (conMouse()) buscador.current?.focus() }} />
       : texto.trim() && <div role="listbox" style={{ border: `1px solid ${C.border}`, borderRadius: 8, marginTop: 6, overflow: "hidden" }}>

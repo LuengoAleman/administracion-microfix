@@ -22,6 +22,7 @@ import { ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
 import { areaDe, areaPorTipo, diasEnArea, estaDemorada, estadosPara } from "../logic/areas.js"
 import { falta } from "../logic/presencia.js"
 import { puede } from "../logic/acceso.js"
+import { sinReparar, textoPrueba } from "../logic/recepcion.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
 import { paso, tareasDe } from "../logic/taller.js"
 import { badgeStyle, C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
@@ -78,12 +79,14 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
   })
   return <div style={{ ...cardStyle, borderColor: AREA[areaDe(r)].color, marginBottom: 16 }}>
     <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-      <div style={{ flex: 1 }}><div style={{ fontSize: 20, fontWeight: 800 }}>{r.marca} {r.modelo}</div><div style={{ color: "var(--c-sub,#a3a9bf)", fontSize: 13 }}>{r.nro_orden} · {r.cliente_nombre} · {r.tipo}{r.accesorios && ` · deja: ${r.accesorios}`}</div>{r.estado_equipo && <div style={{ fontSize: 13, color: C.warn }}>Llegó: {r.estado_equipo}</div>}</div>
+      <div style={{ flex: 1 }}><div style={{ fontSize: 20, fontWeight: 800 }}>{r.marca} {r.modelo}</div><div style={{ color: "var(--c-sub,#a3a9bf)", fontSize: 13 }}>{r.nro_orden} · {r.cliente_nombre} · {r.tipo}{r.accesorios && ` · queda acá: ${r.accesorios}`}</div>{r.estado_equipo && <div style={{ fontSize: 13, color: C.warn }}>Llegó: {r.estado_equipo}</div>}</div>
       <button style={ghostButtonStyle} onClick={onCerrar}>Cerrar</button>
     </div>
     {perfil.operario_id !== r.operario_id && <p style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14, margin: "12px 0 0" }}>🛠️ {r.operario_id ? <>Esta orden la tiene <b>{ops.find(o => o.id === r.operario_id)?.nombre || "otro técnico"}</b>. Podés resolverla vos: queda registrado quién la cerró.</> : "Esta orden todavía no tiene técnico."}</p>}
     {ordenUrgente(r) && <div style={{ marginTop: 10 }}><Urgente x={r} /><DatoUrgente x={r} /></div>}
     {r.descripcion && <p style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14 }}>🗣️ {r.descripcion}</p>}
+    {(textoPrueba(r.recepcion) || r.recepcion?.nota) && <div style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14, marginTop: 10, lineHeight: 1.5 }}>{textoPrueba(r.recepcion) && <div>🔌 <b>Recepción probó:</b> {textoPrueba(r.recepcion)}</div>}{r.recepcion?.nota && <div>👀 <b>Recepción vio:</b> {r.recepcion.nota}</div>}</div>}
+    {sinReparar(r.estado_equipo, r.tipo).length > 0 && r.recepcion && <p style={{ fontSize: 14, color: C.warn }}>No pidió reparar: {sinReparar(r.estado_equipo, r.tipo).join(", ").toLowerCase()}.</p>}
     {(diag || rep) && <Avance {...{ r, trabajos, avances, tiempos, trabajo }} mio={perfil.operario_id === r.operario_id} />}
     <div style={{ margin: "14px 0" }}><Fotos rep={r} momento={diag ? "diagnostico" : rep ? "final" : null} toast={toast} /></div>
 

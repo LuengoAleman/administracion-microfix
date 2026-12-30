@@ -1,8 +1,9 @@
 import { reglaTipo } from "./areas.js"
 import { ordenUrgente } from "./urgencia.js"
 // Minutos de mano de obra para empezar. Cuando el taller junta 3 trabajos medidos de un tipo, manda su propio promedio
-const MINUTOS = { "Cambio de pantalla": 45, "Cambio de vidrio": 120, "Batería": 35, "Conector de carga": 50, "Cámara": 35, "Auricular/Micrófono": 40, "Placa / Componentes": 120, "Recuperación de datos": 120, "Software": 60, "Limpieza química": 90 }
+const MINUTOS = { "Cambio de pantalla": 45, "Cambio de vidrio": 120, "Batería": 35, "Conector de carga": 50, "Cambio de tapa": 45, "Vidrio de cámara": 30, "Arreglo de marco": 90, "Señal": 120, "Wi-Fi / Bluetooth": 120, "A diagnosticar": 45, "Cámara": 35, "Auricular/Micrófono": 40, "Placa / Componentes": 120, "Recuperación de datos": 120, "Software": 60, "Limpieza química": 90 }
 export function estimadoDe(tipo, reales = []) {
+  if (String(tipo || "").includes(" + ") && !reales.some(x => x.tipo === tipo)) return tipo.split(" + ").reduce((a, t) => a + estimadoDe(t, reales), 0)
   const real = reales.find(x => x.tipo === tipo)
   if (real) return Math.max(10, Math.ceil(real.minutos / 5) * 5)
   return MINUTOS[tipo] || (reglaTipo(tipo)?.area === "microelectronica" ? 120 : 60)

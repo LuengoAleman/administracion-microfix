@@ -17,13 +17,6 @@ export function buscarModelos(lista, texto, max = 12) {
     })
     .sort((a, b) => b.p - a.p).slice(0, max).map(x => x.m)
 }
-// Los que se confunden fácil: A54 y A54 5G, iPhone 13 y 13 Pro. Si no hay otro, devuelve vacío.
-const base = m => m.nombre.split(/[\s/]+/).find(p => /\d/.test(p) && !/^[45]g$/.test(p))
-export function semejantes(lista, marca, modelo, max = 6) {
-  const elegido = lista.find(m => m.marca === marca && m.modelo === modelo), b = elegido && base(elegido)
-  const familia = m => m.nombre.split(/\s+/)[0]
-  return b ? lista.filter(m => m !== elegido && m.marca === marca && base(m) === b && familia(m) === familia(elegido)).slice(0, max) : []
-}
 export const mismoModelo = (a, b) => limpiar(a).replace(/^(galaxy|samsung|motorola|apple|xiaomi)\s+/, "") === limpiar(b).replace(/^(galaxy|samsung|motorola|apple|xiaomi)\s+/, "")
 
 // Busca modelos de la lista dentro de lo que encontró Google (títulos y etiquetas) y del texto leído en la foto.

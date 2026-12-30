@@ -54,7 +54,7 @@ export function useAdminData(uid) {
   const suggestions = useMemo(() => ({
     clientNames: [...new Set(clients.map(c => c.nombre).filter(Boolean))],
     clientPhones: [...new Set(clients.map(c => c.telefono).filter(Boolean))],
-    repTypes: [...TIPO_REP.filter(t => t !== "Otro"), ...tiposPropios.map(t => t.nombre), "Otro"],
+    repTypes: [...TIPO_REP.filter(t => t !== "Otro" && !tiposPropios.some(p => p.nombre.toLowerCase() === t.toLowerCase())), ...tiposPropios.map(t => t.nombre), "Otro"],
   }), [clients, tiposPropios])
 
   const stockLibre = useMemo(() => apartarParaTurnos(stock, turnos, compras), [stock, turnos, compras])

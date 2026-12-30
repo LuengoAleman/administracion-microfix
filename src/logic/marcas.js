@@ -4,12 +4,27 @@ const acotar = (n, min, max) => Math.min(max, Math.max(min, n))
 // Una marca puede tener varios daños: "Roto + Rayado". El color es el del primero
 export const colorMarca = tipo => TIPOS_MARCA[String(tipo).split(" + ")[0]] || "#ffffff"
 // Lo que se ve al recibirlo, aunque no haya fotos
-export const DANOS = ["Pantalla rota", "Pantalla rajada", "Pantalla con manchas", "Tapa rajada", "Marco rayado", "Marco golpeado", "Doblado", "Mojado", "Faltan piezas", "Ya fue abierto", "No enciende"]
+export const GRUPOS_DANO = [
+  { nombre: "Pantalla", color: "#4d8dff", lista: ["Pantalla rota", "Pantalla rajada", "Pantalla rayada", "Pantalla con manchas", "Pantalla con líneas", "No da imagen", "No responde al tacto"] },
+  { nombre: "Tapa, marco y cámara", color: "#ff9540", lista: ["Tapa rajada", "Tapa rayada", "Vidrio de cámara roto", "Vidrio de cámara rayado", "Marco rayado", "Marco golpeado", "Falta parte del marco", "Doblado"] },
+  { nombre: "Funcionamiento", color: "#e5484d", lista: ["No enciende", "Queda en el logo", "No carga", "Batería gastada", "Sin señal", "Sin Wi-Fi ni Bluetooth", "Falla el audio", "Falla la cámara"] },
+  { nombre: "Qué le pasó", color: "#22b8cf", lista: ["Mojado", "Se cayó", "Faltan piezas", "Ya fue abierto"] },
+]
+export const DANOS = GRUPOS_DANO.flatMap(g => g.lista)
+export const colorDano = x => GRUPOS_DANO.find(g => g.lista.includes(x))?.color || "#8b8b95"
+const A_LA_VISTA = new Set([...GRUPOS_DANO[0].lista.filter(x => !["No da imagen", "No responde al tacto"].includes(x)), ...GRUPOS_DANO[1].lista, "Mojado", "Faltan piezas"])
 export const SIN_DANOS = "Sin daños a la vista"
 export function leerEstado(texto) {
   const partes = String(texto || "").split(", ").filter(Boolean), conocidas = [...DANOS, SIN_DANOS], otro = partes.filter(p => !conocidas.includes(p)).join(", ")
   return { sel: partes.filter(p => conocidas.includes(p)), otro: otro || null }
 }
+// Un equipo sano por fuera puede no cargar: "sin daños a la vista" solo choca con lo que se ve
+export function alternarDano(sel, x) {
+  if (sel.includes(x)) return sel.filter(y => y !== x)
+  return [...sel.filter(y => x === SIN_DANOS ? !A_LA_VISTA.has(y) : !(A_LA_VISTA.has(x) && y === SIN_DANOS)), x]
+}
+export const conDetalle = (texto, x) => { const e = leerEstado(texto); return !x || e.sel.includes(x) ? texto || "" : textoEstado({ ...e, sel: alternarDano(e.sel, x) }) }
+export const sinDetalles = (texto, xs) => { const e = leerEstado(texto); return textoEstado({ ...e, sel: e.sel.filter(y => !xs.includes(y)) }) }
 export const textoEstado = ({ sel, otro }) => [...sel, otro?.trim()].filter(Boolean).join(", ")
 // Tocar deja un círculo; arrastrar marca toda la zona
 export function armarMarca(a, b, tipo, nota = "") {

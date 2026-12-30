@@ -30,6 +30,13 @@ export const REGLAS_TIPO = {
   "Conector de carga": { area: "piezas", categoria: "Conectores", pieza: "Conector de carga" },
   "Cámara": { area: "piezas", categoria: "Cámaras", pieza: "Cámara" },
   "Auricular/Micrófono": { area: "piezas", categoria: "Otros", pieza: "Auricular/Micrófono" },
+  // "nombre" evita confundir en Otros una tapa con un auricular del mismo modelo
+  "Cambio de tapa": { area: "piezas", categoria: "Otros", pieza: "Tapa trasera", nombre: /tapa/ },
+  "Vidrio de cámara": { area: "piezas", categoria: "Otros", pieza: "Vidrio de cámara", nombre: /(vidrio|cristal|lente).*camara/ },
+  "Arreglo de marco": { area: "remanufactura" },
+  "Señal": { area: "microelectronica" },
+  "Wi-Fi / Bluetooth": { area: "microelectronica" },
+  "A diagnosticar": { area: "microelectronica" },
   "Limpieza química": { area: "microelectronica" },
   "Pieza menor": { area: "piezas" },
   "Placa / Componentes": { area: "microelectronica" },

@@ -29,7 +29,7 @@ export function consultarRepuesto({ tipo, marca, modelo, id, sin_repuesto, stock
   if (sin_repuesto || !regla?.categoria) return { estado: "no_lleva" }
   if (!modelo?.trim()) return { estado: "faltan_datos" }
   const pedido = { descripcion: [regla.pieza, marca, modelo].filter(Boolean).join(" "), categoria: regla.categoria, modelo: modelo.trim() }
-  const opciones = stock.filter(s => s.categoria === regla.categoria && esCompatible(s, modelo))
+  const opciones = stock.filter(s => s.categoria === regla.categoria && esCompatible(s, modelo) && (!regla.nombre || regla.nombre.test(limpiar(s.nombre))))
     .map(item => ({ item, libres: (item.cantidad || 0) - reservados(reps, item.id, id, item.reservado_total) - (item.turnos || []).filter(t => t !== turno_id).length }))
   const conStock = opciones.filter(o => o.libres > 0)
   const total = conStock.reduce((a, o) => a + o.libres, 0)

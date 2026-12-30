@@ -17,7 +17,7 @@ export const ESTADO_COLOR = {
   "Sin solución": { bg: "rgba(255,77,109,.12)", text: "#ff4d6d", border: "rgba(255,77,109,.35)" },
 }
 
-export const TIPO_REP = ["Cambio de pantalla", "Cambio de vidrio", "Batería", "Conector de carga", "Cámara", "Auricular/Micrófono", "Placa / Componentes", "Recuperación de datos", "Software", "Limpieza química", "Otro"]
+export const TIPO_REP = ["Cambio de pantalla", "Cambio de vidrio", "Batería", "Conector de carga", "Cambio de tapa", "Vidrio de cámara", "Arreglo de marco", "Cámara", "Auricular/Micrófono", "Señal", "Wi-Fi / Bluetooth", "Placa / Componentes", "Recuperación de datos", "Software", "Limpieza química", "Otro"]
 export const MARCAS = ["Apple", "Samsung", "Motorola", "Xiaomi", "LG", "Huawei", "Nokia", "OPPO", "Realme", "Otro"]
 export const CATS_STOCK = ["Pantallas", "Vidrios", "Baterías", "Conectores", "Cámaras", "Herramientas", "Insumos", "Otros"]
 export const CATS_GASTO = ["Repuesto", "Herramienta", "Insumo", "Alquiler", "Servicios", "Publicidad", "Repuesto dañado", "Otro"]

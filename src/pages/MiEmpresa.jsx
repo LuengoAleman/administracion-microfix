@@ -14,7 +14,7 @@ import { achicarLogo } from "../utils/imagen.js"
 
 const CAMPOS = ["nombre", "logo", "tema", "direccion", "telefono", "horario", "email", "web", "instagram", "facebook", "tiktok", "titular_legal", "cuit", "condicion_iva", "link_sena", "link_pago", "condiciones"]
 const IVA = ["Monotributista", "Responsable inscripto", "Exento"]
-const EJEMPLO = { nro_orden: "EJEMPLO", fecha: today(), cliente_nombre: "Cliente de ejemplo", cliente_dni: "30111222", cliente_tel: "11 2345 6789", marca: "Samsung", modelo: "Galaxy A54 5G", tipo: "Cambio de pantalla", estado_equipo: "Pantalla rajada, Marco rayado", accesorios: "Funda", precio_total: 100000, sena: 20000, codigo: "ejemplo" }
+const EJEMPLO = { nro_orden: "EJEMPLO", fecha: today(), cliente_nombre: "Cliente de ejemplo", cliente_dni: "30111222", cliente_tel: "11 2345 6789", marca: "Samsung", modelo: "Galaxy A54 5G", tipo: "Cambio de pantalla", estado_equipo: "Pantalla rajada, Marco rayado", accesorios: "", recepcion: { entregado: "Funda, Chip", devuelto: true, prueba: { encendido: "Enciende", carga: "Carga", tacto: "Falla una parte" } }, precio_total: 100000, sena: 20000, codigo: "ejemplo" }
 const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }
 const Bloque = ({ titulo, texto, children }) => <section style={{ ...cardStyle, marginBottom: 16 }}><b style={{ fontSize: 16 }}>{titulo}</b><div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", margin: "2px 0 12px" }}>{texto}</div>{children}</section>
 

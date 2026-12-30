@@ -28,6 +28,8 @@ export function reglaTipo(tipo) {
   const propio = propios[String(tipo || "").trim().toLowerCase()]
   if (propio) return propio
   if (REGLAS_TIPO[tipo]) return REGLAS_TIPO[tipo]
+  // Varias reparaciones juntas: manda la primera
+  if (String(tipo || "").includes(" + ")) return reglaTipo(tipo.split(" + ")[0])
   const t = String(tipo || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   return REGLAS_TIPO[PALABRAS_TIPO.find(([patron]) => patron.test(t))?.[1]]
 }

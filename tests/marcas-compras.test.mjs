@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { armarMarca, resumenMarcas } from "../src/logic/marcas.js"
 import { apartarParaTurnos, comprasOrdenadas, cuandoHaceFalta, repuestoTurno, SIN_MODELO } from "../src/logic/compras.js"
 import { comoVerModelo, leerTelefono, modelosPorCodigo } from "../src/logic/miTelefono.js"
-import { aplanar, semejantes } from "../src/logic/modelos.js"
+import { aplanar } from "../src/logic/modelos.js"
 
 test("tocar deja un círculo dentro de la foto y arrastrar marca la zona", () => {
   const t = armarMarca({ x: 1, y: 0 }, { x: 1, y: 0 }, "Roto")
@@ -45,8 +45,6 @@ test("reconoce el teléfono en uso cuando el navegador lo dice", async () => {
   assert.equal((await leerTelefono({ userAgent: "Mozilla/5.0 (Windows NT 10.0)" })).marca, "")
   const l = aplanar({ Samsung: [["Galaxy A54 5G", "SM-A546E"], ["Galaxy A13", "SM-A135M"], ["Galaxy A13 5G", "SM-A136U"]] })
   assert.equal(modelosPorCodigo(l, "SM-A546B")[0].modelo, "Galaxy A54 5G")
-  assert.deepEqual(semejantes(l, "Samsung", "Galaxy A13").map(m => m.modelo), ["Galaxy A13 5G"])
-  assert.deepEqual(semejantes(l, "Samsung", "Galaxy A54 5G"), [])
   assert.match(comoVerModelo("Apple").join(), /General/)
 })
 import { precioLista, ventaDe } from "../src/logic/precios.js"

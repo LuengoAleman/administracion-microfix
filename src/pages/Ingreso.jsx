@@ -10,12 +10,15 @@ import { DatoUrgente, MarcarUrgente, ROJO, Urgente } from "../components/urgente
 import { EstadoEquipo } from "../components/equipo/EstadoEquipo.jsx"
 import { FotoConMarcas } from "../components/equipo/FotoConMarcas.jsx"
 import { SIN_MODELO } from "../logic/compras.js"
-import { CARA, resumenMarcas } from "../logic/marcas.js"
+import { CARA, leerEstado, resumenMarcas } from "../logic/marcas.js"
 import { NoSeGuardo } from "../components/common/NoSeGuardo.jsx"
 import { OrdenServicio } from "../components/orden/OrdenServicio.jsx"
 import { AREA } from "../config/areas.js"
-import { OtroTipo } from "../components/equipo/OtroTipo.jsx"
-import { clienteMarcado, conMouse, flechasEntreBotones } from "../logic/teclado.js"
+import { SeEntrego } from "../components/equipo/SeEntrego.jsx"
+import { PruebaRecepcion } from "../components/equipo/PruebaRecepcion.jsx"
+import { DetalleYReparacion } from "../components/equipo/DetalleYReparacion.jsx"
+import { A_DIAGNOSTICAR, nivelRecepcion, pruebaCompleta, reparacionesDe, responder, sinReparar, textoPrueba, unirReparaciones } from "../logic/recepcion.js"
+import { clienteMarcado, conMouse } from "../logic/teclado.js"
 import { areaPorTipo, elegirOperario, estaActiva } from "../logic/areas.js"
 import { falta, nombreCon } from "../logic/presencia.js"
 import { EMPTY_REPARACION, nextOrderNumber } from "../logic/reparaciones.js"
@@ -35,12 +38,13 @@ import { fmtMoney, primerNombre, today } from "../utils/formatters.js"
 
 const elegido = { borderColor: C.accent, background: C.surface2, boxShadow: `inset 3px 0 ${C.accent}` }
 const PASOS = ["Cliente", "Equipo", "Falla", "Confirmar"]
-const DEJA = ["Funda", "Chip", "Bandeja SIM", "Memoria", "Cargador", "Caja"]
 const grande = { ...inputStyle, fontSize: 16, padding: 12 }
 const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }
 
+const REC = { prueba: {}, nota: "", entregado: "", confirmado: false }
+
 // Ingreso guiado para la asistente: cliente, equipo, falla y orden lista.
-export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab, guia, repTypes }) {
+export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab, guia, repTypes, recargarGuia }) {
   const vacia = () => ({ ...EMPTY_REPARACION, fecha: today() })
   const delTurno = () => { const c = clients.find(x => x.id === turno.cliente_id); return { ...vacia(), cliente_id: c?.id || "", cliente_nombre: c?.nombre || turno.cliente_nombre, cliente_dni: turno.cliente_dni, cliente_tel: turno.cliente_tel, cliente_email: c?.email || "", turno_id: turno.id, marca: turno.marca || "", modelo: turno.modelo === SIN_MODELO ? "" : turno.modelo, tipo: turno.tipo, area: areaPorTipo(turno.tipo), operario_id: elegirOperario(ops, reps, areaPorTipo(turno.tipo), turno.operario_id) || "", descripcion: turno.detalle || "", notas: notaEntrega(turno.retiro), sena: turno.comprobante || turno.mp_pagado ? turno.sena : 0, precio_total: (Number(turno.precio_inicial) || 0) + (Number(turno.express_costo) || 0), precio_mo: turno.precio_inicial || 0, condiciones: turno.condiciones || "", urgente: !!turno.express, urgente_motivo: turno.express ? "Pagó el servicio express" : "", urgente_hasta: turno.express ? turno.entrega_desde || new Date(new Date(turno.inicio).getTime() + turno.minutos * 60000).toISOString() : null, recargo: Number(turno.express_costo) || 0 } }
   const [medio, setMedio] = useState("Efectivo")
@@ -51,18 +55,19 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   const [nuevo, setNuevo] = useState(!!turno)
   const [urge, setUrge] = useState(false)
   const [marcado, setMarcado] = useState(null)
-  const [otroTipo, setOtroTipo] = useState(false)
+  // Lo que recepción prueba y ve, y lo que se le devuelve al cliente
+  const [rec, setRec] = useState(REC)
   const [aPresupuestar, setAPresupuestar] = useState(!!turno && !Number(turno.precio_inicial))
   const caja = useRef(null)
   // En la computadora, cada paso arranca con el cursor en lo primero que se completa
   useEffect(() => { if (conMouse()) caja.current?.querySelector("[data-primero]")?.focus() }, [paso, nuevo])
   const [fotos, setFotos] = useState({ frente: null, dorso: null })
-  const [otro, setOtro] = useState(null)
   const [sinFoto, setSinFoto] = useState("")
   const [etiqueta, setEtiqueta] = useState(false)
   const gremio = (form.cliente_id ? clients.find(c => c.id === form.cliente_id)?.tipo : form.cliente_tipo) === "gremio"
   const foto = fotos.dorso?.blob
-  const deja = [form.accesorios, otro?.trim()].filter(Boolean).join(", ")
+  const mojado = leerEstado(form.estado_equipo).sel.includes("Mojado"), nivel = nivelRecepcion(guia, perfil), reparaciones = reparacionesDe(form.tipo)
+  const recepcion = { prueba: mojado ? {} : rec.prueba, nota: rec.nota.trim(), entregado: rec.entregado, devuelto: rec.confirmado, mojado, nivel, completa: rec.confirmado && pruebaCompleta(nivel, rec.prueba, mojado) }
   const danos = resumenMarcas(Object.entries(fotos).map(([cara, f]) => ({ cara, marcas: f?.marcas })))
   const [guardando, setGuardando] = useState(false)
   const [fallo, setFallo] = useState("")
@@ -75,7 +80,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   const campo = k => ({ "aria-label": k, value: form[k] || "", onChange: e => poner({ [k]: e.target.value }), style: grande })
   const encontrados = buscarClientes(clients, busca)
   const anteriores = form.cliente_id ? reps.filter(r => r.cliente_id === form.cliente_id) : []
-  const area = form.area || areaPorTipo(form.tipo)
+  const area = form.area || areaPorTipo(form.tipo || A_DIAGNOSTICAR)
   const repuesto = consultarRepuesto(form, stock, reps)
   const carga = o => reps.filter(r => r.operario_id === o.id && estaActiva(r)).length
 
@@ -94,22 +99,29 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   }
   const pct = gremio && usa(perfil, "gremio") ? Number(guia?.gremio_descuento) || 0 : 0
   const lista = precioLista(precios, form.tipo, form.marca, form.modelo)
-  const conPrecio = (tipo, m) => { const n = precioLista(precios, tipo, m.marca, m.modelo)?.precio || servicios.find(x => x.activo && x.tipo === tipo)?.precio_inicial || 0, x = conDescuento(n, pct); return { precio_mo: x, precio_total: x + (x > 0 || turno ? Number(form.recargo) || 0 : 0) } }
+  const valorDe = (tipo, m) => Number(precioLista(precios, tipo, m.marca, m.modelo)?.precio || servicios.find(x => x.activo && x.tipo === tipo)?.precio_inicial) || 0
+  const sinValor = reparaciones.filter(t => !valorDe(t, form))
+  const conPrecio = (tipo, m) => { const n = reparacionesDe(tipo).reduce((a, t) => a + valorDe(t, m), 0), x = conDescuento(n, pct); return { precio_mo: x, precio_total: x + (x > 0 || turno ? Number(form.recargo) || 0 : 0) } }
   // Si cambia el tipo de cliente con la falla ya elegida, se recalcula el precio
   useEffect(() => { if (form.tipo && !hecha) poner(conPrecio(form.tipo, form)) }, [pct])
   const ponerValor = v => poner({ precio_mo: v, precio_total: v + (v > 0 || turno ? Number(form.recargo) || 0 : 0) })
   const elegirModelo = m => poner({ marca: m.marca, modelo: m.modelo, ...(form.tipo ? conPrecio(form.tipo, m) : {}) })
-  function elegirTipo(tipo, area) { const a = area || areaPorTipo(tipo); setOtroTipo(false); setAPresupuestar(false); const s = servicios.find(x => x.activo && x.tipo === tipo); setExplicado(false)
-    poner({ tipo, area: a, operario_id: elegirOperario(ops, reps, a) || "", condiciones: s?.condiciones || "", ...conPrecio(tipo, form) }) }
-  const alternar = x => { const l = (form.accesorios || "").split(", ").filter(Boolean); poner({ accesorios: (l.includes(x) ? l.filter(y => y !== x) : [...l, x]).join(", ") }) }
+  // Una o varias reparaciones: la primera define el área y el repuesto. Ninguna: lo mira un técnico
+  function alternarReparacion(t, areaPropia) {
+    const l = reparaciones.includes(t) ? reparaciones.filter(x => x !== t) : [...reparaciones, t], tipo = unirReparaciones(l), a = (l[0] === t && areaPropia) || (l[0] && l[0] === reparaciones[0] && form.area) || areaPorTipo(tipo || A_DIAGNOSTICAR)
+    setAPresupuestar(false); setExplicado(false)
+    poner({ tipo, area: a, operario_id: elegirOperario(ops, reps, a) || "", condiciones: [...new Set(l.map(x => servicios.find(y => y.activo && y.tipo === x)?.condiciones).filter(Boolean))].join("\n\n"), ...conPrecio(tipo, form) })
+  }
+  useEffect(() => { if (paso === 2 && !form.tipo && !form.area) poner({ area: areaPorTipo(A_DIAGNOSTICAR), operario_id: elegirOperario(ops, reps, areaPorTipo(A_DIAGNOSTICAR)) || "" }) }, [paso])
+  function alResponder(id, v) { const x = responder(rec.prueba, form.estado_equipo, id, v); setRec(y => ({ ...y, prueba: x.prueba })); poner({ estado_equipo: x.estado }) }
   const pendiente = [
     !form.cliente_nombre?.trim() ? "Falta el nombre" : !form.cliente_dni && !form.cliente_tel ? "Falta el DNI o el teléfono" : "",
-    !(fotos.frente && fotos.dorso) && !sinFoto ? "Faltan las fotos de los dos lados" : !form.modelo ? "Falta el modelo" : otro !== null && !otro.trim() ? "Escribí qué otra cosa deja" : "", !form.tipo ? "Elegí la falla" : !Number(form.precio_mo) && !aPresupuestar ? "Escribí el valor, o marcá que se presupuesta después" : "", form.condiciones && !explicado ? "Falta explicar las condiciones" : "",
+    !(fotos.frente && fotos.dorso) && !sinFoto ? "Faltan las fotos de los dos lados" : !form.modelo ? "Falta el modelo" : !rec.confirmado ? "Confirmá qué se entregó al cliente" : "", !form.tipo ? (form.descripcion?.trim() || rec.nota.trim() ? "" : "Escribí qué cuenta el cliente o qué ves vos") : !Number(form.precio_mo) && !aPresupuestar ? "Escribí el valor, o marcá que se presupuesta después" : "", form.condiciones && !explicado ? "Falta explicar las condiciones" : "",
   ][paso]
   useEffect(() => setInsiste(false), [paso, pendiente])
   async function confirmar() {
     setGuardando(true); setFallo("")
-    const { data, error, errorCompra, comprar } = await guardarOrden({ ...form, accesorios: deja, notas: [form.notas, sinFoto && `Ingresó sin las dos fotos: ${sinFoto.toLowerCase()}.`].filter(Boolean).join("\n"), area, nro_orden: nextOrderNumber(reps) })
+    const { data, error, errorCompra, comprar } = await guardarOrden({ ...form, tipo: form.tipo || A_DIAGNOSTICAR, recepcion, notas: [form.notas, sinFoto && `Ingresó sin las dos fotos: ${sinFoto.toLowerCase()}.`].filter(Boolean).join("\n"), area, nro_orden: nextOrderNumber(reps) })
     if (error) { setGuardando(false); return setFallo(textoError(error)) }
     // Desde acá la orden ya existe: si algo más falla se avisa, pero no se vuelve a cargar
     try {
@@ -129,9 +141,9 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
     }
     if (turno || Number(form.sena) > 0) reload()
     } catch (e) { console.error(e); toast(`La orden ${data.nro_orden} se guardó, pero algo quedó a medias. Revisá las fotos y la seña en Reparaciones.`, "err") }
-    setGuardando(false); setHecha({ ...data, comprar })
+    setGuardando(false); setHecha({ ...data, comprar }); recargarGuia?.()
   }
-  function otra() { setForm(vacia()); setPaso(0); setBusca(""); setNuevo(false); setFotos({ frente: null, dorso: null }); setOtro(null); setHecha(null); setExplicado(false); setSinFoto(""); setEtiqueta(false); setMarcado(null); setOtroTipo(false); setAPresupuestar(false) }
+  function otra() { setForm(vacia()); setPaso(0); setBusca(""); setNuevo(false); setFotos({ frente: null, dorso: null }); setRec(REC); setHecha(null); setExplicado(false); setSinFoto(""); setEtiqueta(false); setMarcado(null); setAPresupuestar(false) }
   // Gremio: varios equipos del mismo cliente, uno atrás del otro
   function otraIgual() { const c = clients.find(x => x.id === hecha.cliente_id); otra(); if (c) { usarCliente(c); setPaso(1) } }
 
@@ -179,44 +191,45 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(250px,1fr))", gap: 14 }}>
           {Object.keys(CARA).map(c => <FotoConMarcas key={c} cara={c} valor={fotos[c]} onCambio={v => setFotos(x => ({ ...x, [c]: v }))} toast={toast} />)}
         </div>
-        {foto && <Reconocer key={foto.size} foto={foto} reps={reps} modelo={form.modelo} onElegir={elegirModelo} />}
+        {foto && <Reconocer key={foto.size} foto={foto} gerente={perfil.rol === "gerente"} reps={reps} modelo={form.modelo} onElegir={elegirModelo} />}
         {!(fotos.frente && fotos.dorso) && <div style={{ marginTop: 12 }}><FieldGroup label="¿No podés sacar las dos fotos?"><select aria-label="Motivo sin foto" value={sinFoto} onChange={e => setSinFoto(e.target.value)} style={grande}><option value="">Elegí el motivo para seguir</option><option>La cámara no funciona</option><option>El equipo vino desarmado</option><option>El cliente no quiso</option></select></FieldGroup></div>}
         <div style={{ marginTop: 16 }}><EstadoEquipo valor={form.estado_equipo} onCambio={estado_equipo => poner({ estado_equipo })} /></div>
-        <div style={{ marginTop: 16 }}><BuscadorModelo data-primero marca={form.marca} modelo={form.modelo === SIN_MODELO ? "" : form.modelo} onElegir={elegirModelo} /></div>
+        <div style={{ marginTop: 16 }}><BuscadorModelo data-primero marca={form.marca} modelo={form.modelo === SIN_MODELO ? "" : form.modelo} onElegir={m => { elegirModelo(m); if (conMouse()) setTimeout(() => caja.current?.querySelector("[aria-label=imei]")?.focus()) }} /></div>
         <details style={{ marginTop: 10 }}><summary style={{ cursor: "pointer", color: C.accent }}>No sé qué modelo es</summary><ol style={{ lineHeight: 1.75, paddingLeft: 22 }}><li><b>Si enciende:</b> iPhone, en Configuración, General, Información. Android, en Ajustes, Acerca del teléfono.</li><li><b>Si no enciende:</b> mirá atrás, en letra chica, o en la bandeja del chip.</li><li><b>Con la foto del dorso:</b> usá el botón para buscar parecidos.</li><li>Preguntale al cliente si tiene la caja o la factura.</li></ol>
           <button type="button" style={{ ...ghostButtonStyle, color: C.text }} onClick={() => elegirModelo({ marca: form.marca, modelo: SIN_MODELO })}>Dejarlo para que lo identifique el técnico</button></details>
         {form.modelo === SIN_MODELO && <p style={{ color: C.warn, margin: "8px 0 0" }}>Queda como «{SIN_MODELO}» y aparece en las órdenes para completar.</p>}
         <div style={{ ...grilla, marginTop: 14 }}>
           <FieldGroup label="IMEI (opcional, *#06#)"><input {...campo("imei")} inputMode="numeric" maxLength={17} /></FieldGroup>
-          <FieldGroup label="¿Qué deja?"><div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{DEJA.map(x => { const si = (form.accesorios || "").split(", ").includes(x); return <button key={x} type="button" aria-pressed={si} onClick={() => alternar(x)} style={{ ...ghostButtonStyle, padding: "9px 12px", ...(si ? { borderColor: C.accent, color: C.accent } : {}) }}>{x}</button> })}<button type="button" aria-pressed={otro !== null} onClick={() => setOtro(o => o === null ? "" : null)} style={{ ...ghostButtonStyle, padding: "9px 12px", ...(otro !== null ? { borderColor: C.accent, color: C.accent } : {}) }}>Otro</button></div>{otro !== null && <input aria-label="Qué otra cosa deja" autoFocus value={otro} maxLength={150} onChange={e => setOtro(e.target.value)} placeholder="Escribí qué deja: auriculares, vidrio templado..." style={{ ...grande, marginTop: 8 }} />}</FieldGroup>
         </div>
+        <div style={{ marginTop: 14 }}><SeEntrego entregado={rec.entregado} queda={form.accesorios} confirmado={rec.confirmado} onCambio={c => { setRec(x => ({ ...x, entregado: c.entregado, confirmado: c.confirmado })); poner({ accesorios: c.queda }) }} /></div>
         {anteriores.length > 0 && <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginTop: 12 }}>Ya trajo: {anteriores.slice(0, 4).map(r => <button key={r.id} onClick={() => { elegirModelo(r); poner({ imei: r.imei || "" }) }} style={{ ...ghostButtonStyle, padding: "4px 10px", fontSize: 12, marginLeft: 6, color: C.accent }}>{r.marca} {r.modelo}</button>)}</div>}
       </>}
 
       {paso === 2 && <>
-        <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 10 }}>¿Qué le pasa?</div>
-        <div onKeyDown={flechasEntreBotones} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(150px,1fr))", gap: 8, marginBottom: 14 }}>
-          {[...new Set([...repTypes.slice(0, -1), ...(form.tipo && form.tipo !== "Otro" ? [form.tipo] : []), "Otro"])].map((t, i) => <button key={t} data-primero={(form.tipo ? form.tipo === t : i === 0) || undefined} aria-pressed={t === "Otro" ? otroTipo : form.tipo === t} onClick={e => { if (t === "Otro") return setOtroTipo(!otroTipo); elegirTipo(t); if (e.detail === 0) caja.current?.querySelector("textarea")?.focus() }} style={{ ...ghostButtonStyle, padding: 12, color: C.text, ...(form.tipo === t ? { borderColor: AREA[areaPorTipo(t)].color, background: C.surface2, fontWeight: 800 } : {}) }}>{t}</button>)}
-        </div>
-        {otroTipo && <OtroTipo onListo={(t, a) => { elegirTipo(t, a); if (conMouse()) setTimeout(() => caja.current?.querySelector("textarea")?.focus()) }} onCancelar={() => setOtroTipo(false)} />}
-        <FieldGroup label="Lo que cuenta el cliente"><textarea {...campo("descripcion")} style={{ ...grande, minHeight: 80 }} placeholder="Se cayó, no carga, está rajado..." /></FieldGroup>
-        {form.tipo && (urge ? <MarcarUrgente orden={form} reps={reps} conRecargo onCerrar={() => setUrge(false)} onGuardar={c => { poner({ ...c, recargo: c.recargo || 0, precio_total: (Number(form.precio_mo) || 0) + (c.recargo || 0) }); setUrge(false) }} /> : form.urgente ? <div style={{ marginTop: 12 }}><Urgente x={form} /> <button type="button" style={{ ...ghostButtonStyle, padding: "4px 10px", marginLeft: 6 }} onClick={() => setUrge(true)}>Cambiar</button><DatoUrgente x={form} /></div> : <button type="button" style={{ ...ghostButtonStyle, marginTop: 12, color: ROJO, borderColor: ROJO }} onClick={() => setUrge(true)}>🔥 Es urgente</button>)}
-        {form.tipo && <div style={{ marginTop: 12 }}><div style={{ marginBottom: 12 }}>
+        <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 10 }}>Descripción de la falla</div>
+        <div style={{ marginBottom: 14 }}><FieldGroup label="Lo que cuenta el cliente"><textarea data-primero {...campo("descripcion")} style={{ ...grande, minHeight: 70 }} placeholder="Se cayó ayer y dejó de cargar..." /></FieldGroup></div>
+        <PruebaRecepcion nivel={nivel} guia={guia} prueba={rec.prueba} mojado={mojado} onResponder={alResponder} />
+        <DetalleYReparacion estado={form.estado_equipo} tipo={form.tipo} repTypes={repTypes} onEstado={estado_equipo => poner({ estado_equipo })} onAlternar={alternarReparacion} />
+        <FieldGroup label="Lo que ves vos (le llega al técnico, el cliente no lo ve)"><textarea aria-label="Lo que ve recepción" value={rec.nota} maxLength={600} onChange={e => setRec(x => ({ ...x, nota: e.target.value }))} style={{ ...grande, minHeight: 70 }} placeholder="El conector tiene pelusa. Con otro cable carga lento..." /></FieldGroup>
+        {!form.tipo && <p style={{ margin: "12px 0 0", color: "var(--c-sub,#a3a9bf)" }}>Sin reparación elegida: entra «{A_DIAGNOSTICAR}», lo revisa un técnico y después se le pasa el precio.</p>}
+        {reparaciones.length > 1 && consultarRepuesto({ ...form, tipo: reparaciones[0] }, stock, reps).estado !== "no_lleva" && usa(perfil, "repuestos") && <p style={{ margin: "12px 0 0", color: C.warn, fontSize: 14 }}>El repuesto que se reserva solo es el de {reparaciones[0].toLowerCase()}. El de {reparaciones.slice(1).join(" y ").toLowerCase()} pedilo en Compras.</p>}
+        {(urge ? <MarcarUrgente orden={form} reps={reps} conRecargo onCerrar={() => setUrge(false)} onGuardar={c => { poner({ ...c, recargo: c.recargo || 0, precio_total: (Number(form.precio_mo) || 0) + (c.recargo || 0) }); setUrge(false) }} /> : form.urgente ? <div style={{ marginTop: 12 }}><Urgente x={form} /> <button type="button" style={{ ...ghostButtonStyle, padding: "4px 10px", marginLeft: 6 }} onClick={() => setUrge(true)}>Cambiar</button><DatoUrgente x={form} /></div> : <button type="button" style={{ ...ghostButtonStyle, marginTop: 12, color: ROJO, borderColor: ROJO }} onClick={() => setUrge(true)}>🔥 Es urgente</button>)}
+        <div style={{ marginTop: 12 }}>{form.tipo && <><div style={{ marginBottom: 12 }}>
           <FieldGroup label="Valor de la reparación ($)"><MontoInput aria-label="Valor de la reparación" value={form.precio_mo} onChange={v => { ponerValor(v); if (v) setAPresupuestar(false) }} style={{ ...grande, fontSize: 20, fontWeight: 800, color: C.accent, maxWidth: 260 }} /></FieldGroup>
-          <div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", margin: "6px 0" }}>{lista ? "Sale de tu lista de precios. Lo podés cambiar para esta orden." : Number(form.precio_mo) > 0 ? "Vale solo para esta orden: no cambia la lista de precios." : "Esta reparación no está en la lista de precios: escribí el valor."}{pct > 0 && <span style={{ color: C.warn }}> Gremio: {lista ? `ya tiene ${pct}% menos` : `le corresponde ${pct}% menos`}.</span>}</div>
+          <div style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", margin: "6px 0" }}>{reparaciones.length > 1 && sinValor.length ? `Falta sumar ${sinValor.join(" y ").toLowerCase()}: no está en la lista de precios.` : lista || (reparaciones.length > 1 && Number(form.precio_mo) > 0) ? "Sale de tu lista de precios. Lo podés cambiar para esta orden." : Number(form.precio_mo) > 0 ? "Vale solo para esta orden: no cambia la lista de precios." : "Esta reparación no está en la lista de precios: escribí el valor."}{pct > 0 && <span style={{ color: C.warn }}> Gremio: {lista ? `ya tiene ${pct}% menos` : `le corresponde ${pct}% menos`}.</span>}</div>
           {!Number(form.precio_mo) && <label style={{ display: "flex", gap: 8, alignItems: "center", cursor: "pointer", fontWeight: 700, padding: "6px 0" }}><input type="checkbox" checked={aPresupuestar} onChange={e => setAPresupuestar(e.target.checked)} /> Todavía no se sabe: se presupuesta después de revisarlo</label>}
           {Number(form.recargo) > 0 && Number(form.precio_mo) > 0 && <div style={{ fontWeight: 700, marginBottom: 6 }}>Total con el recargo por urgencia: <span style={{ color: C.accent }}>{fmtMoney(form.precio_total)}</span></div>}
-          {lista?.precio_mejor && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[["Compatible", conDescuento(lista.precio, pct)], ["Calidad superior", conDescuento(lista.precio_mejor, pct)]].map(([n, v]) => <button key={n} type="button" aria-pressed={form.precio_mo === Number(v)} onClick={() => poner({ precio_mo: Number(v), precio_total: Number(v) + (Number(form.recargo) || 0) })} style={{ ...ghostButtonStyle, color: C.text, ...(form.precio_mo === Number(v) ? { borderColor: C.accent, background: C.surface2 } : {}) }}>{n}: {fmtMoney(v)}</button>)}</div>}</div><AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v => poner({ sin_repuesto: v })} />
+          {lista?.precio_mejor && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{[["Compatible", conDescuento(lista.precio, pct)], ["Calidad superior", conDescuento(lista.precio_mejor, pct)]].map(([n, v]) => <button key={n} type="button" aria-pressed={form.precio_mo === Number(v)} onClick={() => poner({ precio_mo: Number(v), precio_total: Number(v) + (Number(form.recargo) || 0) })} style={{ ...ghostButtonStyle, color: C.text, ...(form.precio_mo === Number(v) ? { borderColor: C.accent, background: C.surface2 } : {}) }}>{n}: {fmtMoney(v)}</button>)}</div>}</div><AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v => poner({ sin_repuesto: v })} /></>}
           <div style={grilla}>
             <FieldGroup label={`Lo repara · ${AREA[area].label}`}><select aria-label="Operario" value={form.operario_id || ""} onChange={e => poner({ operario_id: e.target.value })} style={grande}><option value="">Sin asignar</option>{ops.map(o => <option key={o.id} value={o.id} disabled={falta(o)}>{nombreCon(o)} ({carga(o)} en curso)</option>)}</select>{ops.some(o => o.area === area) && ops.filter(o => o.area === area).every(falta) && <div style={{ color: C.warn, fontSize: 13, marginTop: 4 }}>Hoy no está nadie de {AREA[area].label}.{form.operario_id ? " Te proponemos a quien está más libre." : " Entra sin técnico y lo asignás después."}</div>}</FieldGroup>
             {!turno && puede(perfil, "caja") && <FieldGroup label="Seña ($)"><div style={{ display: "flex", gap: 6 }}><NumInput aria-label="Seña" value={form.sena} onChange={v => poner({ sena: v })} style={grande} />{Number(form.sena) > 0 && <select aria-label="Medio de la seña" value={medio} onChange={e => setMedio(e.target.value)} style={grande}>{MEDIOS.map(m => <option key={m}>{m}</option>)}</select>}</div></FieldGroup>}
-          </div></div>}
+          </div></div>
       </>}
 
       {paso === 3 && <>
         <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 10 }}>¿Está todo bien?</div>
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-          <div style={{ lineHeight: 1.8 }}><div><b>{form.cliente_nombre}</b>{gremio && usa(perfil, "gremio") && " · Gremio"} · {[form.cliente_dni && `DNI ${form.cliente_dni}`, form.cliente_tel].filter(Boolean).join(" · ")}</div><div><b>{form.marca} {form.modelo}</b>{deja && ` · deja: ${deja}`}</div>{form.estado_equipo && <div>Llega: <b>{form.estado_equipo}</b></div>}{danos ? <div style={{ color: C.warn }}>⚠️ {danos}</div> : (!fotos.frente || !fotos.dorso) && <div style={{ color: C.muted, fontSize: 13 }}>Falta la foto de {!fotos.frente && !fotos.dorso ? "frente y dorso" : !fotos.frente ? "frente" : "dorso"}. Te respalda si después hay un reclamo.</div>}<div>{form.tipo}{form.descripcion && ` · ${form.descripcion}`}</div><div style={{ color: AREA[area].color, fontWeight: 700 }}>{AREA[area].icon} {AREA[area].label} · {ops.find(o => o.id === form.operario_id)?.nombre || "Sin asignar"}</div><div>Valor: <b style={{ color: Number(form.precio_mo) > 0 ? undefined : C.warn }}>{Number(form.precio_mo) > 0 ? fmtMoney(form.precio_total) : "a presupuestar"}</b></div>{form.sena > 0 && <div>Seña: <b>{fmtMoney(form.sena)}</b></div>}</div>
+          <div style={{ lineHeight: 1.8 }}><div><b>{form.cliente_nombre}</b>{gremio && usa(perfil, "gremio") && " · Gremio"} · {[form.cliente_dni && `DNI ${form.cliente_dni}`, form.cliente_tel].filter(Boolean).join(" · ")}</div><div><b>{form.marca} {form.modelo}</b></div><div>Se lleva: <b>{rec.entregado || "nada"}</b> · Queda acá: <b>{form.accesorios ? `el equipo y ${form.accesorios.toLowerCase()}` : "solo el equipo"}</b></div>{form.estado_equipo && <div>Llega: <b>{form.estado_equipo}</b></div>}{danos ? <div style={{ color: C.warn }}>⚠️ {danos}</div> : (!fotos.frente || !fotos.dorso) && <div style={{ color: C.muted, fontSize: 13 }}>Falta la foto de {!fotos.frente && !fotos.dorso ? "frente y dorso" : !fotos.frente ? "frente" : "dorso"}. Te respalda si después hay un reclamo.</div>}<div>Se repara: <b>{form.tipo || A_DIAGNOSTICAR}</b></div>{sinReparar(form.estado_equipo, form.tipo).length > 0 && <div>Queda anotado, sin reparar: {sinReparar(form.estado_equipo, form.tipo).join(", ").toLowerCase()}</div>}{form.descripcion && <div>Cuenta el cliente: {form.descripcion}</div>}{textoPrueba(recepcion) && <div>Prueba: {textoPrueba(recepcion)}</div>}{!pruebaCompleta(nivel, rec.prueba, mojado) && <div style={{ color: C.warn }}>Falta terminar la prueba con el cliente. Podés seguir igual.</div>}{rec.nota.trim() && <div>Recepción vio: {rec.nota}</div>}<div style={{ color: AREA[area].color, fontWeight: 700 }}>{AREA[area].icon} {AREA[area].label} · {ops.find(o => o.id === form.operario_id)?.nombre || "Sin asignar"}</div><div>Valor: <b style={{ color: Number(form.precio_mo) > 0 ? undefined : C.warn }}>{Number(form.precio_mo) > 0 ? fmtMoney(form.precio_total) : "a presupuestar"}</b></div>{form.sena > 0 && <div>Seña: <b>{fmtMoney(form.sena)}</b></div>}</div>
         </div>
         {form.condiciones && <div style={{ marginTop: 14, border: `1px solid ${C.warn}`, borderRadius: 10, padding: 14 }}>
           <b>Explicale al cliente:</b><Condiciones texto={form.condiciones} style={{ lineHeight: 1.7 }} />

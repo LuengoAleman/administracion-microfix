@@ -8,7 +8,7 @@ import { saveReparacion } from "../services/reparacionesService.js"
 import { today } from "../utils/formatters.js"
 
 const TEXTOS = ["nro_orden", "cliente_nombre", "cliente_tel", "cliente_email", "marca", "modelo", "tipo", "descripcion", "notas", "estado"]
-const OPCIONALES = ["imei", "condiciones", "accesorios", "estado_equipo", "urgente_motivo", "urgente_hasta", "diagnostico", "info_cliente", "presupuesto_estado", "presupuesto_fecha", "ultima_novedad"]
+const OPCIONALES = ["imei", "condiciones", "accesorios", "estado_equipo", "recepcion", "urgente_motivo", "urgente_hasta", "diagnostico", "info_cliente", "presupuesto_estado", "presupuesto_fecha", "ultima_novedad"]
 
 // Guarda cliente, orden y pedido de compra. La usan el ingreso, la edición y el técnico.
 export function useGuardarOrden({ reps, setReps, clients, setClients, stock, compras, setCompras, reload, uid, recepcion, repuestos = true }) {
