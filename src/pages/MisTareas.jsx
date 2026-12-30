@@ -23,6 +23,7 @@ import { Fotos } from "../components/equipo/Fotos.jsx"
 import { EnMiPoder } from "../components/repuestos/EnMiPoder.jsx"
 import { Scrap } from "../components/repuestos/Scrap.jsx"
 import { recalcular, sinCerrar } from "../logic/cierre.js"
+import { versionesDe } from "../logic/proveedores.js"
 import { CostoRepuesto } from "../components/orden/CostoRepuesto.jsx"
 import { AREA } from "../config/areas.js"
 import { ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
@@ -69,6 +70,7 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
   const enviar = accion(async () => {
     if (!f.info_cliente?.trim()) return toast("Escribí qué le informamos al cliente", "err")
     if (!Number(f.precio_total)) return toast("Falta el precio", "err")
+    if (versionesDe(f.tipo) && !f.sin_repuesto && !f.calidad_pieza && !confirm("No marcaste la calidad del repuesto y el cliente no la va a ver.\n\n¿Enviar el presupuesto igual?")) return
     const data = await guardar({ estado: "Presupuestado", presupuesto_estado: "Enviado", presupuesto_fecha: new Date().toISOString() }, "Presupuesto listo")
     if (data) { if (data.cliente_tel) await avisarCliente(data); onCerrar() }
   })

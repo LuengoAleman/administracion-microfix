@@ -99,5 +99,15 @@ begin
   return n;
 end $$;
 revoke execute on function privado.cargar_lista(uuid,timestamptz,text) from public;
+-- El cliente ve la marca y la calidad de lo que se le instala. Nunca el proveedor, el costo ni los datos técnicos del taller
+create or replace function privado.repuesto_cliente(p_tipo text, p_calidad text) returns text language sql immutable set search_path = '' as $$
+  select 'Repuesto que se instala: ' || case p_tipo when 'Cambio de pantalla' then 'pantalla ' when 'Batería' then 'batería ' else '' end || c || '.'
+  from (select trim(regexp_replace(coalesce(p_calidad,''), '\s*\((sin )?ic removible\)|\s*·\s*(con|sin) marco', '', 'gi')) c) x where c <> '' $$;
+revoke execute on function privado.repuesto_cliente(text,text) from public;
+create or replace function public.ver_orden(p_codigo text) returns table(nro_orden text, equipo text, falla text, estado text, ingreso date, informe text, presupuesto text, total numeric, sena numeric, condiciones text) language sql stable security definer set search_path = '' as $$
+  select r.nro_orden, trim(concat_ws(' ', r.marca, r.modelo)), r.tipo, r.estado, r.fecha,
+    nullif(concat_ws(E'\n\n', nullif(r.info_cliente,''), case when r.estado not in ('Ingresado','Diagnosticando') then privado.repuesto_cliente(r.tipo, r.calidad_pieza) end, case when r.estado not in ('Ingresado','Diagnosticando') then privado.texto_donante(r.id) end), ''),
+    r.presupuesto_estado, case when r.presupuesto_estado is not null then r.precio_total end, r.sena, r.condiciones
+  from public.reparaciones r where length(p_codigo) = 32 and r.codigo = p_codigo $$;
 commit;
 notify pgrst, 'reload schema';
