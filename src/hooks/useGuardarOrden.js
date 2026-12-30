@@ -8,7 +8,7 @@ import { saveReparacion } from "../services/reparacionesService.js"
 import { today } from "../utils/formatters.js"
 
 const TEXTOS = ["nro_orden", "cliente_nombre", "cliente_tel", "cliente_email", "marca", "modelo", "tipo", "descripcion", "notas", "estado"]
-const OPCIONALES = ["imei", "condiciones", "accesorios", "estado_equipo", "recepcion", "urgente_motivo", "urgente_hasta", "diagnostico", "info_cliente", "presupuesto_estado", "presupuesto_fecha", "ultima_novedad"]
+const OPCIONALES = ["imei", "condiciones", "accesorios", "estado_equipo", "recepcion", "urgente_motivo", "urgente_hasta", "diagnostico", "info_cliente", "presupuesto_estado", "presupuesto_fecha", "ultima_novedad", "proveedor_pieza"]
 
 // Guarda cliente, orden y pedido de compra. La usan el ingreso, la edición y el técnico.
 export function useGuardarOrden({ reps, setReps, clients, setClients, stock, compras, setCompras, reload, uid, recepcion, repuestos = true }) {
@@ -59,7 +59,7 @@ export function useGuardarOrden({ reps, setReps, clients, setClients, stock, com
   async function sincronizarCompra(rep, repuesto, turno_id) {
     const previa = compras.find(c => (c.reparacion_id === rep.id || (turno_id && c.turno_id === turno_id)) && c.estado !== "Recibido")
     if (repuesto.estado === "comprar") {
-      const pedido = { descripcion: repuesto.descripcion, categoria: repuesto.categoria, modelo: repuesto.modelo, stock_id: repuesto.item?.id || null, ...(turno_id ? { reparacion_id: rep.id } : {}) }
+      const pedido = { descripcion: repuesto.descripcion, categoria: repuesto.categoria, modelo: repuesto.modelo, stock_id: repuesto.item?.id || null, ...(turno_id ? { reparacion_id: rep.id } : {}), ...(rep.proveedor_pieza ? { proveedor: rep.proveedor_pieza } : {}) }
       if (previa && previa.estado !== "Pendiente") return null
       const { data, error } = await saveCompra(previa ? pedido : { user_id: uid, reparacion_id: rep.id, ...pedido }, previa?.id)
       if (error) return error

@@ -56,3 +56,8 @@ test("el acceso se pregunta, y la clave nunca va en el texto de la orden", () =>
   assert.match(faltaAcceso({ modo: "niega", clave: "" }), /acepte/); assert.equal(faltaAcceso({ modo: "niega", clave: "", acepta: true }), "")
   assert.match(textoAcceso({ acceso: { modo: "niega" } }), /garantizar/); assert.equal(textoAcceso(null), ""); assert.ok(!textoAcceso({ acceso: { modo: "deja", clave: "9876" } }).includes("9876"))
 })
+test("se reinicia o se apaga: queda anotado, propone revisar placa y batería, y deja probar el resto", () => {
+  const x = responder({}, "", "encendido", "Se reinicia solo")
+  assert.equal(x.estado, "Se reinicia solo"); assert.ok(pruebasPara(1, x.prueba).some(p => p.id === "tacto"))
+  assert.deepEqual(detallesDe("Se apaga solo")[0].propone, ["Batería", "Placa / Componentes"])
+})

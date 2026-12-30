@@ -4,6 +4,7 @@ import { StockScrap } from "../components/repuestos/StockScrap.jsx"
 import { AutoInput } from "../components/common/AutoInput.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
+import { MontoInput } from "../components/common/MontoInput.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { CATS_STOCK } from "../config/catalogs.js"
 import { filterStock, isLowStock, stockValue } from "../logic/stock.js"
@@ -68,7 +69,7 @@ export function StockPage({stock,setStock,reps,toast,uid,perfil,foco}){
             <FieldGroup label="Sirve para (modelos)"><input value={form.modelos||""} onChange={e=>setForm(p=>({...p,modelos:e.target.value}))} style={inputStyle} placeholder="iPhone 13, iPhone 14"/></FieldGroup>
             <FieldGroup label="Cantidad"><NumInput value={form.cantidad} onChange={v=>setForm(p=>({...p,cantidad:v}))}/></FieldGroup>
             <FieldGroup label="Mínimo"><NumInput value={form.minimo} onChange={v=>setForm(p=>({...p,minimo:v}))}/></FieldGroup>
-            <FieldGroup label="Costo unit. ($)"><NumInput value={form.costo_unitario} onChange={v=>setForm(p=>({...p,costo_unitario:v}))}/></FieldGroup>
+            <FieldGroup label="Costo unit. ($)"><MontoInput value={form.costo_unitario} onChange={v=>setForm(p=>({...p,costo_unitario:v}))}/></FieldGroup>
             <FieldGroup label="Proveedor"><input value={form.proveedor||""} onChange={e=>setForm(p=>({...p,proveedor:e.target.value}))} style={inputStyle} placeholder="ej. MercadoLibre"/></FieldGroup>
           </div>
           <div style={{display:"flex",gap:10,justifyContent:"flex-end"}}>

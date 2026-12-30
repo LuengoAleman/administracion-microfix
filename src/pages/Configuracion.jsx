@@ -6,6 +6,7 @@ import { ListasPropias } from "../components/equipo/ListasPropias.jsx"
 import { ListaPrecios } from "../components/equipo/ListaPrecios.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
+import { MontoInput } from "../components/common/MontoInput.jsx"
 import { Zonas } from "../components/turnos/Zonas.jsx"
 import { TIPO_REP } from "../config/catalogs.js"
 import { borrarServicio, guardarAgenda, guardarServicio, leerAgenda } from "../services/turnosService.js"
@@ -29,8 +30,8 @@ function Servicio({ s, uid, setServicios, toast, onListo }) {
     <div style={grilla}>
       <FieldGroup label="Nombre para el cliente"><input aria-label="Nombre del servicio" value={f.nombre} onChange={c("nombre")} style={inputStyle} /></FieldGroup>
       <FieldGroup label="Tipo de reparación"><SelectorTipo aria-label="Tipo de reparación" value={f.tipo} onChange={c("tipo")} /></FieldGroup>
-      <FieldGroup label="Valor inicial ($)"><NumInput aria-label="Valor inicial" value={f.precio_inicial || 0} onChange={c("precio_inicial")} /></FieldGroup>
-      <FieldGroup label="Seña ($)"><NumInput aria-label="Seña del servicio" value={f.sena} onChange={c("sena")} /></FieldGroup>
+      <FieldGroup label="Valor inicial ($)"><MontoInput aria-label="Valor inicial" value={f.precio_inicial || 0} onChange={c("precio_inicial")} /></FieldGroup>
+      <FieldGroup label="Seña ($)"><MontoInput aria-label="Seña del servicio" value={f.sena} onChange={c("sena")} /></FieldGroup>
       <FieldGroup label="Min. tapa a presión"><NumInput value={f.minutos_presion} onChange={c("minutos_presion")} /></FieldGroup>
       <FieldGroup label="Min. tapa pegada"><NumInput value={f.minutos_pegado} onChange={c("minutos_pegado")} /></FieldGroup>
       <FieldGroup label="Min. iPhone"><NumInput value={f.minutos_iphone} onChange={c("minutos_iphone")} /></FieldGroup>
@@ -93,7 +94,7 @@ export function Configuracion({ perfil, precios, setPrecios, reload, servicios, 
     {a && <div style={{ ...cardStyle, marginBottom: 20, borderColor: a.guardia_activa ? "var(--c-accent2,#ff6b35)" : C.border }}>
       <b>🚨 Guardia 24 horas para equipos mojados</b>
       <label style={{ display: "block", margin: "12px 0" }}><input type="checkbox" checked={!!a.guardia_activa} onChange={poner("guardia_activa")} /> <b>Guardia disponible.</b> Apagala cuando no haya nadie para atender: nadie va a poder pagarla.</label>
-      <div style={grilla}><FieldGroup label="Costo fijo ($)"><NumInput aria-label="Costo de la guardia" value={a.guardia_precio ?? 199000} onChange={poner("guardia_precio")} /></FieldGroup><FieldGroup label="Minutos para organizar la salida"><NumInput aria-label="Minutos de salida" value={a.guardia_salida ?? 20} onChange={poner("guardia_salida")} /></FieldGroup><FieldGroup label="Plazo del informe"><input aria-label="Plazo del informe" value={a.guardia_demora || ""} onChange={poner("guardia_demora")} style={inputStyle} /></FieldGroup></div>
+      <div style={grilla}><FieldGroup label="Costo fijo ($)"><MontoInput aria-label="Costo de la guardia" value={a.guardia_precio ?? 199000} onChange={poner("guardia_precio")} /></FieldGroup><FieldGroup label="Minutos para organizar la salida"><NumInput aria-label="Minutos de salida" value={a.guardia_salida ?? 20} onChange={poner("guardia_salida")} /></FieldGroup><FieldGroup label="Plazo del informe"><input aria-label="Plazo del informe" value={a.guardia_demora || ""} onChange={poner("guardia_demora")} style={inputStyle} /></FieldGroup></div>
       <div style={{ margin: "14px 0" }}><b style={{ fontSize: 14 }}>Técnicos que hacen guardia</b><div style={{ fontSize: 12, color: C.muted }}>El cliente ve, recién al pagar, el número de quien esté de turno. El turno también se cambia desde Turnos.</div>
         {(a.guardias || []).map((g, i) => <div key={i} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8 }}>
           <label style={{ fontSize: 13 }}><input type="radio" name="deturno" checked={!!g.telefono && a.guardia_telefono === g.telefono} onChange={() => poner("guardia_telefono")(g.telefono)} /> De turno</label>

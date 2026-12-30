@@ -1,7 +1,7 @@
 import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useState } from "react"
 import { Empty } from "../components/common/Empty.jsx"
-import { NumInput } from "../components/common/NumInput.jsx"
+import { MontoInput } from "../components/common/MontoInput.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { CATS_GASTO, ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
 import { rentabilidad } from "../logic/taller.js"
@@ -54,7 +54,7 @@ export function Finanzas({reps,gastos,setGastos,toast,uid}){
           <div style={{fontWeight:700,marginBottom:14}}>Registrar gasto</div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12}}>
             <FieldGroup label="Concepto"><input value={form.concepto} onChange={e=>setForm(p=>({...p,concepto:e.target.value}))} style={inputStyle} placeholder="ej. Pantalla iPhone OLED"/></FieldGroup>
-            <FieldGroup label="Monto ($)"><NumInput value={form.monto} onChange={v=>setForm(p=>({...p,monto:v}))}/></FieldGroup>
+            <FieldGroup label="Monto ($)"><MontoInput value={form.monto} onChange={v=>setForm(p=>({...p,monto:v}))}/></FieldGroup>
             <FieldGroup label="Fecha"><input type="date" value={form.fecha} onChange={e=>setForm(p=>({...p,fecha:e.target.value}))} style={inputStyle}/></FieldGroup>
             <FieldGroup label="Categoría"><select value={form.categoria} onChange={e=>setForm(p=>({...p,categoria:e.target.value}))} style={inputStyle}>{CATS_GASTO.map(c=><option key={c}>{c}</option>)}</select></FieldGroup>
           </div>

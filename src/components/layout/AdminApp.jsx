@@ -154,7 +154,7 @@ export function AdminApp({ session }) {
       {tab === "ayuda" && <Asistencia key={JSON.stringify(pedidoAyuda)} {...shared} pedido={pedidoAyuda} />}
       {tab === "guardia" && <GuardiaPanel {...shared} />}
       {tab === "config" && perfil.rol === "gerente" && <Configuracion {...shared} />}
-      {tab === "tareas" && <MisTareas {...shared} />}
+      {tab === "tareas" && <MisTareas {...shared} foco={foco.tab === tab ? foco : null} />}
       {tab === "reps" && <Reparaciones {...shared} />}
       {tab === "compras" && <Compras key={foco.n} {...shared} foco={foco.tab === tab && foco.parte} />}
       {tab === "clients" && <Clientes key={foco.n} {...shared} foco={foco.tab === tab && foco.parte} />}

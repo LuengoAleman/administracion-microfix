@@ -15,6 +15,7 @@ export const SUGIERE = {
   "Tapa rajada": ["Cambio de tapa"], "Tapa rayada": ["Cambio de tapa"], "Vidrio de cámara roto": ["Vidrio de cámara"], "Vidrio de cámara rayado": ["Vidrio de cámara"],
   "Marco rayado": ["Arreglo de marco"], "Marco golpeado": ["Arreglo de marco"], "Falta parte del marco": ["Arreglo de marco"], "Doblado": ["Arreglo de marco"],
   "No enciende": ["Placa / Componentes", "Batería"], "Queda en el logo": ["Software", "Placa / Componentes"], "No carga": ["Conector de carga", "Batería"], "Batería gastada": ["Batería"],
+  "Se reinicia solo": ["Placa / Componentes", "Batería"], "Se apaga solo": ["Batería", "Placa / Componentes"],
   "Sin señal": ["Señal"], "Sin Wi-Fi ni Bluetooth": ["Wi-Fi / Bluetooth"], "Falla el audio": ["Auricular/Micrófono"], "Falla la cámara": ["Cámara"], "Mojado": ["Limpieza química"],
 }
 // Cada detalle marcado, con lo que se propone. Lo escrito a mano va sin propuesta
@@ -32,7 +33,7 @@ const NO_PUDE = ["No lo pude probar"]
 // Prueba guiada. Cada nivel suma herramientas. Opción: [respuesta, detalle que anota sola]
 export const PRUEBAS = [
   { id: "encendido", nivel: 1, icono: "⏻", nombre: "Encendido", titulo: "Tocá el botón de encendido", como: "Mantenelo apretado 10 segundos. Mirá si aparece el logo, si vibra o si suena.",
-    opciones: [["Enciende"], ["Vibra o suena, sin imagen", "No da imagen"], ["Queda en el logo", "Queda en el logo"], ["No enciende", "No enciende"], NO_PUDE] },
+    opciones: [["Enciende"], ["Vibra o suena, sin imagen", "No da imagen"], ["Se reinicia solo", "Se reinicia solo"], ["Se apaga solo", "Se apaga solo"], ["Queda en el logo", "Queda en el logo"], ["No enciende", "No enciende"], NO_PUDE] },
   { id: "carga", nivel: 1, icono: "🔌", nombre: "Al enchufarlo", titulo: "Enchufalo con el tester USB", como: "Poné el tester (el medidor) entre el cargador y el cable. Esperá un minuto y mirá si el teléfono muestra que está cargando.",
     opciones: [["Carga"], ["Carga si muevo el cable", "No carga"], ["No carga", "No carga"], NO_PUDE] },
   { id: "tacto", nivel: 1, icono: "👆", nombre: "Tacto", prendido: true, titulo: "Probá el tacto", como: "Pedile al cliente que lo desbloquee. Mantené apretado un ícono y arrastralo por toda la pantalla, hasta los bordes. Si se suelta en un lugar, ahí falla.",
@@ -62,13 +63,15 @@ export function faltaParaSubir(guia, nivel) {
   return nivel > 2 ? null : { faltan: Math.max(1, VECES[nivel + 1] - (guia?.hechos?.recepcion || 0)), meta: VECES[nivel + 1], suma: PRUEBAS.filter(p => p.nivel === nivel + 1).map(p => p.nombre) }
 }
 // Mojado no se prende ni se enchufa. Lo que necesita pantalla y sistema aparece cuando enciende
-export const pruebasPara = (nivel, prueba = {}, mojado = false) => mojado ? [] : PRUEBAS.filter(p => p.nivel <= nivel && (!p.prendido || prueba.encendido === "Enciende"))
+// Con un equipo que se reinicia o se apaga se puede probar el resto mientras aguanta
+const PRENDE = ["Enciende", "Se reinicia solo", "Se apaga solo"]
+export const pruebasPara = (nivel, prueba = {}, mojado = false) => mojado ? [] : PRUEBAS.filter(p => p.nivel <= nivel && (!p.prendido || PRENDE.includes(prueba.encendido)))
 export const pruebaCompleta = (nivel, prueba = {}, mojado = false) => mojado || pruebasPara(nivel, prueba).every(p => prueba[p.id])
 // Al cambiar una respuesta se corrige también el detalle que había anotado
 export function responder(prueba, estado, id, valor) {
   const p = PRUEBAS.find(x => x.id === id), de = v => p.opciones?.find(o => o[0] === v)?.[1], nueva = { ...prueba, [id]: valor }
   if (!valor) delete nueva[id]
-  if (id === "encendido" && valor !== "Enciende") for (const x of PRUEBAS) if (x.prendido) delete nueva[x.id]
+  if (id === "encendido" && !PRENDE.includes(valor)) for (const x of PRUEBAS) if (x.prendido) delete nueva[x.id]
   const anotados = pr => PRUEBAS.map(x => x.opciones?.find(o => o[0] === pr[x.id])?.[1]).filter(Boolean)
   const quedan = anotados(nueva), sacar = anotados(prueba).filter(x => !quedan.includes(x))
   return { prueba: nueva, estado: conDetalle(sinDetalles(estado, sacar), de(valor)) }

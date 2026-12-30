@@ -7,7 +7,7 @@ export const colorMarca = tipo => TIPOS_MARCA[String(tipo).split(" + ")[0]] || "
 export const GRUPOS_DANO = [
   { nombre: "Pantalla", color: "#4d8dff", lista: ["Pantalla rota", "Pantalla rajada", "Pantalla rayada", "Pantalla con manchas", "Pantalla con líneas", "No da imagen", "No responde al tacto"] },
   { nombre: "Tapa, marco y cámara", color: "#ff9540", lista: ["Tapa rajada", "Tapa rayada", "Vidrio de cámara roto", "Vidrio de cámara rayado", "Marco rayado", "Marco golpeado", "Falta parte del marco", "Doblado"] },
-  { nombre: "Funcionamiento", color: "#e5484d", lista: ["No enciende", "Queda en el logo", "No carga", "Batería gastada", "Sin señal", "Sin Wi-Fi ni Bluetooth", "Falla el audio", "Falla la cámara"] },
+  { nombre: "Funcionamiento", color: "#e5484d", lista: ["No enciende", "Se reinicia solo", "Se apaga solo", "Queda en el logo", "No carga", "Batería gastada", "Sin señal", "Sin Wi-Fi ni Bluetooth", "Falla el audio", "Falla la cámara"] },
   { nombre: "Qué le pasó", color: "#22b8cf", lista: ["Mojado", "Se cayó", "Faltan piezas", "Ya fue abierto"] },
 ]
 export const DANOS = GRUPOS_DANO.flatMap(g => g.lista)

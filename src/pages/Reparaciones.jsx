@@ -12,10 +12,11 @@ import { EstadoEquipo } from "../components/equipo/EstadoEquipo.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { usa } from "../logic/versiones.js"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
-import { NumInput } from "../components/common/NumInput.jsx"
+import { MontoInput } from "../components/common/MontoInput.jsx"
 import { Cobrar } from "../components/caja/Cobrar.jsx"
 import { puede } from "../logic/acceso.js"
 import { saldoDe, sinPrecio } from "../logic/cierre.js"
+import { CostoRepuesto } from "../components/orden/CostoRepuesto.jsx"
 import { PonerPrecio } from "../components/orden/PonerPrecio.jsx"
 import { Fotos } from "../components/equipo/Fotos.jsx"
 import { OrdenServicio } from "../components/orden/OrdenServicio.jsx"
@@ -121,9 +122,9 @@ export function Reparaciones(props){
             <FieldGroup label="Estado"><select value={form.estado} onChange={e=>f("estado",e.target.value)} style={inputStyle}>{(editId?estadosPara(reps.find(r=>r.id===editId)||form,perfil):["Ingresado"]).map(e=><option key={e} value={e}>{estadoTexto(e)}</option>)}</select></FieldGroup>
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
-            <FieldGroup label="Costo repuesto ($)"><NumInput value={form.costo_pieza} onChange={v=>f("costo_pieza",v)}/></FieldGroup>
-            <FieldGroup label="Mano de obra ($)"><NumInput value={form.precio_mo} onChange={v=>f("precio_mo",v)}/></FieldGroup>
-            <FieldGroup label="Total a cobrar ($)"><NumInput value={form.precio_total} onChange={v=>f("precio_total",v)} style={{borderColor:C.accent,color:C.accent,fontWeight:700}}/></FieldGroup>
+            <FieldGroup label="Total a cobrar ($)"><MontoInput aria-label="Total a cobrar" value={form.precio_total} onChange={v=>f("precio_total",v)} style={{borderColor:C.accent,color:C.accent,fontWeight:700}}/></FieldGroup>
+            <FieldGroup label="Mano de obra (automática)"><MontoInput aria-label="Mano de obra" value={form.precio_mo} onChange={v=>f("precio_mo",v)}/></FieldGroup>
+            <CostoRepuesto tipo={form.tipo} marca={form.marca} modelo={form.modelo} costo={form.costo_pieza} proveedor={form.proveedor_pieza} valor={form.precio_total} onCambio={c=>Object.entries(c).forEach(([k,v])=>f(k,v))}/>
             <FieldGroup label="Área"><select value={AREA[form.area]?form.area:areaDe(form)} onChange={e=>f("area",e.target.value)} style={{...inputStyle,color:AREA[areaDe(form)].color,fontWeight:700}}>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></FieldGroup>
             <FieldGroup label="Operario"><select value={form.operario_id||""} onChange={e=>f("operario_id",e.target.value)} style={inputStyle}><option value="">Sin asignar</option>{ops.map(o=><option key={o.id} value={o.id} disabled={falta(o)}>{nombreCon(o)}</option>)}</select></FieldGroup>
           </div>

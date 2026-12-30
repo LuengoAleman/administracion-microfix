@@ -3,7 +3,7 @@ import { borrarPrecio, guardarPrecio, subirPrecios } from "../../services/precio
 import { C, cardStyle, dangerButtonStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
 import { textoError } from "../../utils/errores.js"
 import { BotonCerrar } from "../common/BotonCerrar.jsx"
-import { NumInput } from "../common/NumInput.jsx"
+import { MontoInput } from "../common/MontoInput.jsx"
 import { BuscadorModelo } from "./BuscadorModelo.jsx"
 
 const TIPOS = ["Cambio de pantalla", "Batería", "Conector de carga", "Cámara"]
@@ -13,8 +13,8 @@ function Fila({ p, guardar, borrar }) {
   const cambio = f.precio !== Number(p.precio) || f.precio_mejor !== (Number(p.precio_mejor) || 0)
   return <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", borderTop: `1px solid ${C.border}`, padding: "8px 0", opacity: p.visible ? 1 : .5 }}>
     <b style={{ flex: 1, minWidth: 150 }}>{p.marca} {p.modelo}</b>
-    <NumInput aria-label={`Precio de ${p.modelo}`} value={f.precio} onChange={v => setF(x => ({ ...x, precio: v }))} style={{ width: 110 }} />
-    {p.tipo === "Cambio de pantalla" && <NumInput aria-label={`Calidad superior de ${p.modelo}`} value={f.precio_mejor} onChange={v => setF(x => ({ ...x, precio_mejor: v }))} style={{ width: 110 }} />}
+    <MontoInput aria-label={`Precio de ${p.modelo}`} value={f.precio} onChange={v => setF(x => ({ ...x, precio: v }))} style={{ width: 110 }} />
+    {p.tipo === "Cambio de pantalla" && <MontoInput aria-label={`Calidad superior de ${p.modelo}`} value={f.precio_mejor} onChange={v => setF(x => ({ ...x, precio_mejor: v }))} style={{ width: 110 }} />}
     {cambio && <button style={primaryButtonStyle} onClick={() => guardar({ id: p.id, precio: Number(f.precio), precio_mejor: Number(f.precio_mejor) || null })}>Guardar</button>}
     <button style={{ ...ghostButtonStyle, padding: "8px 10px" }} title={p.visible ? "Dejar de mostrarlo a los clientes" : "Mostrarlo a los clientes"} onClick={() => guardar({ id: p.id, visible: !p.visible })}>{p.visible ? "👁️ Se ve" : "🙈 Oculto"}</button>
     <button aria-label={`Borrar ${p.modelo}`} style={{ ...dangerButtonStyle, padding: "8px 10px" }} onClick={() => borrar(p)}>✕</button>
@@ -54,7 +54,7 @@ export function ListaPrecios({ precios, setPrecios, reload, uid, toast }) {
     </div>
     {nuevo && <div style={{ border: `1px solid ${C.accent}`, borderRadius: 10, padding: 12, marginBottom: 12 }}><BotonCerrar onClick={() => setNuevo(null)} /><b>{tipo}: modelo nuevo</b><div style={{ clear: "both" }} />
       <BuscadorModelo marca={nuevo.marca} modelo={nuevo.modelo} onElegir={m => setNuevo(n => ({ ...n, marca: m.marca, modelo: m.modelo }))} />
-      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}><NumInput aria-label="Precio nuevo" placeholder="Precio $" value={nuevo.precio} onChange={v => setNuevo(n => ({ ...n, precio: v }))} style={{ width: 130 }} />{tipo === TIPOS[0] && <NumInput aria-label="Calidad superior nueva" placeholder="Superior $" value={nuevo.precio_mejor} onChange={v => setNuevo(n => ({ ...n, precio_mejor: v }))} style={{ width: 130 }} />}
+      <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}><MontoInput aria-label="Precio nuevo" placeholder="Precio $" value={nuevo.precio} onChange={v => setNuevo(n => ({ ...n, precio: v }))} style={{ width: 130 }} />{tipo === TIPOS[0] && <MontoInput aria-label="Calidad superior nueva" placeholder="Superior $" value={nuevo.precio_mejor} onChange={v => setNuevo(n => ({ ...n, precio_mejor: v }))} style={{ width: 130 }} />}
         <button style={primaryButtonStyle} disabled={!nuevo.modelo || !nuevo.precio} onClick={async () => { if (await guardar({ user_id: uid, tipo, marca: nuevo.marca, modelo: nuevo.modelo, precio: Number(nuevo.precio), precio_mejor: Number(nuevo.precio_mejor) || null })) setNuevo(null) }}>Agregar</button></div></div>}
     <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginBottom: 6 }}>{lista.length} modelos{tipo === TIPOS[0] && " · primer precio: compatible · segundo: calidad superior"}</div>
     <div style={{ maxHeight: 460, overflowY: "auto" }}>{lista.map(p => <Fila key={p.id + p.precio + p.precio_mejor} p={p} guardar={guardar} borrar={borrar} />)}{!lista.length && <p style={{ color: "var(--c-sub,#a3a9bf)" }}>No hay precios cargados acá.</p>}</div>

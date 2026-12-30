@@ -1,3 +1,4 @@
+import { recalcular } from "./cierre.js"
 export const EMPTY_REPARACION = {
   nro_orden: "", cliente_nombre: "", cliente_tel: "", cliente_email: "", cliente_dni: "", cliente_id: "",
   marca: "", modelo: "", tipo: "", descripcion: "", estado: "Ingresado", operario_id: "",
@@ -23,12 +24,7 @@ export function updateRepairForm(current, key, value, clients = []) {
       next.cliente_id = found.id
     }
   }
-  if (key === "costo_pieza" || key === "precio_mo") {
-    const cp = key === "costo_pieza" ? Number(value) : Number(next.costo_pieza)
-    const mo = key === "precio_mo" ? Number(value) : Number(next.precio_mo)
-    next.precio_total = cp + mo + (Number(next.recargo) || 0)
-  }
-  return next
+  return recalcular(next, { [key]: value })
 }
 
 export function filterRepairs(reps, status, search) {
