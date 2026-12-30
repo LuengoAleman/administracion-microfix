@@ -6,6 +6,8 @@ export const listarCaja = () => supabase.from("cobros").select("*").gte("created
 export const listarCierres = () => supabase.from("cierres").select("*").order("created_at", { ascending: false }).limit(60)
 // Repuestos
 export const entregarStock = (stock, operario, reparacion) => supabase.rpc("entregar_stock", { p_stock: stock, p_operario: operario, p_reparacion: reparacion || null })
-export const usarScrap = (reparacion, pieza, donante) => supabase.rpc("usar_scrap", { p_reparacion: reparacion, p_pieza: pieza, p_donante: donante })
+export const usarScrap = (reparacion, pieza, donante, placa) => supabase.rpc("usar_scrap", { p_reparacion: reparacion, p_pieza: pieza, p_donante: donante, p_placa: placa || null })
+export const stockScrap = () => supabase.rpc("stock_scrap")
+export const guardarPlaca = p => supabase.rpc("guardar_placa", { p_id: p.id || null, p_modelo: p.modelo, p_nota: p.nota || "", p_agotada: !!p.agotada })
 export const cerrarRepuesto = (id, usado, motivo = null) => supabase.rpc("cerrar_repuesto", { p_entrega: id, p_usado: usado, p_motivo: motivo })
 export const recibirDevolucion = (id, sano, nota = null) => supabase.rpc("recibir_devolucion", { p_entrega: id, p_sano: sano, p_nota: nota })

@@ -1,5 +1,6 @@
 import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useState } from "react"
+import { StockScrap } from "../components/repuestos/StockScrap.jsx"
 import { AutoInput } from "../components/common/AutoInput.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
@@ -105,6 +106,7 @@ export function StockPage({stock,setStock,reps,toast,uid,perfil,foco}){
           )
         })}
       </div>
+      {(perfil.operario_id||puede(perfil,"compras")||admin)&&<StockScrap toast={toast} search={search}/>}
     </div>
   )
 
