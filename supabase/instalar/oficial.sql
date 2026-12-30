@@ -3177,6 +3177,51 @@ create or replace function public.orden_cliente(p_codigo text) returns jsonb lan
   where length(p_codigo) = 32 and r.codigo = p_codigo $$;
 revoke execute on function public.orden_cliente(text) from public;
 grant execute on function public.orden_cliente(text) to anon, authenticated;
+-- La clave del teléfono va aparte: nadie lee la tabla, se pide de a una, queda anotado quién la vio y se borra sola al entregar
+create table if not exists privado.claves_equipo (
+  reparacion_id uuid primary key references public.reparaciones(id) on delete cascade,
+  tipo text not null check (tipo in ('PIN','Contraseña','Patrón')), clave text not null check (length(clave) between 1 and 60),
+  cargada timestamptz not null default now());
+alter table privado.claves_equipo enable row level security;
+revoke all on privado.claves_equipo from public, anon, authenticated;
+
+create or replace function public.guardar_acceso(p_reparacion uuid, p_modo text, p_tipo text default null, p_clave text default null) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare r public.reparaciones; v jsonb;
+begin
+  if not privado.recepcion() and not privado.es_admin() then raise exception 'El acceso al equipo lo carga recepción'; end if;
+  if p_modo not in ('deja','sin_clave','niega') or p_modo is null then raise exception 'Elegí si el cliente deja acceso'; end if;
+  select * into r from public.reparaciones where id = p_reparacion and user_id = privado.negocio() for update;
+  if r.id is null then raise exception 'No encontramos esa orden'; end if;
+  if r.estado = 'Entregado' then raise exception 'El equipo ya se entregó'; end if;
+  delete from privado.claves_equipo where reparacion_id = r.id;
+  if p_modo = 'deja' then
+    if coalesce(trim(p_clave),'') = '' then raise exception 'Falta la clave del equipo'; end if;
+    insert into privado.claves_equipo(reparacion_id, tipo, clave) values (r.id, p_tipo, trim(p_clave));
+  end if;
+  v := coalesce(r.recepcion, '{}'::jsonb) || jsonb_build_object('acceso', jsonb_build_object('modo', p_modo, 'acepta', true, 'cuando', now()));
+  update public.reparaciones set recepcion = v where id = r.id;
+  return v;
+end $$;
+create or replace function public.ver_acceso(p_reparacion uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare r public.reparaciones; c privado.claves_equipo;
+begin
+  select * into r from public.reparaciones where id = p_reparacion and user_id = privado.negocio();
+  if r.id is null or not (privado.es_admin() or coalesce(r.operario_id = privado.mi_operario(), false)) then raise exception 'La clave la ve solo el técnico que tiene el equipo'; end if;
+  select * into c from privado.claves_equipo where reparacion_id = r.id;
+  if c.reparacion_id is null then raise exception 'No hay ninguna clave guardada'; end if;
+  insert into public.movimientos(dueno_id, quien, tabla, accion, registro_id, detalle) values (r.user_id, privado.mi_nombre(), 'reparaciones', 'Vio la clave', r.id, jsonb_build_object('nro_orden', r.nro_orden));
+  return jsonb_build_object('tipo', c.tipo, 'clave', c.clave);
+end $$;
+create or replace function privado.borrar_clave() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.estado = 'Entregado' then delete from privado.claves_equipo where reparacion_id = new.id; end if;
+  return null;
+end $$;
+revoke execute on function privado.borrar_clave() from public, anon, authenticated;
+drop trigger if exists zz_borrar_clave on public.reparaciones;
+create trigger zz_borrar_clave after update of estado on public.reparaciones for each row execute function privado.borrar_clave();
+revoke execute on function public.guardar_acceso(uuid, text, text, text), public.ver_acceso(uuid) from public, anon;
+grant execute on function public.guardar_acceso(uuid, text, text, text), public.ver_acceso(uuid) to authenticated;
 notify pgrst, 'reload schema';
 
 

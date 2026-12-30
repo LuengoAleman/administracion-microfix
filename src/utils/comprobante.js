@@ -1,11 +1,11 @@
 import { contactoDe, fiscalDe, redesDe } from "../logic/empresa.js"
 import { coloresDe, legible } from "../logic/tema.js"
 import { CARA, textoMarca } from "../logic/marcas.js"
-import { sinReparar, textoPrueba } from "../logic/recepcion.js"
+import { sinReparar, textoAcceso, textoPrueba } from "../logic/recepcion.js"
 import { fmtDate, fmtMoney, linkOrden } from "./formatters.js"
 export const datosOrden = r => [
   ["Cliente", r.cliente_nombre], ["DNI", r.cliente_dni], ["Teléfono", r.cliente_tel],
-  ["Equipo", [r.marca, r.modelo].filter(Boolean).join(" ")], ["IMEI", r.imei], ["Falla", r.tipo], ["Detalle", r.descripcion], ["Se lleva", r.recepcion?.entregado], ["Queda acá", r.accesorios || (r.recepcion?.devuelto ? "Solo el equipo" : "")], ["Cómo llegó", r.estado_equipo], ["Prueba al recibirlo", textoPrueba(r.recepcion)], ["Sin reparar", r.recepcion && sinReparar(r.estado_equipo, r.tipo).join(", ")], ["Daños al ingresar", r.danos],
+  ["Equipo", [r.marca, r.modelo].filter(Boolean).join(" ")], ["IMEI", r.imei], ["Falla", r.tipo], ["Detalle", r.descripcion], ["Se lleva", r.recepcion?.entregado], ["Queda acá", r.accesorios || (r.recepcion?.devuelto ? "Solo el equipo" : "")], ["Cómo llegó", r.estado_equipo], ["Prueba al recibirlo", textoPrueba(r.recepcion)], ["Acceso", textoAcceso(r.recepcion)], ["Sin reparar", r.recepcion && sinReparar(r.estado_equipo, r.tipo).join(", ")], ["Daños al ingresar", r.danos],
   ["Total", r.precio_total ? fmtMoney(r.precio_total) : "A presupuestar"], ["A cuenta", r.sena ? fmtMoney(r.sena) : ""], ["Saldo", r.sena && r.precio_total ? fmtMoney(r.precio_total - r.sena) : ""],
 ].filter(([, v]) => v)
 export const condicionesDe = (r, negocio) => [r.condiciones && `Sobre ${r.tipo.toLowerCase()}:\n${r.condiciones}`, negocio.condiciones].filter(Boolean).join("\n\n")
@@ -55,9 +55,10 @@ export async function pdfOrden(r, negocio, fotos = []) {
   y += 6
 
   // Cómo llegó: lo anotado y las fotos con los daños numerados
-  if (r.estado_equipo || r.danos || fotos.length || campos["Prueba al recibirlo"]) {
+  if (r.estado_equipo || r.danos || fotos.length || campos["Prueba al recibirlo"] || campos.Acceso) {
     titulo("Cómo recibimos tu equipo")
     if (r.estado_equipo || (!fotos.length && r.danos)) { letra(10, "#1c1c1c"); const l = partir(r.estado_equipo || r.danos, A); d.text(l, m, y); y += l.length * 4.6 + 2 }
+    if (campos.Acceso) { letra(10, "#3c3c3c"); const l = partir(`Acceso: ${campos.Acceso}`, A); lugar(l.length * 4.6 + 2); d.text(l, m, y); y += l.length * 4.6 + 2 }
     if (campos["Prueba al recibirlo"]) { letra(10, "#3c3c3c"); const l = partir(`Prueba: ${campos["Prueba al recibirlo"]}`, A); d.text(l, m, y); y += l.length * 4.6 + 2 }
     for (let i = 0; i < fotos.length; i += 2) {
       const par = fotos.slice(i, i + 2), celda = (A - 6) / 2, tope = 74

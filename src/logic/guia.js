@@ -9,7 +9,7 @@ export const LADO = { tecnico: "Técnico", admin: "Administrativo" }
 export const TAREAS = [
   { id: "ingreso", lado: "admin", tab: "ingreso", permiso: "recepcion", titulo: "Ingresar un equipo", pregunta: "Recibir un equipo y anotar todo en la orden",
     porque: "La orden es la prueba de cómo entró el equipo y evita que falten datos.",
-    pasos: ["Buscá al cliente por nombre o DNI. Si no está, tocá «Cliente nuevo».", "Sacale una foto de cada lado, sin funda, y marcá los golpes delante del cliente. Devolvele funda, chip y bandeja.", "Seguí la prueba guiada: encendido, carga y tacto. Escribí lo que cuenta el cliente y lo que ves vos. Al lado de cada detalle tocá lo que quiere reparar.", "Leele las condiciones, tocá «Crear orden» y dale el comprobante.", "Imprimí la etiqueta y pegásela al equipo en el momento."],
+    pasos: ["Buscá al cliente por nombre o DNI. Si no está, tocá «Cliente nuevo».", "Sacale una foto de cada lado, sin funda, y marcá los golpes delante del cliente. Devolvele funda, chip y bandeja.", "Seguí la prueba guiada: encendido, carga y tacto. Preguntá si deja la clave. Escribí lo que cuenta el cliente y lo que ves vos. Al lado de cada detalle tocá lo que quiere reparar.", "Leele las condiciones, tocá «Crear orden» y dale el comprobante.", "Imprimí la etiqueta y pegásela al equipo en el momento."],
     error: "Recibir el equipo sin foto. Si después aparece un golpe, no hay cómo demostrarlo." },
   { id: "aviso", lado: "admin", tab: "reps", permiso: "recepcion", titulo: "Avisarle al cliente", pregunta: "Contarle al cliente cómo va su reparación",
     porque: "Si le avisás antes, no llama para preguntar. El mensaje lleva un link donde mira el estado solo.",

@@ -91,3 +91,13 @@ export function textoPrueba(recepcion) {
   if (recepcion.mojado) return "No se encendió ni se enchufó porque ingresó mojado"
   return PRUEBAS.filter(p => recepcion.prueba?.[p.id]).map(p => `${p.nombre}: ${p.numero ? `${recepcion.prueba[p.id]} A` : recepcion.prueba[p.id].toLowerCase()}`).join(" · ")
 }
+
+// Acceso al teléfono: lo decide el cliente. No dejarlo limita lo que se puede probar, no le saca la garantía del trabajo hecho
+export const ACCESO = {
+  deja: ["Deja la clave", "El cliente autoriza a usar la clave solo para probar el equipo. Se borra del sistema al entregarlo."],
+  sin_clave: ["No tiene clave", "El equipo no tiene clave. El cliente autoriza a encenderlo y usarlo solo para probarlo."],
+  niega: ["No quiere dejar acceso", "El cliente prefiere no dar acceso. Sin acceso no podemos probar todas las funciones ni garantizar el funcionamiento de lo que no se pudo probar. La garantía del repuesto y del trabajo hecho se mantiene."],
+}
+export const TIPOS_CLAVE = ["PIN", "Contraseña", "Patrón"]
+export const faltaAcceso = a => !a?.modo ? "Preguntá si deja acceso al equipo" : a.modo === "deja" && (a.tipo === "Patrón" ? a.clave.length < 4 : !a.clave?.trim()) ? (a.tipo === "Patrón" ? "Dibujá el patrón (4 puntos o más)" : "Escribí la clave del equipo") : !a.acepta ? "Falta que el cliente acepte lo del acceso" : ""
+export const textoAcceso = r => r?.acceso?.modo ? ACCESO[r.acceso.modo]?.[1] || "" : ""

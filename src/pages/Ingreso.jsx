@@ -14,10 +14,11 @@ import { CARA, leerEstado, resumenMarcas } from "../logic/marcas.js"
 import { NoSeGuardo } from "../components/common/NoSeGuardo.jsx"
 import { OrdenServicio } from "../components/orden/OrdenServicio.jsx"
 import { AREA } from "../config/areas.js"
+import { PreguntarAcceso, SIN_ACCESO } from "../components/equipo/Acceso.jsx"
 import { SeEntrego } from "../components/equipo/SeEntrego.jsx"
 import { PruebaRecepcion } from "../components/equipo/PruebaRecepcion.jsx"
 import { DetalleYReparacion } from "../components/equipo/DetalleYReparacion.jsx"
-import { A_DIAGNOSTICAR, nivelRecepcion, pruebaCompleta, reparacionesDe, responder, sinReparar, textoPrueba, unirReparaciones } from "../logic/recepcion.js"
+import { A_DIAGNOSTICAR, faltaAcceso, nivelRecepcion, pruebaCompleta, reparacionesDe, responder, sinReparar, textoAcceso, textoPrueba, unirReparaciones } from "../logic/recepcion.js"
 import { clienteMarcado, conMouse } from "../logic/teclado.js"
 import { areaPorTipo, elegirOperario, estaActiva } from "../logic/areas.js"
 import { falta, nombreCon } from "../logic/presencia.js"
@@ -26,6 +27,7 @@ import { consultarRepuesto } from "../logic/repuestos.js"
 import { buscarClientes } from "../logic/taller.js"
 import { subirFoto } from "../services/fotosService.js"
 import { C, cardStyle, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../styles/theme.js"
+import { guardarAcceso } from "../services/reparacionesService.js"
 import { updateTurno } from "../services/turnosService.js"
 import { puede } from "../logic/acceso.js"
 import { conDescuento, precioLista } from "../logic/precios.js"
@@ -41,7 +43,7 @@ const PASOS = ["Cliente", "Equipo", "Falla", "Confirmar"]
 const grande = { ...inputStyle, fontSize: 16, padding: 12 }
 const grilla = { display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(200px,1fr))", gap: 12 }
 
-const REC = { prueba: {}, nota: "", entregado: "", confirmado: false }
+const REC = { prueba: {}, nota: "", entregado: "", confirmado: false, acceso: SIN_ACCESO }
 
 // Ingreso guiado para la asistente: cliente, equipo, falla y orden lista.
 export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toast, uid, servicios, turno, setTurnos, perfil, reload, cancelarOrden, avisarAlSalir, setTab, guia, repTypes, recargarGuia }) {
@@ -67,7 +69,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   const gremio = (form.cliente_id ? clients.find(c => c.id === form.cliente_id)?.tipo : form.cliente_tipo) === "gremio"
   const foto = fotos.dorso?.blob
   const mojado = leerEstado(form.estado_equipo).sel.includes("Mojado"), nivel = nivelRecepcion(guia, perfil), reparaciones = reparacionesDe(form.tipo)
-  const recepcion = { prueba: mojado ? {} : rec.prueba, nota: rec.nota.trim(), entregado: rec.entregado, devuelto: rec.confirmado, mojado, nivel, completa: rec.confirmado && pruebaCompleta(nivel, rec.prueba, mojado) }
+  const recepcion = { prueba: mojado ? {} : rec.prueba, nota: rec.nota.trim(), entregado: rec.entregado, devuelto: rec.confirmado, acceso: { modo: rec.acceso.modo, acepta: rec.acceso.acepta }, mojado, nivel, completa: rec.confirmado && pruebaCompleta(nivel, rec.prueba, mojado) }
   const danos = resumenMarcas(Object.entries(fotos).map(([cara, f]) => ({ cara, marcas: f?.marcas })))
   const [guardando, setGuardando] = useState(false)
   const [fallo, setFallo] = useState("")
@@ -116,7 +118,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
   function alResponder(id, v) { const x = responder(rec.prueba, form.estado_equipo, id, v); setRec(y => ({ ...y, prueba: x.prueba })); poner({ estado_equipo: x.estado }) }
   const pendiente = [
     !form.cliente_nombre?.trim() ? "Falta el nombre" : !form.cliente_dni && !form.cliente_tel ? "Falta el DNI o el teléfono" : "",
-    !(fotos.frente && fotos.dorso) && !sinFoto ? "Faltan las fotos de los dos lados" : !form.modelo ? "Falta el modelo" : !rec.confirmado ? "Confirmá qué se entregó al cliente" : "", !form.tipo ? (form.descripcion?.trim() || rec.nota.trim() ? "" : "Escribí qué cuenta el cliente o qué ves vos") : !Number(form.precio_mo) && !aPresupuestar ? "Escribí el valor, o marcá que se presupuesta después" : "", form.condiciones && !explicado ? "Falta explicar las condiciones" : "",
+    !(fotos.frente && fotos.dorso) && !sinFoto ? "Faltan las fotos de los dos lados" : !form.modelo ? "Falta el modelo" : !rec.confirmado ? "Confirmá qué se entregó al cliente" : "", (!form.tipo ? (form.descripcion?.trim() || rec.nota.trim() ? "" : "Escribí qué cuenta el cliente o qué ves vos") : !Number(form.precio_mo) && !aPresupuestar ? "Escribí el valor, o marcá que se presupuesta después" : "") || faltaAcceso(rec.acceso), form.condiciones && !explicado ? "Falta explicar las condiciones" : "",
   ][paso]
   useEffect(() => setInsiste(false), [paso, pendiente])
   async function confirmar() {
@@ -129,6 +131,10 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
       if (!f) continue
       const { error: e } = await subirFoto({ blob: f.blob, marcas: f.marcas, cara, negocio: uid, reparacion_id: data.id, momento: "ingreso" })
       if (e) toast(`La orden se guardó, pero la foto de ${CARA[cara].toLowerCase()} no. Subila desde Reparaciones, en «Orden y fotos».`, "err")
+    }
+    if (rec.acceso.modo === "deja") {
+      const { error: e } = await guardarAcceso(data.id, rec.acceso)
+      if (e) toast("La orden se guardó, pero la clave del equipo no. Cargala desde Reparaciones.", "err")
     }
     if (errorCompra) toast(`La orden se guardó, pero la compra no. ${textoError(errorCompra)}`, "err")
     if (!turno && Number(form.sena) > 0) {
@@ -209,6 +215,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
         <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 10 }}>Descripción de la falla</div>
         <div style={{ marginBottom: 14 }}><FieldGroup label="Lo que cuenta el cliente"><textarea data-primero {...campo("descripcion")} style={{ ...grande, minHeight: 70 }} placeholder="Se cayó ayer y dejó de cargar..." /></FieldGroup></div>
         <PruebaRecepcion nivel={nivel} guia={guia} prueba={rec.prueba} mojado={mojado} onResponder={alResponder} />
+        <PreguntarAcceso valor={rec.acceso} onCambio={acceso => setRec(x => ({ ...x, acceso }))} />
         <DetalleYReparacion estado={form.estado_equipo} tipo={form.tipo} repTypes={repTypes} onEstado={estado_equipo => poner({ estado_equipo })} onAlternar={alternarReparacion} />
         <FieldGroup label="Lo que ves vos (le llega al técnico, el cliente no lo ve)"><textarea aria-label="Lo que ve recepción" value={rec.nota} maxLength={600} onChange={e => setRec(x => ({ ...x, nota: e.target.value }))} style={{ ...grande, minHeight: 70 }} placeholder="El conector tiene pelusa. Con otro cable carga lento..." /></FieldGroup>
         {!form.tipo && <p style={{ margin: "12px 0 0", color: "var(--c-sub,#a3a9bf)" }}>Sin reparación elegida: entra «{A_DIAGNOSTICAR}», lo revisa un técnico y después se le pasa el precio.</p>}
@@ -229,7 +236,7 @@ export function Ingreso({ clients, reps, ops, stock, precios, guardarOrden, toas
       {paso === 3 && <>
         <div style={{ fontSize: 18, fontWeight: 800, marginBottom: 10 }}>¿Está todo bien?</div>
         <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-          <div style={{ lineHeight: 1.8 }}><div><b>{form.cliente_nombre}</b>{gremio && usa(perfil, "gremio") && " · Gremio"} · {[form.cliente_dni && `DNI ${form.cliente_dni}`, form.cliente_tel].filter(Boolean).join(" · ")}</div><div><b>{form.marca} {form.modelo}</b></div><div>Se lleva: <b>{rec.entregado || "nada"}</b> · Queda acá: <b>{form.accesorios ? `el equipo y ${form.accesorios.toLowerCase()}` : "solo el equipo"}</b></div>{form.estado_equipo && <div>Llega: <b>{form.estado_equipo}</b></div>}{danos ? <div style={{ color: C.warn }}>⚠️ {danos}</div> : (!fotos.frente || !fotos.dorso) && <div style={{ color: C.muted, fontSize: 13 }}>Falta la foto de {!fotos.frente && !fotos.dorso ? "frente y dorso" : !fotos.frente ? "frente" : "dorso"}. Te respalda si después hay un reclamo.</div>}<div>Se repara: <b>{form.tipo || A_DIAGNOSTICAR}</b></div>{sinReparar(form.estado_equipo, form.tipo).length > 0 && <div>Queda anotado, sin reparar: {sinReparar(form.estado_equipo, form.tipo).join(", ").toLowerCase()}</div>}{form.descripcion && <div>Cuenta el cliente: {form.descripcion}</div>}{textoPrueba(recepcion) && <div>Prueba: {textoPrueba(recepcion)}</div>}{!pruebaCompleta(nivel, rec.prueba, mojado) && <div style={{ color: C.warn }}>Falta terminar la prueba con el cliente. Podés seguir igual.</div>}{rec.nota.trim() && <div>Recepción vio: {rec.nota}</div>}<div style={{ color: AREA[area].color, fontWeight: 700 }}>{AREA[area].icon} {AREA[area].label} · {ops.find(o => o.id === form.operario_id)?.nombre || "Sin asignar"}</div><div>Valor: <b style={{ color: Number(form.precio_mo) > 0 ? undefined : C.warn }}>{Number(form.precio_mo) > 0 ? fmtMoney(form.precio_total) : "a presupuestar"}</b></div>{form.sena > 0 && <div>Seña: <b>{fmtMoney(form.sena)}</b></div>}</div>
+          <div style={{ lineHeight: 1.8 }}><div><b>{form.cliente_nombre}</b>{gremio && usa(perfil, "gremio") && " · Gremio"} · {[form.cliente_dni && `DNI ${form.cliente_dni}`, form.cliente_tel].filter(Boolean).join(" · ")}</div><div><b>{form.marca} {form.modelo}</b></div><div>Se lleva: <b>{rec.entregado || "nada"}</b> · Queda acá: <b>{form.accesorios ? `el equipo y ${form.accesorios.toLowerCase()}` : "solo el equipo"}</b></div>{form.estado_equipo && <div>Llega: <b>{form.estado_equipo}</b></div>}{danos ? <div style={{ color: C.warn }}>⚠️ {danos}</div> : (!fotos.frente || !fotos.dorso) && <div style={{ color: C.muted, fontSize: 13 }}>Falta la foto de {!fotos.frente && !fotos.dorso ? "frente y dorso" : !fotos.frente ? "frente" : "dorso"}. Te respalda si después hay un reclamo.</div>}<div>Se repara: <b>{form.tipo || A_DIAGNOSTICAR}</b></div>{sinReparar(form.estado_equipo, form.tipo).length > 0 && <div>Queda anotado, sin reparar: {sinReparar(form.estado_equipo, form.tipo).join(", ").toLowerCase()}</div>}{form.descripcion && <div>Cuenta el cliente: {form.descripcion}</div>}<div>Acceso: {textoAcceso(recepcion)}</div>{textoPrueba(recepcion) && <div>Prueba: {textoPrueba(recepcion)}</div>}{!pruebaCompleta(nivel, rec.prueba, mojado) && <div style={{ color: C.warn }}>Falta terminar la prueba con el cliente. Podés seguir igual.</div>}{rec.nota.trim() && <div>Recepción vio: {rec.nota}</div>}<div style={{ color: AREA[area].color, fontWeight: 700 }}>{AREA[area].icon} {AREA[area].label} · {ops.find(o => o.id === form.operario_id)?.nombre || "Sin asignar"}</div><div>Valor: <b style={{ color: Number(form.precio_mo) > 0 ? undefined : C.warn }}>{Number(form.precio_mo) > 0 ? fmtMoney(form.precio_total) : "a presupuestar"}</b></div>{form.sena > 0 && <div>Seña: <b>{fmtMoney(form.sena)}</b></div>}</div>
         </div>
         {form.condiciones && <div style={{ marginTop: 14, border: `1px solid ${C.warn}`, borderRadius: 10, padding: 14 }}>
           <b>Explicale al cliente:</b><Condiciones texto={form.condiciones} style={{ lineHeight: 1.7 }} />

@@ -13,3 +13,6 @@ export async function saveReparacion(payload, id) {
 }
 export const updateReparacion = (id, cambios) => supabase.from("reparaciones").update(cambios).eq("id", id).select().single()
 export const deleteReparacion = id => supabase.from("reparaciones").delete().eq("id", id)
+// La clave del teléfono no viaja con la orden: se guarda y se pide aparte
+export const guardarAcceso = (id, { modo, tipo, clave }) => supabase.rpc("guardar_acceso", { p_reparacion: id, p_modo: modo, p_tipo: modo === "deja" ? tipo : null, p_clave: modo === "deja" ? clave : null })
+export const verAcceso = id => supabase.rpc("ver_acceso", { p_reparacion: id })

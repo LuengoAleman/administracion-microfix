@@ -8,6 +8,7 @@ import { ordenUrgente } from "../logic/urgencia.js"
 import { progreso } from "../logic/guiaTecnica.js"
 import { duracion, enCurso, miDia, minutosDe } from "../logic/trabajo.js"
 import { pedirPrioridad } from "../services/trabajoService.js"
+import { AccesoOrden } from "../components/equipo/Acceso.jsx"
 import { SelectorTipo } from "../components/equipo/OtroTipo.jsx"
 import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { Empty } from "../components/common/Empty.jsx"
@@ -85,6 +86,7 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
     {perfil.operario_id !== r.operario_id && <p style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14, margin: "12px 0 0" }}>🛠️ {r.operario_id ? <>Esta orden la tiene <b>{ops.find(o => o.id === r.operario_id)?.nombre || "otro técnico"}</b>. Podés resolverla vos: queda registrado quién la cerró.</> : "Esta orden todavía no tiene técnico."}</p>}
     {ordenUrgente(r) && <div style={{ marginTop: 10 }}><Urgente x={r} /><DatoUrgente x={r} /></div>}
     {r.descripcion && <p style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14 }}>🗣️ {r.descripcion}</p>}
+    <AccesoOrden key={`a${r.id}`} r={r} puedeVer={perfil.operario_id === r.operario_id || puede(perfil, "administrar")} toast={toast} />
     {(textoPrueba(r.recepcion) || r.recepcion?.nota) && <div style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14, marginTop: 10, lineHeight: 1.5 }}>{textoPrueba(r.recepcion) && <div>🔌 <b>Recepción probó:</b> {textoPrueba(r.recepcion)}</div>}{r.recepcion?.nota && <div>👀 <b>Recepción vio:</b> {r.recepcion.nota}</div>}</div>}
     {sinReparar(r.estado_equipo, r.tipo).length > 0 && r.recepcion && <p style={{ fontSize: 14, color: C.warn }}>No pidió reparar: {sinReparar(r.estado_equipo, r.tipo).join(", ").toLowerCase()}.</p>}
     {(diag || rep) && <Avance {...{ r, trabajos, avances, tiempos, trabajo }} mio={perfil.operario_id === r.operario_id} />}

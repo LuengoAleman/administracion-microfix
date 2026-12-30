@@ -3,6 +3,7 @@ import { BotonCerrar } from "../components/common/BotonCerrar.jsx"
 import { useState } from "react"
 import { BuscadorModelo } from "../components/equipo/BuscadorModelo.jsx"
 import { textoPrueba } from "../logic/recepcion.js"
+import { AccesoOrden } from "../components/equipo/Acceso.jsx"
 import { SelectorTipo } from "../components/equipo/OtroTipo.jsx"
 import { AutoInput } from "../components/common/AutoInput.jsx"
 import { DatoUrgente, MarcarUrgente, ROJO, Urgente } from "../components/urgente/Urgente.jsx"
@@ -127,6 +128,7 @@ export function Reparaciones(props){
             <FieldGroup label="Operario"><select value={form.operario_id||""} onChange={e=>f("operario_id",e.target.value)} style={inputStyle}><option value="">Sin asignar</option>{ops.map(o=><option key={o.id} value={o.id} disabled={falta(o)}>{nombreCon(o)}</option>)}</select></FieldGroup>
           </div>
           <div style={{margin:"4px 0 14px"}}><EstadoEquipo key={editId||"nueva"} valor={form.estado_equipo} onCambio={v=>f("estado_equipo",v)}/></div>
+          {editId&&<AccesoOrden key={"a"+editId} r={form} puedeVer={puede(perfil,"administrar")} puedeCargar={puede(perfil,"recepcion")||puede(perfil,"administrar")} toast={toast} onGuardado={rec=>setForm(x=>({...x,recepcion:rec}))}/>}
           {(textoPrueba(form.recepcion)||form.recepcion?.nota)&&<div style={{background:C.surface2,borderRadius:8,padding:10,fontSize:13,marginBottom:12,lineHeight:1.6}}>{textoPrueba(form.recepcion)&&<div><b>Prueba al recibirlo:</b> {textoPrueba(form.recepcion)}</div>}{form.recepcion?.nota&&<div><b>Recepción vio:</b> {form.recepcion.nota}</div>}</div>}
           <AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={form} onCambio={v=>f("sin_repuesto",v)}/>
           <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginBottom:14}}>

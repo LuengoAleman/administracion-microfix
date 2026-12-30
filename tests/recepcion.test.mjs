@@ -4,7 +4,7 @@ import { TIPO_REP } from "../src/config/catalogs.js"
 import { areaPorTipo, reglaTipo } from "../src/logic/areas.js"
 import { guiaDe } from "../src/logic/guiaTecnica.js"
 import { alternarDano, DANOS, leerEstado, SIN_DANOS } from "../src/logic/marcas.js"
-import { detallesDe, faltaParaSubir, nivelRecepcion, pista, pruebaCompleta, PRUEBAS, pruebasPara, reparacionesDe, responder, sinReparar, SUGIERE, textoPrueba, unirReparaciones } from "../src/logic/recepcion.js"
+import { detallesDe, faltaAcceso, faltaParaSubir, nivelRecepcion, pista, pruebaCompleta, PRUEBAS, pruebasPara, reparacionesDe, responder, sinReparar, SUGIERE, textoAcceso, textoPrueba, unirReparaciones } from "../src/logic/recepcion.js"
 import { consultarRepuesto } from "../src/logic/repuestos.js"
 import { estimadoDe } from "../src/logic/trabajo.js"
 
@@ -50,4 +50,9 @@ test("las herramientas se habilitan con recepciones completas", () => {
 test("la pista lee el tester con coma", () => {
   assert.match(pista({ consumo: "0,00" }), /otro cable/); assert.match(pista({ encendido: "No enciende", consumo: "0,12" }), /poca corriente/); assert.equal(pista({ encendido: "Enciende", carga: "Carga", consumo: "1,2" }), "")
   assert.equal(textoPrueba({ prueba: { encendido: "Enciende", consumo: "0,85" } }), "Encendido: enciende · Consumo en el tester: 0,85 A")
+})
+test("el acceso se pregunta, y la clave nunca va en el texto de la orden", () => {
+  assert.match(faltaAcceso({ modo: "", clave: "" }), /Preguntá/); assert.match(faltaAcceso({ modo: "deja", tipo: "PIN", clave: " " }), /clave/); assert.match(faltaAcceso({ modo: "deja", tipo: "Patrón", clave: "125", acepta: true }), /patrón/)
+  assert.match(faltaAcceso({ modo: "niega", clave: "" }), /acepte/); assert.equal(faltaAcceso({ modo: "niega", clave: "", acepta: true }), "")
+  assert.match(textoAcceso({ acceso: { modo: "niega" } }), /garantizar/); assert.equal(textoAcceso(null), ""); assert.ok(!textoAcceso({ acceso: { modo: "deja", clave: "9876" } }).includes("9876"))
 })
