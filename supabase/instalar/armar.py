@@ -4,7 +4,7 @@ Se ejecuta en UNA transacción: si algo falla o cambia un dato cargado, no queda
 Antes: select set_config('migracion.correo', 'correo-del-gerente', false);"""
 import re, pathlib
 D = pathlib.Path(__file__).parent.parent
-ORDEN = "actualizacion_tablero usuarios_y_seguridad recepcion_y_taller agenda_y_permisos permisos repuestos_y_caja fotos_y_compras precio_cliente precios registro_web envios numeros_unicos guardia guardia_viaje niveles versiones gremio catalogos_propios empresa avisos express traslados respaldos tema asistencia numero_libre presencia recepcion_guiada novedades_al_trabajar".split()
+ORDEN = "actualizacion_tablero usuarios_y_seguridad recepcion_y_taller agenda_y_permisos permisos repuestos_y_caja fotos_y_compras precio_cliente precios registro_web envios numeros_unicos guardia guardia_viaje niveles versiones gremio catalogos_propios empresa avisos express traslados respaldos tema asistencia numero_libre presencia recepcion_guiada novedades_al_trabajar consulta_y_viajes".split()
 def cambiar(s, a, b):
     assert s.count(a) == 1, a[:70]
     return s.replace(a, b)
