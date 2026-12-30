@@ -6,7 +6,8 @@ import { Avance } from "../components/tecnico/Avance.jsx"
 import { DatoUrgente, ROJO, Urgente } from "../components/urgente/Urgente.jsx"
 import { ordenUrgente } from "../logic/urgencia.js"
 import { progreso } from "../logic/guiaTecnica.js"
-import { duracion, enCurso, miDia, minutosDe } from "../logic/trabajo.js"
+import { duracion, enCurso, estimadoDe, faltaInforme, miDia, minutosDe, trabajaEn } from "../logic/trabajo.js"
+import { momentosDe } from "../services/fotosService.js"
 import { pedirPrioridad } from "../services/trabajoService.js"
 import { AccesoOrden } from "../components/equipo/Acceso.jsx"
 import { SelectorTipo } from "../components/equipo/OtroTipo.jsx"
@@ -63,8 +64,14 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
   // Antes de cerrar la orden hay que aclarar qué pasó con cada repuesto
   const deEsta = entregas.filter(e => e.reparacion_id === r.id && e.estado === "Entregado")
   const faltaAclarar = () => deEsta.length > 0 && (toast("Primero marcá si usaste o devolvés el repuesto", "err"), true)
+  // Sin diagnóstico y foto no se termina. La base pide lo mismo (novedades_al_trabajar.sql)
+  async function informeIncompleto() {
+    const { data, error } = await momentosDe(r.id), falta = error ? textoError(error) : faltaInforme(f.diagnostico, data)
+    if (falta) toast(falta, "err")
+    return !!falta
+  }
   const terminar = accion(async () => {
-    if (faltaAclarar()) return
+    if (faltaAclarar() || await informeIncompleto()) return
     const reservado = r.stock_id && !r.stock_descontado && stock.find(s => s.id === r.stock_id)?.nombre
     const usado = !reservado || confirm(`¿Usaste «${reservado}»?\n\nAceptar: sí, se descuenta del stock.\nCancelar: no lo usé, queda libre.`)
     if (compra && !confirm("El repuesto de esta orden figura sin recibir. ¿La reparación está terminada igual?")) return
@@ -73,6 +80,7 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
   })
   const sinSolucion = accion(async () => { if (faltaAclarar()) return; 
     if (!f.info_cliente?.trim()) return toast("Escribí en «Para el cliente» por qué no se pudo reparar", "err")
+    if (await informeIncompleto()) return
     const cobro = prompt("El equipo queda como IRREPARABLE.\n¿Cuánto se cobra por la revisión? Poné 0 si no se cobra.", "0")
     if (cobro === null) return
     const n = Number(cobro.replace(/\./g, "").replace(",", ".")) || 0
@@ -89,13 +97,13 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
     <AccesoOrden key={`a${r.id}`} r={r} puedeVer={perfil.operario_id === r.operario_id || puede(perfil, "administrar")} toast={toast} />
     {(textoPrueba(r.recepcion) || r.recepcion?.nota) && <div style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14, marginTop: 10, lineHeight: 1.5 }}>{textoPrueba(r.recepcion) && <div>🔌 <b>Recepción probó:</b> {textoPrueba(r.recepcion)}</div>}{r.recepcion?.nota && <div>👀 <b>Recepción vio:</b> {r.recepcion.nota}</div>}</div>}
     {sinReparar(r.estado_equipo, r.tipo).length > 0 && r.recepcion && <p style={{ fontSize: 14, color: C.warn }}>No pidió reparar: {sinReparar(r.estado_equipo, r.tipo).join(", ").toLowerCase()}.</p>}
-    {(diag || rep) && <Avance {...{ r, trabajos, avances, tiempos, trabajo }} mio={perfil.operario_id === r.operario_id} />}
+    {(diag || rep) && <Avance {...{ r, trabajos, avances, tiempos, trabajo }} mio={trabajaEn(r, perfil)} yo={perfil.operario_id} />}
     <div style={{ margin: "14px 0" }}><Fotos rep={r} momento={diag ? "diagnostico" : rep ? "final" : null} toast={toast} /></div>
 
     <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.reparacion_id === r.id)} reps={reps} reload={reload} toast={toast} titulo="📦 Repuesto de esta orden: ¿lo usaste?" />
     {(diag || rep) && <Scrap r={r} usados={entregas.filter(e => e.reparacion_id === r.id && e.origen === "Scrap")} reload={reload} toast={toast} />}
     {(diag || rep) && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 12, marginBottom: 12 }}>
-      <FieldGroup label="🔒 Nota interna (solo el equipo)"><textarea aria-label="Nota interna" value={f.diagnostico || ""} onChange={e => poner({ diagnostico: e.target.value })} style={area} placeholder="Corto en línea VBUS, se cambió..." /></FieldGroup>
+      <FieldGroup label="🔒 Diagnóstico: qué tenía y qué hiciste (solo el equipo)"><textarea aria-label="Diagnóstico" value={f.diagnostico || ""} onChange={e => poner({ diagnostico: e.target.value })} style={area} placeholder="Corto en línea VBUS, se cambió..." /></FieldGroup>
       <FieldGroup label="👤 Para el cliente (lo ve en su link)"><textarea aria-label="Para el cliente" value={f.info_cliente || ""} onChange={e => poner({ info_cliente: e.target.value })} style={{ ...area, borderColor: C.accent }} placeholder="Hay que cambiar el conector de carga..." /></FieldGroup>
     </div>}
     {diag && <>
@@ -112,7 +120,7 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
     {rep && compra && <p style={{ color: C.warn, fontWeight: 700 }}>{paso(r, compra).nota}</p>}
 
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      {r.estado === "Ingresado" && <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={accion(() => cambiarEstado(r, "Diagnosticando"))}>Empezar diagnóstico</button>}
+      {r.estado === "Ingresado" && <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={accion(async () => { if (await cambiarEstado(r, "Diagnosticando") && trabajaEn(r, perfil)) await trabajo.empezar(r, estimadoDe(r.tipo, tiempos)) })}>▶ Iniciar reparación</button>}
       {diag && <><button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={enviar}>📲 Enviar presupuesto</button>
         <button style={ghostButtonStyle} disabled={ocupado} onClick={aprobado}>Ya estaba aprobado</button></>}
       {r.estado === "Presupuestado" && r.presupuesto_estado !== "Rechazado" && <><button style={primaryButtonStyle} disabled={ocupado} onClick={respuesta(true)}>El cliente aceptó</button><button style={dangerButtonStyle} disabled={ocupado} onClick={respuesta(false)}>No aceptó</button><button style={ghostButtonStyle} disabled={ocupado} onClick={() => avisarCliente(r)}>📲 Recordarle</button></>}
@@ -142,7 +150,13 @@ export function MisTareas(props) {
   async function prioridad(r) { const m = prompt("¿Por qué tendría que ser urgente? Lo decide recepción.")?.trim(); if (!m) return; const { error } = await pedirPrioridad(r.id, m); toast(error ? textoError(error) : "Pedido enviado a recepción", error ? "err" : undefined) }
   const actual = reps.find(r => r.id === abierta)
   async function abrir(t) {
-    if (t.r.estado === "Ingresado" && t.r.operario_id === perfil.operario_id && !await cambiarEstado(t.r, "Diagnosticando")) return
+    // Iniciar una orden propia arranca también el cronómetro
+    if (t.r.estado === "Ingresado" && t.r.operario_id && t.r.operario_id === perfil.operario_id) {
+      const otra = enCurso(trabajos, perfil.operario_id)
+      if (otra && otra.reparacion_id !== t.r.id) return toast(`Primero pausá ${reps.find(r => r.id === otra.reparacion_id)?.nro_orden || "el otro equipo"} y contá cómo quedó`, "err")
+      if (!await cambiarEstado(t.r, "Diagnosticando")) return
+      await props.trabajo.empezar(t.r, estimadoDe(t.r.tipo, props.tiempos))
+    }
     setAbierta(t.r.id); window.scrollTo({ top: 0, behavior: "smooth" })
   }
   const grupos = [["hacer", "🔥 Para hacer ahora"], ["espera", "⏳ En espera"], ["listo", "✅ Terminadas, para entregar"]]

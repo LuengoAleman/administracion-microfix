@@ -15,7 +15,7 @@ export function buscarClientes(clientes, texto, max = 6) {
 
 // Qué tiene que hacer el técnico ahora con cada orden
 export function paso(r, compra) {
-  if (r.estado === "Ingresado") return { grupo: "hacer", accion: "Empezar diagnóstico" }
+  if (r.estado === "Ingresado") return { grupo: "hacer", accion: "Iniciar reparación" }
   if (r.estado === "Diagnosticando") return { grupo: "hacer", accion: "Cargar diagnóstico" }
   if (r.estado === "Presupuestado") return r.presupuesto_estado === "Rechazado"
     ? { grupo: "hacer", accion: "Armar para devolver", nota: "❌ El cliente no aceptó" }

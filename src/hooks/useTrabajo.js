@@ -14,5 +14,5 @@ export function useTrabajo({ reload, toast }) {
     if (error) { toast(textoError(error), "err"); return false }
     if (aviso) toast(aviso); return true
   }, [reload, toast])
-  return { ocupado, empezar: (r, minutos) => hacer(() => empezarTrabajo(r.id, minutos), "Cronómetro en marcha"), pausar: motivo => hacer(() => pausarTrabajo(motivo), "En pausa"), avance: (id, tipo, texto, mas, aviso) => hacer(() => anotarAvance(id, tipo, texto, mas), aviso) }
+  return { ocupado, empezar: (r, minutos) => hacer(() => empezarTrabajo(r.id, minutos), "Cronómetro en marcha"), pausar: (novedad, falta) => hacer(() => pausarTrabajo(novedad, falta), "En pausa. Novedad anotada"), avance: (id, tipo, texto, mas, aviso) => hacer(() => anotarAvance(id, tipo, texto, mas), aviso) }
 }

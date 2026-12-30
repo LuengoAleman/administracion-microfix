@@ -46,7 +46,7 @@ const TERMINOS = [
   T("Informe", "Lo que lee el cliente sobre su equipo: qué tenía y qué se hizo.", "diagnostico texto cliente", "tareas"),
   T("Limpieza química", "Sacar la humedad y el óxido de la placa de un equipo mojado.", "mojado agua sulfato oxido"),
   T("Módulo", "La pantalla completa: vidrio, imagen y táctil, todo junto.", "pantalla display vidrio"),
-  T("Nota interna", "La lee solo el equipo. El cliente nunca la ve.", "diagnostico privado", "tareas"),
+  T("Diagnóstico", "Qué tenía el equipo y qué se hizo. Lo lee solo el equipo de trabajo y hace falta para marcar «Reparado».", "nota interna privado", "tareas"),
   T("Orden", "La ficha de un equipo desde que entra hasta que se va. Tiene un número único.", "numero reparacion ficha", "reps"),
   T("Presupuesto", "El precio que se le pasa al cliente. No se avanza hasta que acepta.", "precio aceptar", "tareas"),
   T("QR", "Cuadrado con puntos que se lee con la cámara. En la orden, lleva al estado del equipo.", "codigo etiqueta escanear"),

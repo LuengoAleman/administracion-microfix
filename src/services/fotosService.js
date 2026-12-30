@@ -20,6 +20,7 @@ export async function fotosDe(reparacion_id) {
   const { data, error } = await supabase.from("fotos").select("*").eq("reparacion_id", reparacion_id).order("created_at")
   return error ? { error } : { data: await conLinks(data) }
 }
+export const momentosDe = reparacion_id => supabase.from("fotos").select("momento").eq("reparacion_id", reparacion_id)
 // Solo los daños marcados, para imprimirlos en la orden
 export const marcasDe = reparacion_id => supabase.from("fotos").select("cara,marcas,momento").eq("reparacion_id", reparacion_id).eq("momento", "ingreso").order("created_at")
 // Una foto de ingreso ya cargada en el taller, como referencia del modelo

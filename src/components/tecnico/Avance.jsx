@@ -5,19 +5,20 @@ import { useAhora } from "../../hooks/useTrabajo.js"
 import { C, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
 import { horaDe } from "../../utils/formatters.js"
 import { Asistente } from "./Asistente.jsx"
+import { Pausar } from "./Pausar.jsx"
 const ICONO = { paso: "✓", bien: "👍", tiempo: "⏳", trabado: "🧩", nota: "📝" }
 export const Barra = ({ pct, color = C.accent }) => <div style={{ height: 8, background: C.bg, borderRadius: 4, overflow: "hidden" }}><div style={{ width: `${Math.min(100, pct)}%`, height: "100%", background: color }} /></div>
-// Cronómetro, pasos y ayuda del equipo abierto. Solo lo maneja el técnico asignado; el resto lo mira
-export function Avance({ r, trabajos, avances, tiempos, mio, trabajo }) {
-  const curso = enCurso(trabajos, r.operario_id), aca = curso?.reparacion_id === r.id, ahora = useAhora(aca)
+// Cronómetro, pasos y ayuda del equipo abierto. Lo maneja el técnico asignado, o gerencia cuando interviene; el resto lo mira
+export function Avance({ r, trabajos, avances, tiempos, mio, yo, trabajo }) {
+  const curso = enCurso(trabajos, mio ? yo : r.operario_id), aca = curso?.reparacion_id === r.id, ahora = useAhora(trabajos.some(t => t.reparacion_id === r.id && !t.fin))
   const [ayuda, setAyuda] = useState(false), [nota, setNota] = useState("")
   const total = minutosDe(trabajos.filter(t => t.reparacion_id === r.id), ahora), estimado = aca ? curso.estimado : estimadoDe(r.tipo, tiempos), g = guiaDe(r.tipo), hechos = hechosDe(avances, r.id), p = progreso(r.tipo, avances, r.id)
-  const lista = avances.filter(a => a.reparacion_id === r.id && a.tipo !== "paso").slice(0, 8), pasado = total > estimado, { ocupado, empezar, pausar, avance } = trabajo
+  const lista = avances.filter(a => a.reparacion_id === r.id && a.tipo !== "paso").slice(0, 8), pasado = total > estimado, { ocupado, empezar, avance } = trabajo
   return <section aria-label="Avance de la reparación" style={{ border: `1px solid ${aca ? C.accent : C.border}`, borderRadius: 12, padding: 14, margin: "14px 0" }}>
     <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
       <div role="timer" aria-label="Tiempo trabajado" style={{ fontSize: 30, fontWeight: 900, fontVariantNumeric: "tabular-nums", color: pasado ? C.warn : aca ? C.accent : C.text }}>{reloj(total)}</div>
       <div style={{ flex: 1, minWidth: 130, fontSize: 13, color: "var(--c-sub,#a3a9bf)" }}>Estimado: {duracion(estimado)}{pasado && <b style={{ color: C.warn }}> · te pasaste {duracion(total - estimado)}</b>}<div>{aca ? "En marcha" : total > 0 ? "En pausa" : "Todavía sin empezar"}</div></div>
-      {mio && (aca ? <button style={{ ...ghostButtonStyle, color: C.text, padding: "11px 16px" }} disabled={ocupado} onClick={() => pausar("Pausa del técnico")}>⏸ Pausar</button> : <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={() => empezar(r, Math.max(estimado, Math.ceil(total) + 15))}>▶ {total > 0 ? "Seguir" : "Empezar"}</button>)}
+      {mio && (aca ? <Pausar trabajo={trabajo} /> : <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={() => empezar(r, Math.max(estimado, Math.ceil(total) + 15))}>▶ {total > 0 ? "Seguir" : "Iniciar reparación"}</button>)}
     </div>
     {hechos.size === 0 && <p style={{ background: C.surface2, borderRadius: 8, padding: 10, margin: "12px 0 0" }}>💡 <b>Para empezar:</b> {g.empezar}</p>}
     <div style={{ margin: "14px 0 6px", display: "flex", justifyContent: "space-between", fontSize: 13 }}><b>Pasos</b><span style={{ color: "var(--c-sub,#a3a9bf)" }}>{p.hechos} de {p.total}</span></div><Barra pct={p.pct} />

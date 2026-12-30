@@ -1,3 +1,4 @@
+import { puede } from "./acceso.js"
 import { reglaTipo } from "./areas.js"
 import { ordenUrgente } from "./urgencia.js"
 // Minutos de mano de obra para empezar. Cuando el taller junta 3 trabajos medidos de un tipo, manda su propio promedio
@@ -10,6 +11,11 @@ export function estimadoDe(tipo, reales = []) {
 }
 const ms = f => new Date(f).getTime()
 export const minutosDe = (trabajos, ahora = Date.now()) => trabajos.reduce((a, t) => a + Math.max(0, (t.fin ? ms(t.fin) : ahora) - ms(t.inicio)), 0) / 60000
+// Trabaja en la orden quien la tiene, o administración cuando interviene. La base controla lo mismo
+export const trabajaEn = (r, perfil) => !!perfil?.operario_id && (r.operario_id === perfil.operario_id || puede(perfil, "administrar"))
+export const novedadOk = t => String(t || "").trim().length >= 5
+// Qué falta para dar por terminado un equipo. "" si está completo
+export const faltaInforme = (diagnostico, fotos) => String(diagnostico || "").trim().length < 10 ? "Escribí el diagnóstico: qué tenía y qué se hizo" : !fotos.some(f => ["diagnostico", "final"].includes(f.momento)) ? "Sacá al menos una foto del trabajo" : ""
 export const enCurso = (trabajos, operarioId) => trabajos.find(t => t.operario_id === operarioId && !t.fin)
 export const duracion = m => { const n = Math.round(m); return n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ""}` }
 export const reloj = m => { const s = Math.floor(m * 60), d = n => String(n).padStart(2, "0"); return `${Math.floor(s / 3600)}:${d(Math.floor(s / 60) % 60)}:${d(s % 60)}` }
