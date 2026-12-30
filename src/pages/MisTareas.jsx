@@ -1,5 +1,5 @@
 import { compraAbierta } from "../logic/compras.js"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { usa } from "../logic/versiones.js"
 import { Envios } from "./Envios.jsx"
 import { Avance } from "../components/tecnico/Avance.jsx"
@@ -15,6 +15,8 @@ import { AvisoRepuesto } from "../components/common/AvisoRepuesto.jsx"
 import { Empty } from "../components/common/Empty.jsx"
 import { FieldGroup } from "../components/common/FieldGroup.jsx"
 import { NumInput } from "../components/common/NumInput.jsx"
+import { CorregirModelo } from "../components/equipo/CorregirModelo.jsx"
+import { YaNoEsta } from "../components/orden/YaNoEsta.jsx"
 import { Fotos } from "../components/equipo/Fotos.jsx"
 import { EnMiPoder } from "../components/repuestos/EnMiPoder.jsx"
 import { Scrap } from "../components/repuestos/Scrap.jsx"
@@ -35,11 +37,14 @@ import { fmtMoney, fmtTurno } from "../utils/formatters.js"
 const area = { ...inputStyle, minHeight: 80, fontSize: 14 }
 
 // La usa el técnico y también gerencia cuando interviene en la orden de otro
-export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEstado, avisarCliente, toast, onCerrar, entregas, reload, trabajos, avances, tiempos, trabajo, ops }) {
+export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guardarCambios, cambiarEstado, cancelarOrden, avisarCliente, toast, onCerrar, entregas, reload, trabajos, avances, tiempos, trabajo, ops }) {
   const [f, setF] = useState({ ...r })
   // Si cambió el repuesto por fuera del formulario (scrap, devolución), se actualiza acá
   useEffect(() => setF(x => ({ ...x, stock_id: r.stock_id, stock_descontado: r.stock_descontado, sin_repuesto: r.sin_repuesto, costo_pieza: r.costo_pieza })), [r.stock_id, r.stock_descontado, r.sin_repuesto])
   const [ocupado, setOcupado] = useState(false)
+  // Al abrirla queda a la vista desde su título, debajo de la barra fija
+  const caja = useRef(null)
+  useEffect(() => { caja.current?.scrollIntoView({ block: "start" }) }, [])
   const poner = c => setF(x => { const n = { ...x, ...c }; if ("costo_pieza" in c || "precio_mo" in c) n.precio_total = (Number(n.costo_pieza) || 0) + (Number(n.precio_mo) || 0) + (Number(n.recargo) || 0); return n })
   const repuesto = consultarRepuesto(f, stock, reps)
   const diag = r.estado === "Diagnosticando", rep = r.estado === "En reparación"
@@ -86,9 +91,9 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
     const n = Number(cobro.replace(/\./g, "").replace(",", ".")) || 0
     if (await guardar({ precio_mo: n, precio_total: n, costo_pieza: 0 }, "Informe guardado") && await cambiarEstado(r, "Sin solución")) onCerrar()
   })
-  return <div style={{ ...cardStyle, borderColor: AREA[areaDe(r)].color, marginBottom: 16 }}>
+  return <div ref={caja} style={{ ...cardStyle, borderColor: AREA[areaDe(r)].color, marginBottom: 16, scrollMarginTop: 64 }}>
     <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-      <div style={{ flex: 1 }}><div style={{ fontSize: 20, fontWeight: 800 }}>{r.marca} {r.modelo}</div><div style={{ color: "var(--c-sub,#a3a9bf)", fontSize: 13 }}>{r.nro_orden} · {r.cliente_nombre} · {r.tipo}{r.accesorios && ` · queda acá: ${r.accesorios}`}</div>{r.estado_equipo && <div style={{ fontSize: 13, color: C.warn }}>Llegó: {r.estado_equipo}</div>}</div>
+      <div style={{ flex: 1 }}><div style={{ fontSize: 20, fontWeight: 800 }}>{r.marca} {r.modelo}</div><div style={{ color: "var(--c-sub,#a3a9bf)", fontSize: 13 }}>{r.nro_orden} · {r.cliente_nombre} · {r.tipo}{r.accesorios && ` · queda acá: ${r.accesorios}`}</div>{r.estado_equipo && <div style={{ fontSize: 13, color: C.warn }}>Llegó: {r.estado_equipo}</div>}{puede(perfil, "recepcion") && <CorregirModelo r={r} guardarCambios={guardarCambios} />}</div>
       <button style={ghostButtonStyle} onClick={onCerrar}>Cerrar</button>
     </div>
     {perfil.operario_id !== r.operario_id && <p style={{ background: C.surface2, borderRadius: 8, padding: 10, fontSize: 14, margin: "12px 0 0" }}>🛠️ {r.operario_id ? <>Esta orden la tiene <b>{ops.find(o => o.id === r.operario_id)?.nombre || "otro técnico"}</b>. Podés resolverla vos: queda registrado quién la cerró.</> : "Esta orden todavía no tiene técnico."}</p>}
@@ -126,6 +131,7 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
       {r.estado === "Presupuestado" && r.presupuesto_estado !== "Rechazado" && <><button style={primaryButtonStyle} disabled={ocupado} onClick={respuesta(true)}>El cliente aceptó</button><button style={dangerButtonStyle} disabled={ocupado} onClick={respuesta(false)}>No aceptó</button><button style={ghostButtonStyle} disabled={ocupado} onClick={() => avisarCliente(r)}>📲 Recordarle</button></>}
       {rep && <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={terminar}>✅ Reparado</button>}
       {(diag || rep) && <><button style={ghostButtonStyle} disabled={ocupado} onClick={accion(() => guardar({}, "Guardado"))}>Guardar</button><button style={{ ...dangerButtonStyle, marginLeft: "auto" }} disabled={ocupado} onClick={sinSolucion}>Irreparable</button></>}
+      <YaNoEsta {...{ r, perfil, cambiarEstado, cancelarOrden }} onListo={onCerrar} />
     </div>
   </div>
 }
@@ -157,7 +163,7 @@ export function MisTareas(props) {
       if (!await cambiarEstado(t.r, "Diagnosticando")) return
       await props.trabajo.empezar(t.r, estimadoDe(t.r.tipo, props.tiempos))
     }
-    setAbierta(t.r.id); window.scrollTo({ top: 0, behavior: "smooth" })
+    setAbierta(t.r.id)
   }
   const grupos = [["hacer", "🔥 Para hacer ahora"], ["espera", "⏳ En espera"], ["listo", "✅ Terminadas, para entregar"]]
   return <div style={{ maxWidth: 900, margin: "0 auto" }}>
@@ -179,12 +185,13 @@ export function MisTareas(props) {
     {grupos.map(([g, titulo]) => { const lista = tareas.filter(t => t.grupo === g); return lista.length > 0 && <section key={g} style={{ marginBottom: 20 }}>
       <h2 style={{ fontSize: 14, margin: "0 0 8px" }}>{titulo} ({lista.length})</h2>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>{lista.map(t => { const tarde = estaDemorada(t.r), d = diasEnArea(t.r); return <div key={t.r.id} style={{ ...cardStyle, padding: 14, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", borderLeft: `4px solid ${ordenUrgente(t.r) ? ROJO : AREA[areaDe(t.r)].color}`, ...(tarde ? { background: "rgba(255,77,109,.12)" } : {}) }}>
-        <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 800, fontSize: 15 }}>{t.r.marca} {t.r.modelo} <span style={badgeStyle(ESTADO_COLOR[t.r.estado])}>{estadoTexto(t.r.estado)}</span> {ordenUrgente(t.r) && <Urgente x={t.r} />}</div><div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)" }}>{todos && <b style={{ color: t.r.operario_id ? C.text : C.warn }}>👤 {nombreDe(t.r.operario_id)}{g !== "listo" && falta(ops.find(o => o.id === t.r.operario_id)) && <span style={{ color: C.warn }}> (hoy no está)</span>} · </b>}{t.r.nro_orden} · {t.r.tipo} · {d ? `${d} día${d > 1 ? "s" : ""}` : "hoy"}{tarde && " ⏰"}</div>{t.nota && <div style={{ fontSize: 12, fontWeight: 700, marginTop: 3 }}>{t.nota}</div>}{g === "hacer" && (() => { const p = progreso(t.r.tipo, avances, t.r.id), m = minutosDe(trabajos.filter(x => x.reparacion_id === t.r.id)); return (p.hechos > 0 || m > 0) && <div style={{ fontSize: 12, marginTop: 3, color: curso?.reparacion_id === t.r.id ? C.accent : "var(--c-sub,#a3a9bf)" }}>{curso?.reparacion_id === t.r.id ? "⏱ En marcha" : "⏸ En pausa"} · {duracion(m)} · paso {p.hechos} de {p.total}</div> })()}</div>
+        <div style={{ flex: 1, minWidth: 200 }}><div style={{ fontWeight: 800, fontSize: 15 }}>{t.r.marca} {t.r.modelo} <span style={badgeStyle(ESTADO_COLOR[t.r.estado])}>{estadoTexto(t.r.estado)}</span> {ordenUrgente(t.r) && <Urgente x={t.r} />}</div><div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)" }}>{todos && <b style={{ color: t.r.operario_id ? C.text : C.warn }}>👤 {nombreDe(t.r.operario_id)}{g !== "listo" && falta(ops.find(o => o.id === t.r.operario_id)) && <span style={{ color: C.warn }}> (hoy no está)</span>} · </b>}<b style={{ color: C.text }}>{t.r.cliente_nombre || "Sin nombre"}</b> · {t.r.nro_orden} · {t.r.tipo} · {d ? `${d} día${d > 1 ? "s" : ""}` : "hoy"}{tarde && " ⏰"}</div>{t.nota && <div style={{ fontSize: 12, fontWeight: 700, marginTop: 3 }}>{t.nota}</div>}{g === "hacer" && (() => { const p = progreso(t.r.tipo, avances, t.r.id), m = minutosDe(trabajos.filter(x => x.reparacion_id === t.r.id)); return (p.hechos > 0 || m > 0) && <div style={{ fontSize: 12, marginTop: 3, color: curso?.reparacion_id === t.r.id ? C.accent : "var(--c-sub,#a3a9bf)" }}>{curso?.reparacion_id === t.r.id ? "⏱ En marcha" : "⏸ En pausa"} · {duracion(m)} · paso {p.hechos} de {p.total}</div> })()}</div>
         {g === "hacer" && !t.r.urgente && perfil.operario_id === t.r.operario_id && !puede(perfil, "recepcion") && <button style={{ ...ghostButtonStyle, padding: "8px 11px" }} title="Pedir prioridad" aria-label={`Pedir prioridad para ${t.r.nro_orden}`} onClick={() => prioridad(t.r)}>🔥</button>}
         {g === "listo" && ["Listo", "Sin solución"].includes(t.r.estado) && estadosPara(t.r, perfil).includes("Listo para retirar") && <button style={primaryButtonStyle} onClick={() => cambiarEstado(t.r, "Listo para retirar")}>Listo para retirar</button>}
         {g === "listo" && puede(perfil, "recepcion") && t.r.cliente_tel && <button style={{ ...ghostButtonStyle, color: "#25d366", borderColor: "#25d366" }} onClick={() => props.avisarCliente(t.r)}>📲 Avisarle</button>}
         {g === "listo" && estadosPara(t.r, perfil).includes("Entregado") && <button style={{ ...ghostButtonStyle, color: C.text }} onClick={() => cambiarEstado(t.r, "Entregado")}>✅ Entregar</button>}
         <button style={g === "hacer" ? primaryButtonStyle : ghostButtonStyle} onClick={() => abrir(t)}>{g === "hacer" && t.r.operario_id !== perfil.operario_id && puede(perfil, "administrar") ? "Intervenir" : t.accion}</button>
+        <YaNoEsta {...{ perfil, cambiarEstado }} r={t.r} cancelarOrden={props.cancelarOrden} onListo={() => abierta === t.r.id && setAbierta(null)} />
       </div> })}</div>
     </section> })}
   </div>
