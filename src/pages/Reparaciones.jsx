@@ -54,6 +54,8 @@ export function Reparaciones(props){
   const [abierta,setAbierta]=useState(null)
   const [cobrando,setCobrando]=useState(null)
   const [urge,setUrge]=useState(null)
+  // Tocar la orden la abre: si se está trabajando, la ficha completa; si no, el comprobante con las fotos
+  const abrirOrden=r=>enTrabajo(r)&&(admin||(r.a_cotizar&&puede(perfil,"recepcion")))?setInterviene(interviene===r.id?null:r.id):setAbierta(abierta===r.id?null:r.id)
   const nextNro=()=>nextOrderNumber(reps)
   function openNew(){setFallo("");setForm({...empty,nro_orden:nextNro(),fecha:today()});setEditId(null);setShow(true)}
   function openEdit(r){setFallo("");setForm({...r});setEditId(r.id);setShow(true)}
@@ -124,7 +126,7 @@ export function Reparaciones(props){
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:12,marginBottom:12}}>
             <FieldGroup label="Total a cobrar ($)"><MontoInput aria-label="Total a cobrar" value={form.precio_total} onChange={v=>f("precio_total",v)} style={{borderColor:C.accent,color:C.accent,fontWeight:700}}/></FieldGroup>
             <FieldGroup label="Mano de obra (automática)"><MontoInput aria-label="Mano de obra" value={form.precio_mo} onChange={v=>f("precio_mo",v)}/></FieldGroup>
-            <CostoRepuesto tipo={form.tipo} marca={form.marca} modelo={form.modelo} costo={form.costo_pieza} proveedor={form.proveedor_pieza} valor={form.precio_total} onCambio={c=>Object.entries(c).forEach(([k,v])=>f(k,v))}/>
+            <CostoRepuesto tipo={form.tipo} marca={form.marca} modelo={form.modelo} costo={form.costo_pieza} proveedor={form.proveedor_pieza} calidad={form.calidad_pieza} valor={form.precio_total} onCambio={c=>Object.entries(c).forEach(([k,v])=>f(k,v))}/>
             <FieldGroup label="Área"><select value={AREA[form.area]?form.area:areaDe(form)} onChange={e=>f("area",e.target.value)} style={{...inputStyle,color:AREA[areaDe(form)].color,fontWeight:700}}>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select></FieldGroup>
             <FieldGroup label="Operario"><select value={form.operario_id||""} onChange={e=>f("operario_id",e.target.value)} style={inputStyle}><option value="">Sin asignar</option>{ops.map(o=><option key={o.id} value={o.id} disabled={falta(o)}>{nombreCon(o)}</option>)}</select></FieldGroup>
           </div>
@@ -157,8 +159,8 @@ export function Reparaciones(props){
                     <span style={badgeStyle(st)}>{estadoTexto(r.estado)}</span>{ordenUrgente(r)&&<Urgente x={r}/>}{r.irreparable&&r.estado!=="Sin solución"&&<span style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Irreparable</span>}{r.sin_reparacion&&<span title={r.motivo_cancelacion} style={badgeStyle(ESTADO_COLOR["Sin solución"])}>Sin reparación</span>}
                     {op&&<span style={{fontSize:11,color:C.accent3,background:"color-mix(in srgb, var(--c-accent3,#a58bff) 10%, transparent)",padding:"2px 8px",borderRadius:20}}>👤 {op.nombre}</span>}{op&&enTrabajo(r)&&falta(op)&&<span style={{fontSize:12,color:C.warn,fontWeight:700}}>⚠️ {op.motivo||"no está viniendo"}: elegí otro técnico</span>}
                   </div>
-                  <div style={{fontWeight:700,fontSize:15}}>{r.cliente_nombre||"—"}{r.gremio&&<span style={{color:C.warn,fontSize:12}}> · Gremio</span>}</div>
-                  <div style={{fontSize:12,color:C.muted,marginTop:2}}>{r.marca} {r.modelo} · {r.tipo}</div>
+                  <div style={{fontWeight:700,fontSize:15}}><button type="button" aria-label={`Abrir la orden ${r.nro_orden}`} onClick={()=>abrirOrden(r)} style={{background:"none",border:"none",padding:"4px 0",color:C.text,font:"inherit",cursor:"pointer",textAlign:"left"}}>{r.cliente_nombre||"—"} ›</button>{r.gremio&&<span style={{color:C.warn,fontSize:12}}> · Gremio</span>}</div>
+                  <div onClick={()=>abrirOrden(r)} style={{fontSize:12,color:C.muted,marginTop:2,cursor:"pointer"}}>{r.marca} {r.modelo} · {r.tipo}</div>
                   {ordenUrgente(r)&&<DatoUrgente x={r}/>}
                   {r.sin_reparacion&&<div style={{fontSize:12,color:"#ff8fa3",marginTop:4}}>Se lo llevó sin reparar: {r.motivo_cancelacion}</div>}
                   {r.a_cotizar&&<div style={{fontSize:13,color:C.warn,fontWeight:700,marginTop:4}}>💲 Diagnóstico listo: falta el presupuesto</div>}

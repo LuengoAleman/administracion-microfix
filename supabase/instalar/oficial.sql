@@ -3463,6 +3463,8 @@ create index if not exists precios_proveedor_buscar on public.precios_proveedor(
 alter table public.precios_proveedor enable row level security;
 revoke all on public.precios_proveedor from anon, authenticated;
 alter table public.reparaciones add column if not exists proveedor_pieza text check (length(proveedor_pieza) <= 60);
+-- Qué versión se eligió: OLED, incell (LCD), con marco... La ve el técnico, para no mezclar repuestos
+alter table public.reparaciones add column if not exists calidad_pieza text check (length(calidad_pieza) <= 100);
 
 -- Los proveedores escriben «A21S / A02 / A12» o «REDMI NOTE 12 / 12 PRO»: se separa en un nombre corto por modelo
 create or replace function privado.clave_repuesto(t text) returns text language sql immutable set search_path = '' as $$
@@ -3509,8 +3511,8 @@ grant execute on function public.costos_de(text,text,text) to authenticated;
 -- Si cambia el costo y el total queda igual, la mano de obra es la diferencia. El técnico no cambia el proveedor
 create or replace function privado.calcular_mano_de_obra() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if not privado.pone_precios() and not privado.gestiona_compras() then new.proveedor_pieza := old.proveedor_pieza; end if;
-  if coalesce(new.costo_pieza,0) = 0 and coalesce(old.costo_pieza,0) > 0 then new.proveedor_pieza := null; end if;
+  if not privado.pone_precios() and not privado.gestiona_compras() then new.proveedor_pieza := old.proveedor_pieza; new.calidad_pieza := old.calidad_pieza; end if;
+  if coalesce(new.costo_pieza,0) = 0 and coalesce(old.costo_pieza,0) > 0 then new.proveedor_pieza := null; new.calidad_pieza := null; end if;
   if new.costo_pieza is distinct from old.costo_pieza and new.precio_total is not distinct from old.precio_total and new.precio_mo is not distinct from old.precio_mo and coalesce(new.precio_total,0) > 0 then
     new.precio_mo := greatest(0, new.precio_total - coalesce(new.recargo,0) - coalesce(new.costo_pieza,0));
   end if;
@@ -3524,10 +3526,10 @@ create trigger ab_calcular_mano_de_obra before update on public.reparaciones for
 create or replace function privado.recordar_costo() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if length(trim(coalesce(new.proveedor_pieza,''))) < 2 or coalesce(new.costo_pieza,0) <= 0 or coalesce(new.modelo,'') = '' or coalesce(new.tipo,'') = '' or new.tipo like '% + %' then return null; end if;
-  if tg_op = 'UPDATE' and new.costo_pieza is not distinct from old.costo_pieza and new.proveedor_pieza is not distinct from old.proveedor_pieza then return null; end if;
+  if tg_op = 'UPDATE' and new.costo_pieza is not distinct from old.costo_pieza and new.proveedor_pieza is not distinct from old.proveedor_pieza and new.calidad_pieza is not distinct from old.calidad_pieza then return null; end if;
   if exists (select 1 from privado.precios_de(new.user_id, new.tipo, new.marca, new.modelo) x where lower(x.proveedor) = lower(trim(new.proveedor_pieza)) and x.costo = new.costo_pieza) then return null; end if;
-  delete from public.precios_proveedor x where x.user_id = new.user_id and x.origen = 'orden' and x.tipo = new.tipo and lower(x.proveedor) = lower(trim(new.proveedor_pieza)) and x.id in (select y.id from privado.precios_de(new.user_id, new.tipo, new.marca, new.modelo) y);
-  insert into public.precios_proveedor(user_id, proveedor, tipo, marca, modelo, calidad, costo, origen) values (new.user_id, trim(new.proveedor_pieza), new.tipo, coalesce(new.marca,''), new.modelo, 'cargado a mano', new.costo_pieza, 'orden');
+  delete from public.precios_proveedor x where x.user_id = new.user_id and x.origen = 'orden' and x.tipo = new.tipo and lower(x.proveedor) = lower(trim(new.proveedor_pieza)) and x.calidad = left(concat_ws(' · ', nullif(new.calidad_pieza,''), 'a mano'),80) and x.id in (select y.id from privado.precios_de(new.user_id, new.tipo, new.marca, new.modelo) y);
+  insert into public.precios_proveedor(user_id, proveedor, tipo, marca, modelo, calidad, costo, origen) values (new.user_id, trim(new.proveedor_pieza), new.tipo, coalesce(new.marca,''), new.modelo, left(concat_ws(' · ', nullif(new.calidad_pieza,''), 'a mano'),80), new.costo_pieza, 'orden');
   return null;
 end $$;
 revoke execute on function privado.recordar_costo() from public;

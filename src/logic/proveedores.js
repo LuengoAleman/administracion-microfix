@@ -18,6 +18,27 @@ export function linkRepuesto(p, texto) {
   return p.web || ""
 }
 export const textoPedido = (c, proveedor, taller) => `Hola ${proveedor}! Te escribo de ${taller || "un servicio técnico"}.\n¿Tenés este repuesto?\n\n• ${c.cantidad > 1 ? `${c.cantidad} × ` : ""}${c.descripcion}\n\n¿Qué precio tiene, qué calidad es y para cuándo lo podés mandar?`
+// Un incell es una pantalla LCD que reemplaza a una OLED: se ve distinto y vale mucho menos. Nunca van mezclados
+// En las baterías lo que cambia el precio y la garantía es la marca
+const VERSIONES = {
+  "Cambio de pantalla": { pregunta: "¿Qué pantalla va?", duda: "La lista no aclara si es OLED o incell: preguntale al proveedor", lista: [["OLED", /oled/, "OLED"], ["Incell (LCD)", /incell/, "Incell: es LCD, reemplaza a una OLED"], ["Original", /original|service pack/, "Original o service pack"]] },
+  "Batería": { pregunta: "¿Qué marca de batería va?", duda: "La lista no aclara la marca: preguntale al proveedor", lista: [["Ampsentrix", /ampsentrix/, "Ampsentrix"], ["JCID", /jcid/, "JCID (con diagnóstico)"], ["Maximus", /maximus/, "Maximus"], ["Foxconn", /foxconn/, "Foxconn"], ["Service pack", /service pack|original/, "Service pack o calidad original"], ["Premium", /premium/, "Premium"], ["Alternativa", /alternativa/, "Alternativa"]] },
+}
+export const versionesDe = tipo => VERSIONES[tipo] || null
+// El incell se mira antes que nada: «Incell» manda aunque el texto nombre otra cosa
+export function versionDe(tipo, calidad) {
+  const t = String(calidad || "").toLowerCase(), v = VERSIONES[tipo]
+  if (!v || !t) return ""
+  if (tipo === "Cambio de pantalla" && /incell/.test(t)) return "Incell (LCD)"
+  return v.lista.find(([, patron]) => patron.test(t))?.[0] || ""
+}
+export function porVersion(tipo, precios) {
+  const v = VERSIONES[tipo]
+  if (!v) return precios.length ? [{ version: "todo", titulo: "", precios }] : []
+  return [...v.lista.map(([version, , titulo]) => ({ version, titulo })), { version: "", titulo: v.duda }].map(g => ({ ...g, precios: precios.filter(x => versionDe(tipo, x.calidad) === g.version) })).filter(g => g.precios.length)
+}
+// Lo que queda escrito en la orden y en la compra
+export const nombreCalidad = calidad => String(calidad || "").replace(/( · )?(a mano|últimas unidades)/g, "").replace(/oled/gi, "OLED").replace(/incell(?! \(LCD\))/gi, "Incell (LCD)").replace(/jcid/gi, "JCID")
 // Primero los que trabajan esa categoría; los que no cargaron ninguna sirven para todo
 export function proveedoresPara(lista, categoria) {
   const activos = lista.filter(p => p.activo), va = p => p.categorias?.includes(categoria) ? 0 : !p.categorias?.length ? 1 : 2
