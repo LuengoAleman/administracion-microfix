@@ -39,10 +39,16 @@ do $$ declare f text := pg_get_functiondef('public.reparacion_reglas()'::regproc
   end if;
 end $$;
 
--- El cliente no ve nada de scrap mientras se diagnostica, ni nunca el equipo donante. Con el presupuesto se le informa el componente recuperado
+-- Lo que se le informa al cliente sobre una pieza recuperada. Una cámara o una tapa no salen de una placa
+create or replace function privado.texto_donante(p_orden uuid) returns text language sql stable security definer set search_path = '' as $$
+  select case when count(*) = 0 then null else 'La reparación incluye ' || case when count(*) = 1 then 'una pieza recuperada' else 'piezas recuperadas' end || ' de ' || case when bool_or(e.repuesto ~* '(c[aá]mara|pantalla|m[oó]dulo|bater[ií]a|parlante|tapa|flex|marco|auricular)') then 'un equipo' else 'una placa' end || ' donante compatible: '
+    || string_agg(case when e.repuesto ~* '^(pmic|ic)$' then upper(e.repuesto) else e.repuesto end, ', ' order by e.created_at) || '.' end from public.entregas e where e.reparacion_id = p_orden and e.origen = 'Scrap' $$;
+revoke execute on function privado.texto_donante(uuid) from public;
+
+-- El cliente no ve nada de scrap mientras se diagnostica, ni nunca el equipo donante. Con el presupuesto se le informa la pieza recuperada
 create or replace function public.ver_orden(p_codigo text) returns table(nro_orden text, equipo text, falla text, estado text, ingreso date, informe text, presupuesto text, total numeric, sena numeric, condiciones text) language sql stable security definer set search_path = '' as $$
   select r.nro_orden, trim(concat_ws(' ', r.marca, r.modelo)), r.tipo, r.estado, r.fecha,
-    nullif(concat_ws(E'\n\n', nullif(r.info_cliente,''), case when r.estado not in ('Ingresado','Diagnosticando') then (select 'Incluye un componente recuperado: ' || string_agg(e.repuesto, ', ') || '.' from public.entregas e where e.reparacion_id = r.id and e.origen = 'Scrap') end), ''),
+    nullif(concat_ws(E'\n\n', nullif(r.info_cliente,''), case when r.estado not in ('Ingresado','Diagnosticando') then privado.texto_donante(r.id) end), ''),
     r.presupuesto_estado, case when r.presupuesto_estado is not null then r.precio_total end, r.sena, r.condiciones
   from public.reparaciones r where length(p_codigo) = 32 and r.codigo = p_codigo $$;
 notify pgrst, 'reload schema';
