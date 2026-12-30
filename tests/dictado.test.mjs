@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import fs from "node:fs"
-import { comasComunes, mismasPalabras, corregirDictado, enPartes, juntar, juntarFrases, textoNovedades } from "../src/logic/dictado.js"
+import { comasComunes, corregirDictado, enPartes, juntar, juntarFrases, textoNovedades } from "../src/logic/dictado.js"
 test("el dictado reconoce las palabras del taller sin romper otras", () => {
   assert.equal(corregirDictado("se le reemplazó el pe eme i ce por un donante"), "Se le reemplazó el PMIC por un donante")
   assert.equal(corregirDictado("corto en  ve bus y el i c de carga"), "Corto en VBUS y el IC de carga")
@@ -13,10 +13,12 @@ test("cada pausa cierra una frase y las siglas quedan bien", () => {
   assert.equal(juntarFrases("primero,", "después"), "primero, después"); assert.equal(juntarFrases("", "hola"), "hola")
   assert.equal(corregirDictado("cambié el ic del usb en el iphone"), "Cambié el IC del USB en el iPhone"); assert.equal(corregirDictado("cinc y cebolla"), "Cinc y cebolla")
 })
-test("las comas comunes salen solas y la corrección no puede cambiar palabras ni números", () => {
+test("las comas comunes salen solas, sin ningún servicio pago", () => {
   assert.equal(comasComunes("En este caso lo que hice fue reparar reemplazar mejor dicho el PMIC. Una vez finalizado seguiremos con las pruebas"), "En este caso, lo que hice fue reparar reemplazar, mejor dicho, el PMIC. Una vez finalizado, seguiremos con las pruebas")
+  // Lo que escribió de verdad el teléfono en el taller
+  assert.equal(comasComunes("En este caso lo que hice fue reparar reemplazar Mejor dicho el PMIC principal por un donante una vez finalizado Seguiremos con las pruebas"), "En este caso, lo que hice fue reparar reemplazar, mejor dicho, el PMIC principal por un donante. Una vez finalizado, seguiremos con las pruebas")
+  assert.equal(comasComunes("Una vez terminado PMIC nuevo"), "Una vez terminado, PMIC nuevo"); assert.equal(comasComunes("probar, una vez listo, la carga"), "probar, una vez listo, la carga")
   assert.equal(comasComunes("carga pero lento"), "carga, pero lento"); assert.equal(comasComunes("ya, pero no"), "ya, pero no"); assert.equal(comasComunes(comasComunes("va, es decir, anda")), "va, es decir, anda")
-  assert.ok(mismasPalabras("Mide 3,8 V. Consume 80 mA.", "mide 3.8 v consume 80 ma")); assert.ok(!mismasPalabras("mide 3,9 V", "mide 3,8 V")); assert.ok(!mismasPalabras("cambié el IC", "cambié el PMIC")); assert.ok(!mismasPalabras("mide 38", "mide 3,8"))
 })
 test("una novedad larga se guarda entera, en partes", () => {
   const largo = "palabra ".repeat(200).trim(), p = enPartes(largo)
