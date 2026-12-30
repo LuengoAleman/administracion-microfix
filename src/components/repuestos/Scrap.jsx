@@ -26,7 +26,7 @@ export function Scrap({ r, usados, reload, toast }) {
         <input aria-label="Pieza de scrap" list="piezas-scrap" value={f.pieza} onChange={e => setF({ ...f, pieza: e.target.value })} placeholder="¿Qué pieza? Ej: IC de carga, cámara" style={{ ...inputStyle, margin: "8px 0", fontSize: 15 }} /><datalist id="piezas-scrap">{PIEZAS.map(p => <option key={p} value={p} />)}</datalist>
         <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginBottom: 6 }}>¿De qué modelo salió?</div>
         <BuscadorModelo marca={f.marca} modelo={f.modelo} onElegir={m => setF({ ...f, marca: m.marca, modelo: m.modelo })} />
-        <div style={{ fontSize: 12, color: C.warn, margin: "10px 0" }}>El cliente lo va a ver en su link antes de aceptar.</div>
+        <div style={{ fontSize: 12, color: C.warn, margin: "10px 0" }}>El equipo donante es interno. Con el presupuesto, el cliente ve solo que incluye un componente recuperado.</div>
         <button type="button" style={primaryButtonStyle} disabled={ocupado || !f.pieza.trim() || !f.modelo} onClick={guardar}>Guardar scrap</button> <button type="button" style={ghostButtonStyle} onClick={() => setF(null)}>Cancelar</button>
       </div>}
   </div>

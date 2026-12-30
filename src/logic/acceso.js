@@ -18,6 +18,9 @@ export const PERMISOS_ROL = { gerente: TODOS, administrador: TODOS, asistente: [
 export const permisosDe = p => p.rol === "gerente" ? TODOS : p.permisos || PERMISOS_ROL[p.rol] || []
 export const puede = (perfil, permiso) => permisosDe(perfil).includes(permiso)
 
+// Ponerle precio a una orden: quien atiende o administración. La base controla lo mismo (quien_pone_precio.sql)
+export const ponePrecios = perfil => puede(perfil, "recepcion") || puede(perfil, "administrar")
+
 const PESTANA = { ingreso: "recepcion", clients: "recepcion", reps: "recepcion", agenda: "turnos", guardia: "turnos", compras: "compras", dashboard: "general", finanzas: "finanzas", ops: "administrar" }
 export function puedeVer(tab, perfil) {
   // El taller eligió no usar esa función

@@ -14,8 +14,9 @@ export function buscarClientes(clientes, texto, max = 6) {
 }
 
 // Qué tiene que hacer el técnico ahora con cada orden
-export function paso(r, compra) {
+export function paso(r, compra, precia) {
   if (r.estado === "Ingresado") return { grupo: "hacer", accion: "Iniciar reparación" }
+  if (r.estado === "Diagnosticando" && r.a_cotizar) return precia ? { grupo: "hacer", accion: "Poner precio", nota: "💲 Diagnóstico listo: falta el presupuesto" } : { grupo: "espera", accion: "Ver", nota: "⏳ Falta que le pongan precio" }
   if (r.estado === "Diagnosticando") return { grupo: "hacer", accion: "Cargar diagnóstico" }
   if (r.estado === "Presupuestado") return r.presupuesto_estado === "Rechazado"
     ? { grupo: "hacer", accion: "Armar para devolver", nota: "❌ El cliente no aceptó" }
@@ -28,9 +29,9 @@ export function paso(r, compra) {
   return { grupo: "listo", accion: "Ver" }
 }
 // Con "todos", el trabajo de todo el taller
-export const tareasDe = (reps, operarioId, compras) => reps.filter(r => (operarioId === "todos" || r.operario_id === operarioId) && estaActiva(r) && !r.en_traslado)
+export const tareasDe = (reps, operarioId, compras, precia) => reps.filter(r => (operarioId === "todos" || r.operario_id === operarioId) && estaActiva(r) && !r.en_traslado)
   .map(r => ({ r, compra: compras.find(c => c.reparacion_id === r.id && compraAbierta(c)) }))
-  .map(x => ({ ...x, ...paso(x.r, x.compra) }))
+  .map(x => ({ ...x, ...paso(x.r, x.compra, precia) }))
   .sort((a, b) => primeroUrgente(ordenUrgente, t => t.r)(a, b) || new Date(a.r.area_desde || a.r.created_at) - new Date(b.r.area_desde || b.r.created_at))
 
 // Cada palabra tiene que estar en algún dato de la orden: «s21» encuentra el s21fe y «perez a15» también sirve

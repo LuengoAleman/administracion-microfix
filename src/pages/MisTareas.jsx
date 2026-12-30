@@ -27,7 +27,7 @@ import { AREA } from "../config/areas.js"
 import { ESTADO_COLOR, estadoTexto } from "../config/catalogs.js"
 import { areaDe, areaPorTipo, diasEnArea, estaDemorada, estadosPara } from "../logic/areas.js"
 import { falta } from "../logic/presencia.js"
-import { puede } from "../logic/acceso.js"
+import { ponePrecios, puede } from "../logic/acceso.js"
 import { sinReparar, textoPrueba } from "../logic/recepcion.js"
 import { consultarRepuesto } from "../logic/repuestos.js"
 import { buscarTareas, paso, tareasDe } from "../logic/taller.js"
@@ -58,6 +58,13 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
     toast(errorCompra ? `Guardado, pero la compra no. ${textoError(errorCompra)}` : comprar ? `${aviso}. Repuesto pedido a Compras` : aviso, errorCompra ? "err" : undefined)
     return data
   }
+  const precia = ponePrecios(perfil)
+  // El técnico entrega el diagnóstico; el precio lo pone y lo manda quien atiende
+  const diagnosticado = accion(async () => {
+    if ((f.diagnostico || "").trim().length < 10) return toast("Escribí el diagnóstico: qué tiene y qué hay que hacer", "err")
+    const data = await guardar({}, "Diagnóstico guardado")
+    if (data && await guardarCambios(data, { a_cotizar: true }, "Listo: ya avisamos para que le pongan precio")) onCerrar()
+  })
   const enviar = accion(async () => {
     if (!f.info_cliente?.trim()) return toast("Escribí qué le informamos al cliente", "err")
     if (!Number(f.precio_total)) return toast("Falta el precio", "err")
@@ -88,6 +95,7 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
   const sinSolucion = accion(async () => { if (faltaAclarar()) return; 
     if (!f.info_cliente?.trim()) return toast("Escribí en «Para el cliente» por qué no se pudo reparar", "err")
     if (await informeIncompleto()) return
+    if (!precia) { if (await guardar({}, "Informe guardado") && await cambiarEstado(r, "Sin solución")) { toast("Si se cobra la revisión, lo define quien atiende"); onCerrar() } return }
     const cobro = prompt("El equipo queda como IRREPARABLE.\n¿Cuánto se cobra por la revisión? Poné 0 si no se cobra.", "0")
     if (cobro === null) return
     const n = Number(cobro.replace(/\./g, "").replace(",", ".")) || 0
@@ -116,21 +124,21 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
     {diag && <>
       <FieldGroup label="Trabajo a realizar"><SelectorTipo aria-label="Trabajo a realizar" value={f.tipo} onChange={(tipo, area) => poner({ tipo, area: area || areaPorTipo(tipo) })} /></FieldGroup>
       <div style={{ marginTop: 12 }}><AvisoRepuesto oculto={!usa(perfil, "repuestos")} info={repuesto} form={f} onCambio={v => poner({ sin_repuesto: v })} /></div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: 14 }}>
+      {precia && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: 14 }}>
         <FieldGroup label="Repuesto ($)"><NumInput aria-label="Costo del repuesto" value={f.costo_pieza} onChange={v => poner({ costo_pieza: v })} />{costoStock > 0 && !Number(f.costo_pieza) && <button type="button" onClick={() => poner({ costo_pieza: costoStock })} style={{ ...ghostButtonStyle, padding: "4px 8px", fontSize: 11, marginTop: 4, color: C.accent }}>Usar {fmtMoney(costoStock)} del stock</button>}</FieldGroup>
         <FieldGroup label="Mano de obra ($)"><NumInput aria-label="Mano de obra" value={f.precio_mo} onChange={v => poner({ precio_mo: v })} /></FieldGroup>
         <FieldGroup label="Total al cliente ($)"><NumInput aria-label="Total al cliente" value={f.precio_total} onChange={v => poner({ precio_total: v })} style={{ borderColor: C.accent, color: C.accent, fontWeight: 800 }} /></FieldGroup>
-      </div>
+      </div>}
     </>}
-    {diag && r.gremio && Number(guia?.gremio_descuento) > 0 && <p style={{ color: C.warn, fontSize: 14 }}>Cliente del gremio: cargá el precio con {guia.gremio_descuento}% menos.{Number(f.precio_total) > 0 && ` Este total equivale a ${fmtMoney(Math.round(f.precio_total / (1 - guia.gremio_descuento / 100)))} de cliente final.`}</p>}
-    {r.estado === "Presupuestado" && <p>Presupuesto: <b>{fmtMoney(r.precio_total)}</b> · {paso(r, compra).nota}</p>}
+    {diag && precia && r.gremio && Number(guia?.gremio_descuento) > 0 && <p style={{ color: C.warn, fontSize: 14 }}>Cliente del gremio: cargá el precio con {guia.gremio_descuento}% menos.{Number(f.precio_total) > 0 && ` Este total equivale a ${fmtMoney(Math.round(f.precio_total / (1 - guia.gremio_descuento / 100)))} de cliente final.`}</p>}
+    {r.estado === "Presupuestado" && <p>{precia ? <>Presupuesto: <b>{fmtMoney(r.precio_total)}</b> · </> : ""}{paso(r, compra).nota}</p>}
     {rep && compra && <p style={{ color: C.warn, fontWeight: 700 }}>{paso(r, compra).nota}</p>}
 
     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
       {r.estado === "Ingresado" && <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={accion(async () => { if (await cambiarEstado(r, "Diagnosticando") && trabajaEn(r, perfil)) await trabajo.empezar(r, estimadoDe(r.tipo, tiempos)) })}>▶ Iniciar reparación</button>}
-      {diag && <><button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={enviar}>📲 Enviar presupuesto</button>
+      {diag && <>{precia ? <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={enviar}>📲 Enviar presupuesto</button> : r.a_cotizar ? <b style={{ color: C.warn }}>⏳ Falta que le pongan precio</b> : <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={diagnosticado}>✅ Diagnóstico listo</button>}
         <button style={ghostButtonStyle} disabled={ocupado} onClick={aprobado}>Ya estaba aprobado</button></>}
-      {r.estado === "Presupuestado" && r.presupuesto_estado !== "Rechazado" && <><button style={primaryButtonStyle} disabled={ocupado} onClick={respuesta(true)}>El cliente aceptó</button><button style={dangerButtonStyle} disabled={ocupado} onClick={respuesta(false)}>No aceptó</button><button style={ghostButtonStyle} disabled={ocupado} onClick={() => avisarCliente(r)}>📲 Recordarle</button></>}
+      {precia && r.estado === "Presupuestado" && r.presupuesto_estado !== "Rechazado" && <><button style={primaryButtonStyle} disabled={ocupado} onClick={respuesta(true)}>El cliente aceptó</button><button style={dangerButtonStyle} disabled={ocupado} onClick={respuesta(false)}>No aceptó</button><button style={ghostButtonStyle} disabled={ocupado} onClick={() => avisarCliente(r)}>📲 Recordarle</button></>}
       {rep && <button style={{ ...primaryButtonStyle, padding: "12px 18px" }} disabled={ocupado} onClick={terminar}>✅ Reparado</button>}
       {(diag || rep) && <><button style={ghostButtonStyle} disabled={ocupado} onClick={accion(() => guardar({}, "Guardado"))}>Guardar</button><button style={{ ...dangerButtonStyle, marginLeft: "auto" }} disabled={ocupado} onClick={sinSolucion}>Irreparable</button></>}
       <YaNoEsta {...{ r, perfil, cambiarEstado, cancelarOrden }} onListo={onCerrar} />
@@ -146,9 +154,9 @@ export function MisTareas(props) {
   const todos = quien === "todos", nombreDe = id => ops.find(o => o.id === id)?.nombre || "Sin técnico"
   const [abierta, setAbierta] = useState(null)
   const [busca, setBusca] = useState(""), buscando = !!busca.trim()
-  const tareas = tareasDe(reps, quien, compras)
+  const tareas = tareasDe(reps, quien, compras, ponePrecios(perfil))
   // Al buscar se mira en todo lo que la persona puede ver, sin importar de quién es
-  const lista = buscando ? buscarTareas(tareasDe(reps, "todos", compras), busca) : tareas
+  const lista = buscando ? buscarTareas(tareasDe(reps, "todos", compras, ponePrecios(perfil)), busca) : tareas
   const misTurnos = turnos.filter(t => t.estado === "Confirmado" && (todos || t.operario_id === quien) && new Date(t.inicio) > Date.now() - 3600000)
   async function necesito() {
     const descripcion = prompt("¿Qué necesitás? Ej: flux, pantalla A32, estaño")?.trim()

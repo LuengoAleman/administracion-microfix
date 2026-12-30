@@ -28,3 +28,7 @@ test("rentabilidad por tipo", () => {
   const r = (tipo, t, c, d) => ({ estado: "Entregado", tipo, precio_total: t, costo_pieza: c, fecha: "2026-12-01", fecha_entrega: d })
   assert.deepEqual(rentabilidad([r("Batería", 100, 40, "2026-12-02"), r("batería ", 200, 60, "2026-12-04")]), [{ tipo: "Batería", n: 2, promedio: 100, dias: 2 }])
 })
+test("con el diagnóstico listo, el precio lo pone quien atiende y el técnico espera", () => {
+  const r = { estado: "Diagnosticando", a_cotizar: true }
+  assert.equal(paso(r, null, true).accion, "Poner precio"); assert.equal(paso(r).grupo, "espera"); assert.equal(paso({ estado: "Diagnosticando" }).accion, "Cargar diagnóstico")
+})

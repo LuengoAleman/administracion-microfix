@@ -160,6 +160,7 @@ export function Reparaciones(props){
                   <div style={{fontSize:12,color:C.muted,marginTop:2}}>{r.marca} {r.modelo} · {r.tipo}</div>
                   {ordenUrgente(r)&&<DatoUrgente x={r}/>}
                   {r.sin_reparacion&&<div style={{fontSize:12,color:"#ff8fa3",marginTop:4}}>Se lo llevó sin reparar: {r.motivo_cancelacion}</div>}
+                  {r.a_cotizar&&<div style={{fontSize:13,color:C.warn,fontWeight:700,marginTop:4}}>💲 Diagnóstico listo: falta el presupuesto</div>}
                   {textoCierre(r)&&<div style={{fontSize:12,color:r.asistencia?C.warn:C.sub,marginTop:4}}>{r.asistencia?"🛠️":"✓"} {textoCierre(r)}</div>}
                   {r.descripcion&&<div style={{fontSize:12,color:C.muted,marginTop:4,fontStyle:"italic"}}>"{r.descripcion.slice(0,80)}{r.descripcion.length>80?"...":""}"</div>}
                 </div>
@@ -182,6 +183,7 @@ export function Reparaciones(props){
                 {puede(perfil,"caja")&&saldoDe(r,pagos)>0&&<button style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent,borderColor:C.accent}} onClick={()=>setCobrando(cobrando===r.id?null:r.id)}>💵 Cobrar</button>}
                 {estaActiva(r)&&<select aria-label="Área" value={areaDe(r)} onChange={e=>cambiarArea(r,e.target.value)} style={{...inputStyle,maxWidth:170,padding:"6px 10px",fontSize:12,color:AREA[areaDe(r)].color,fontWeight:700}}>{AREAS.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}</select>}
                 {enTrabajo(r)&&puede(perfil,"recepcion")&&<ElegirTecnico aria-label={`Técnico de ${r.nro_orden}`} {...{ops,reps}} valor={r.operario_id} vacio="Sin técnico" onCambio={v=>cambiarTecnico(r,v)} style={{maxWidth:190,padding:"6px 10px",fontSize:12}}/>}
+                {r.a_cotizar&&!admin&&puede(perfil,"recepcion")&&<button style={{...primaryButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>setInterviene(interviene===r.id?null:r.id)}>💲 Poner precio y enviar</button>}
                 {enTrabajo(r)&&admin&&<button aria-expanded={interviene===r.id} style={{...ghostButtonStyle,fontSize:12,padding:"6px 12px",color:C.accent,borderColor:C.accent}} onClick={()=>setInterviene(interviene===r.id?null:r.id)}>🛠️ {r.operario_id===perfil.operario_id?"Trabajar":"Intervenir"}</button>}
                 {["Listo","Sin solución"].includes(r.estado)&&<button style={{...primaryButtonStyle,fontSize:12,padding:"6px 12px"}} onClick={()=>cambiar(r,"Listo para retirar")}>Listo para retirar</button>}
                 {estaActiva(r)&&!enTrabajo(r)&&estadosPara(r,perfil).includes("Entregado")&&<button style={{...(["Listo","Sin solución"].includes(r.estado)?ghostButtonStyle:primaryButtonStyle),fontSize:12,padding:"6px 12px"}} onClick={()=>cambiar(r,"Entregado")}>✅ Entregar</button>}

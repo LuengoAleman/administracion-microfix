@@ -33,7 +33,7 @@ export const TAREAS = [
     error: "Dejarlo para mañana: después nadie se acuerda de la diferencia." },
   { id: "diagnostico", lado: "tecnico", tab: "tareas", operario: true, titulo: "Diagnosticar y presupuestar", pregunta: "Escribir el diagnóstico y pasar el presupuesto",
     porque: "Lo que escribís es lo que ve el cliente y lo que defiende tu trabajo.",
-    pasos: ["Abrí la primera tarea de «Para hacer ahora».", "Escribí la nota interna, solo para el equipo.", "Escribí «Para el cliente» sin palabras técnicas.", "Cargá repuesto y mano de obra y tocá «Enviar presupuesto»."],
+    pasos: ["Abrí la primera tarea de «Para hacer ahora».", "Escribí o dictá el diagnóstico, solo para el equipo.", "Escribí «Para el cliente» sin palabras técnicas.", "Tocá «Diagnóstico listo»: quien atiende le pone precio y lo manda. Si atendés vos, cargá el precio y tocá «Enviar presupuesto»."],
     error: "Poner detalles internos en el cuadro del cliente." },
   { id: "repuesto", lado: "tecnico", tab: "tareas", operario: true, titulo: "Cerrar un repuesto", pregunta: "Informar si usaste o devolviste un repuesto",
     porque: "Hasta que lo cierres, el repuesto figura a tu nombre.",
