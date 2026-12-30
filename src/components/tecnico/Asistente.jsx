@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { guiaDe } from "../../logic/guiaTecnica.js"
+import { Microfono } from "./Dictado.jsx"
 import { preguntarAsistente } from "../../services/trabajoService.js"
 import { C, ghostButtonStyle, inputStyle, primaryButtonStyle } from "../../styles/theme.js"
 // Primero la guía escrita, que está siempre. Después, el asistente para lo que no está en la guía
@@ -20,7 +21,7 @@ export function Asistente({ r, onTrabado }) {
     {traba !== null && <ol style={{ margin: "0 0 12px", paddingLeft: 22, lineHeight: 1.7 }}>{g.trabas[traba][1].map(x => <li key={x}>{x}</li>)}</ol>}
     {charla.map((x, i) => <div key={i} style={{ marginBottom: 12 }}><div style={{ fontWeight: 700 }}>{x.p}</div><div style={{ whiteSpace: "pre-wrap", lineHeight: 1.6, borderLeft: `3px solid ${C.accent}`, paddingLeft: 10, marginTop: 4 }}>{x.r}</div></div>)}
     {sinClave ? <p style={{ fontSize: 13, color: "var(--c-sub,#a3a9bf)", margin: 0 }}>El asistente con inteligencia artificial todavía no está conectado. Mientras tanto usá la guía de arriba o pedí ayuda.</p>
-      : <form onSubmit={preguntar} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><input aria-label="Preguntarle al asistente" value={texto} maxLength={600} onChange={e => setTexto(e.target.value)} placeholder="Preguntale al asistente: consume 80 mA y no arranca..." style={{ ...inputStyle, flex: 1, minWidth: 200 }} /><button style={primaryButtonStyle} disabled={estado === "Pensando..."}>Preguntar</button></form>}
+      : <form onSubmit={preguntar} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}><input aria-label="Preguntarle al asistente" value={texto} maxLength={600} onChange={e => setTexto(e.target.value)} placeholder="Preguntale al asistente: consume 80 mA y no arranca..." style={{ ...inputStyle, flex: 1, minWidth: 200 }} /><button style={primaryButtonStyle} disabled={estado === "Pensando..."}>Preguntar</button><Microfono que="la pregunta" valor={texto} onTexto={t => setTexto(t.slice(0, 600))} /></form>}
     {estado && <div role="status" style={{ fontSize: 13, color: C.warn, marginTop: 8 }}>{estado}</div>}
     {charla.length > 0 && <div style={{ fontSize: 12, color: "var(--c-sub,#a3a9bf)", marginTop: 8 }}>Puede equivocarse. Confirmá con el esquema o midiendo antes de tocar la placa.</div>}
   </section>

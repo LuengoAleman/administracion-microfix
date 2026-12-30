@@ -2,6 +2,8 @@ import { compraAbierta } from "../logic/compras.js"
 import { useEffect, useRef, useState } from "react"
 import { usa } from "../logic/versiones.js"
 import { Envios } from "./Envios.jsx"
+import { Microfono } from "../components/tecnico/Dictado.jsx"
+import { textoNovedades } from "../logic/dictado.js"
 import { Avance } from "../components/tecnico/Avance.jsx"
 import { DatoUrgente, ROJO, Urgente } from "../components/urgente/Urgente.jsx"
 import { ordenUrgente } from "../logic/urgencia.js"
@@ -47,7 +49,7 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
   useEffect(() => { caja.current?.scrollIntoView({ block: "start" }) }, [])
   const poner = c => setF(x => { const n = { ...x, ...c }; if ("costo_pieza" in c || "precio_mo" in c) n.precio_total = (Number(n.costo_pieza) || 0) + (Number(n.precio_mo) || 0) + (Number(n.recargo) || 0); return n })
   const repuesto = consultarRepuesto(f, stock, reps)
-  const diag = r.estado === "Diagnosticando", rep = r.estado === "En reparación"
+  const novedades = textoNovedades(avances, r.id), diag = r.estado === "Diagnosticando", rep = r.estado === "En reparación"
   const costoStock = repuesto.item?.costo_unitario
   const accion = fn => async () => { setOcupado(true); try { await fn() } finally { setOcupado(false) } }
   async function guardar(cambios, aviso) {
@@ -108,8 +110,8 @@ export function Ficha({ guia, perfil, r, compra, reps, stock, guardarOrden, guar
     <EnMiPoder entregas={sinCerrar(entregas).filter(e => e.reparacion_id === r.id)} reps={reps} reload={reload} toast={toast} titulo="📦 Repuesto de esta orden: ¿lo usaste?" />
     {(diag || rep) && <Scrap r={r} usados={entregas.filter(e => e.reparacion_id === r.id && e.origen === "Scrap")} reload={reload} toast={toast} />}
     {(diag || rep) && <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 12, marginBottom: 12 }}>
-      <FieldGroup label="🔒 Diagnóstico: qué tenía y qué hiciste (solo el equipo)"><textarea aria-label="Diagnóstico" value={f.diagnostico || ""} onChange={e => poner({ diagnostico: e.target.value })} style={area} placeholder="Corto en línea VBUS, se cambió..." /></FieldGroup>
-      <FieldGroup label="👤 Para el cliente (lo ve en su link)"><textarea aria-label="Para el cliente" value={f.info_cliente || ""} onChange={e => poner({ info_cliente: e.target.value })} style={{ ...area, borderColor: C.accent }} placeholder="Hay que cambiar el conector de carga..." /></FieldGroup>
+      <FieldGroup label="🔒 Diagnóstico: qué tenía y qué hiciste (solo el equipo)"><textarea aria-label="Diagnóstico" value={f.diagnostico || ""} onChange={e => poner({ diagnostico: e.target.value })} style={area} placeholder="Corto en línea VBUS, se cambió..." /><div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}><Microfono que="el diagnóstico" valor={f.diagnostico} onTexto={t => poner({ diagnostico: t })} />{novedades && !(f.diagnostico || "").includes(novedades) && <button type="button" style={{ ...ghostButtonStyle, color: C.accent, padding: "9px 13px" }} onClick={() => poner({ diagnostico: [f.diagnostico?.trim(), novedades].filter(Boolean).join("\n") })}>📝 Usar mis novedades</button>}</div></FieldGroup>
+      <FieldGroup label="👤 Para el cliente (lo ve en su link)"><textarea aria-label="Para el cliente" value={f.info_cliente || ""} onChange={e => poner({ info_cliente: e.target.value })} style={{ ...area, borderColor: C.accent }} placeholder="Hay que cambiar el conector de carga..." /><Microfono que="lo que ve el cliente" valor={f.info_cliente} onTexto={t => poner({ info_cliente: t })} /></FieldGroup>
     </div>}
     {diag && <>
       <FieldGroup label="Trabajo a realizar"><SelectorTipo aria-label="Trabajo a realizar" value={f.tipo} onChange={(tipo, area) => poner({ tipo, area: area || areaPorTipo(tipo) })} /></FieldGroup>

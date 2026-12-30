@@ -41,7 +41,7 @@ export const TAREAS = [
     error: "Guardarlo en el cajón: queda como faltante a tu nombre." },
   { id: "terminado", lado: "tecnico", tab: "tareas", operario: true, titulo: "Terminar una reparación", pregunta: "Marcar un equipo como reparado o irreparable",
     porque: "Recién ahí recepción sabe que puede avisarle al cliente.",
-    pasos: ["Probá carga, pantalla, audio, cámara y señal.", "Escribí el diagnóstico y sacá la foto final: sin eso no se puede terminar.", "Tocá «Reparado». Si no se pudo, escribí por qué y tocá «Irreparable»."],
+    pasos: ["Probá carga, pantalla, audio, cámara y señal.", "Escribí o dictá el diagnóstico (también podés traer tus novedades) y sacá la foto final: sin eso no se puede terminar.", "Tocá «Reparado». Si no se pudo, escribí por qué y tocá «Irreparable»."],
     error: "Dejarlo listo en la mesa sin marcarlo: a los 3 días salta como demorado." },
 ]
 export const tareasDe = perfil => TAREAS.filter(t => puedeVer(t.tab, perfil) && (t.operario ? !!perfil.operario_id : puede(perfil, t.permiso)))
